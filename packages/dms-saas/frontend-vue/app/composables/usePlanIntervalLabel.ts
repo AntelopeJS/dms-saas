@@ -1,6 +1,6 @@
-export type PlanInterval = "month" | "year";
-export type PlanIntervalTranslator = (key: string) => string;
-export type PlanIntervalLabeler = (interval: PlanInterval) => string;
+export type PlanInterval = 'month' | 'year'
+export type PlanIntervalTranslator = (key: string) => string
+export type PlanIntervalLabeler = (interval: PlanInterval) => string
 
 /**
  * Translates a billing interval.
@@ -11,11 +11,11 @@ export type PlanIntervalLabeler = (interval: PlanInterval) => string;
  * @returns Translated interval
  */
 export function formatPlanIntervalLabel(
-  interval: PlanInterval,
-  keyPrefix: string,
-  translate: PlanIntervalTranslator,
+	interval: PlanInterval,
+	keyPrefix: string,
+	translate: PlanIntervalTranslator,
 ): string {
-  return translate(`${keyPrefix}.${interval}`);
+	return translate(`${keyPrefix}.${interval}`)
 }
 
 /**
@@ -25,6 +25,6 @@ export function formatPlanIntervalLabel(
  * @returns Formatter for a stored billing interval
  */
 export function usePlanIntervalLabel(keyPrefix: string): PlanIntervalLabeler {
-  const { t } = useI18n();
-  return (interval) => formatPlanIntervalLabel(interval, keyPrefix, t);
+	const { t } = useI18n()
+	return (interval) => formatPlanIntervalLabel(interval, keyPrefix, t)
 }

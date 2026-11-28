@@ -6,10 +6,7 @@ export type CreditMode = 'credit_to_balance' | 'refund' | 'reduce_amount_due'
 
 /** Why an invoice cannot be credited. */
 export type CreditBlockReason =
-	| 'draft'
-	| 'void'
-	| 'uncollectible'
-	| 'fully_credited'
+	'draft' | 'void' | 'uncollectible' | 'fully_credited'
 
 export interface PreviewLine {
 	description: string

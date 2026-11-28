@@ -80,7 +80,7 @@ const accentStyle = computed(() =>
 			tone="primary"
 			size="sm"
 			dot="none"
-			class="absolute right-4 top-4"
+			class="absolute top-4 right-4"
 		/>
 
 		<header class="pr-16">

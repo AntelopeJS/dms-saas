@@ -33,9 +33,7 @@ export const LEGAL_FROM_PARAM = 'from'
 
 /** A legal document served publicly, keyed like the legal documents payload. */
 export type LegalDocumentField =
-	| 'termsOfUse'
-	| 'termsAndConditions'
-	| 'privacyPolicy'
+	'termsOfUse' | 'termsAndConditions' | 'privacyPolicy'
 
 export interface LegalDocumentLink {
 	field: LegalDocumentField
