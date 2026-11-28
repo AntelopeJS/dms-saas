@@ -81,19 +81,19 @@ function captureQueries(tenants: Record<string, Row[]>) {
   const instances = new Map(Object.entries(tenants));
   const queries: QueryStage[][] = [];
   const transferred: number[] = [];
-  vi.spyOn(Query.prototype, "run").mockImplementation(
-    async function (this: Query<unknown>) {
-      queries.push(this.stages);
-      const instance = this.stages.find((stage) => stage.stage === "instance");
-      const id: unknown = instance?.options.id;
-      const rows = this.stages.reduce(
-        (rows, stage) => runStage(rows, stage),
-        (isString(id) ? instances.get(id) : undefined) ?? [],
-      );
-      transferred.push(rows.length);
-      return rows;
-    },
-  );
+  vi.spyOn(Query.prototype, "run").mockImplementation(async function (
+    this: Query<unknown>,
+  ) {
+    queries.push(this.stages);
+    const instance = this.stages.find((stage) => stage.stage === "instance");
+    const id: unknown = instance?.options.id;
+    const rows = this.stages.reduce(
+      (rows, stage) => runStage(rows, stage),
+      (isString(id) ? instances.get(id) : undefined) ?? [],
+    );
+    transferred.push(rows.length);
+    return rows;
+  });
   return { queries, transferred };
 }
 
