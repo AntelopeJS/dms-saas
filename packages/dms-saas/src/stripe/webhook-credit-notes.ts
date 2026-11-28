@@ -7,7 +7,11 @@ import type {
   InvoiceLine,
 } from "../db";
 import { CREDIT_NOTE_TYPES, CreditNoteModel, InvoiceModel } from "../db";
-import { creditNoteIssuedSubject, notifyTenantOwners } from "../notifications";
+import {
+  creditNoteIssuedSubject,
+  deliverBestEffort,
+  notifyTenantOwners,
+} from "../notifications";
 import { stripeSecondsToDate as optionalStripeDate } from "../utils";
 import { getStripeClient } from "./client";
 import {
@@ -287,12 +291,15 @@ export async function handleCreditNoteCreated(
   if (!mirrored) return;
   const { creditNote, tenantId, isCurrent } = mirrored;
   if (creditNote.status !== "issued" || !isCurrent) return;
-  await notifyTenantOwners(tenantId, creditNoteIssuedSubject, {
-    icon: CREDIT_NOTE_ICON,
-    title: "$saas.notifications.payload.credit_note_issued.title",
-    description: "$saas.notifications.payload.credit_note_issued.description",
-    params: { amount: formatAmount(creditNote.amount, creditNote.currency) },
-  });
+  await deliverBestEffort(
+    notifyTenantOwners(tenantId, creditNoteIssuedSubject, {
+      eventId: `saas:credit-note-issued:${creditNote.id}`,
+      icon: CREDIT_NOTE_ICON,
+      title: "$saas.notifications.payload.credit_note_issued.title",
+      description: "$saas.notifications.payload.credit_note_issued.description",
+      params: { amount: formatAmount(creditNote.amount, creditNote.currency) },
+    }),
+  );
 }
 
 export async function handleCreditNoteVoided(

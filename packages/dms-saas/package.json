@@ -71,6 +71,7 @@
     "@antelopejs/interface-database-decorators": ">=0.5.2 <0.6.0",
     "@antelopejs/interface-dms": ">=0.17.3 <0.18.0",
     "@antelopejs/interface-dms-saas": "workspace:^",
+    "@antelopejs/interface-email": ">=0.2.2 <0.3.0",
     "@antelopejs/interface-file-storage": ">=0.1.8 <0.2.0",
     "node-cron": "^4.2.1",
     "stripe": "^22.6.2",

@@ -1,0 +1,13 @@
+{
+	"saas": {
+		"emails": {
+			"billing": {
+				"greeting": "Bonjour,",
+				"workspace": "Ce message concerne votre espace de travail {workspace}.",
+				"button": "Ouvrir la facturation",
+				"footer_owner": "Vous recevez cet e-mail parce que vous êtes propriétaire de {workspace}. C'est un message de service sur son abonnement, envoyé quels que soient vos réglages de notification.",
+				"footer_billing_contact": "Vous recevez cet e-mail parce que cette adresse est le contact de facturation de {workspace}. C'est un message de service sur son abonnement."
+			}
+		}
+	}
+}

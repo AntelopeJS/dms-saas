@@ -17,4 +17,7 @@ export const covers = [
   "packages/dms-saas/src/crons/reconcile-invoice-line-injections.ts",
   "packages/dms-saas/src/crons/reconcile-guarded-downgrades.ts",
   "packages/dms-saas/src/notifications/**",
+  "packages/dms-saas/src/billing-emails/**",
+  "packages/dms-saas/frontend-vue/app/emails/**",
+  "packages/dms-saas/frontend-vue/dms.email.ts",
 ];

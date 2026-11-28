@@ -8,6 +8,7 @@ import {
 import { AddFrontendModule } from "@antelopejs/interface-dms/page";
 import { RegisterSaasMode } from "@antelopejs/interface-dms/utils/saas-mode";
 import * as billingInterface from "@antelopejs/interface-dms-saas/billing";
+import * as billingEmailsInterface from "@antelopejs/interface-dms-saas/billing-emails";
 import * as invoiceLineItemsInterface from "@antelopejs/interface-dms-saas/invoice-line-items";
 import * as pagesInterface from "@antelopejs/interface-dms-saas/pages";
 import * as planChangesInterface from "@antelopejs/interface-dms-saas/plan-changes";
@@ -32,6 +33,7 @@ import {
 import { registerSaasCrons } from "./crons";
 import { registerSaasHookListeners } from "./hooks";
 import * as billingImplementation from "./implementations/dms-saas/billing";
+import * as billingEmailsImplementation from "./implementations/dms-saas/billing-emails";
 import * as invoiceLineItemsImplementation from "./implementations/dms-saas/invoice-line-items";
 import * as pagesImplementation from "./implementations/dms-saas/pages";
 import * as planChangesImplementation from "./implementations/dms-saas/plan-changes";
@@ -79,6 +81,7 @@ export async function construct(config: DmsSaasConfig): Promise<void> {
   registerWorkspaceDirectoryHooks();
   registerBillingLayoutBanners();
   ImplementInterface(billingInterface, billingImplementation);
+  ImplementInterface(billingEmailsInterface, billingEmailsImplementation);
   ImplementInterface(invoiceLineItemsInterface, invoiceLineItemsImplementation);
   ImplementInterface(pagesInterface, pagesImplementation);
   ImplementInterface(planChangesInterface, planChangesImplementation);
