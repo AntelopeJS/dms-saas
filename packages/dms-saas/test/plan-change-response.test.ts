@@ -26,4 +26,21 @@ describe("a plan change the workspace's inventory refuses", () => {
       '{"code":"saas.errors.plan.incompatible","incompatibilities":[{"code":"seats","message":"saas.errors.plan.seats","resource":"3"},{"code":"storage","message":"saas.errors.plan.storage"}]}',
     ]);
   });
+
+  it("keeps the params the billing page translates the code with", async () => {
+    const seats = {
+      code: "seat_limit",
+      params: { limit: 3, occupied: 5 },
+      message: "The target plan permits 3 seats; 5 are occupied",
+    };
+
+    const refusal = await planChangeResponse(() =>
+      Promise.reject(new PlanChangeIncompatibleError([seats])),
+    ).catch((error: unknown) => error);
+
+    expect(IsHTTPResult(refusal) && JSON.parse(refusal.getBody())).toEqual({
+      code: "saas.errors.plan.incompatible",
+      incompatibilities: [seats],
+    });
+  });
 });

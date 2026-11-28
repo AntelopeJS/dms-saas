@@ -4,11 +4,24 @@ import {
 } from "@antelopejs/interface-core";
 import type { Plan } from "./db/tables/plans.table";
 
+/** The named values a finding's translation fills in, such as a database's name. */
+export type PlanChangeMessageParams = Record<string, string | number>;
+
 /** An inventory constraint that prevents a plan change. */
 export interface PlanChangeIncompatibility {
   /** Absent or `"blocking"`: the entry refuses the change. */
   severity?: "blocking";
+  /**
+   * Also the i18n key the plan-change confirmation shows, filled with
+   * `params`, when the application registered that key.
+   */
   code: string;
+  /** Filled into the translation of `code`; ignored by `message`. */
+  params?: PlanChangeMessageParams;
+  /**
+   * Shown when no translation is registered for `code`, and what an API
+   * client reads.
+   */
   message: string;
   resource?: string;
 }
@@ -16,7 +29,17 @@ export interface PlanChangeIncompatibility {
 /** Shown in the plan-change confirmation; the change stays allowed. */
 export interface PlanChangeNotice {
   severity: "notice";
+  /**
+   * Also the i18n key the plan-change confirmation shows, filled with
+   * `params`, when the application registered that key.
+   */
   code: string;
+  /** Filled into the translation of `code`; ignored by `message`. */
+  params?: PlanChangeMessageParams;
+  /**
+   * Shown when no translation is registered for `code`, and what an API
+   * client reads.
+   */
   message: string;
   resource?: string;
 }
