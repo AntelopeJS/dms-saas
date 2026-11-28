@@ -8,7 +8,12 @@
  * What the review step of a plan change is titled after.
  */
 export type PlanChangeHeadingCase =
-	'resubscribe' | 'free' | 'downgrade' | 'trial' | 'same_price' | 'upgrade'
+	| 'resubscribe'
+	| 'free'
+	| 'downgrade'
+	| 'trial'
+	| 'same_price'
+	| 'upgrade'
 
 /** What the checkout dialog of a first paid plan is titled after. */
 export type CheckoutHeadingCase = 'resubscribe' | 'trial' | 'upgrade'

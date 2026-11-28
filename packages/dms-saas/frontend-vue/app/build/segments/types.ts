@@ -17,7 +17,12 @@ export type SegmentQuantifier = 'any' | 'all'
 export type SegmentMemberRole = 'member' | 'owner'
 export type SegmentValueKind = 'string' | 'number' | 'boolean' | 'date'
 export type SegmentFieldType =
-	'string' | 'number' | 'boolean' | 'date' | 'enum' | 'enum:plan'
+	| 'string'
+	| 'number'
+	| 'boolean'
+	| 'date'
+	| 'enum'
+	| 'enum:plan'
 export type SegmentFieldUnit = 'currency' | 'days' | 'count'
 
 /** One value of an enum field, as the server names it. */
@@ -84,11 +89,16 @@ export interface SegmentConditionGroup {
 }
 
 export type SegmentNode =
-	SegmentCondition | SegmentConditionGroup | SegmentWorkspaceRef
+	| SegmentCondition
+	| SegmentConditionGroup
+	| SegmentWorkspaceRef
 
 /** Rules as a field stores them: the JSON string, or the group itself. */
 export type StoredSegmentRules =
-	string | SegmentConditionGroup | null | undefined
+	| string
+	| SegmentConditionGroup
+	| null
+	| undefined
 
 /** A user a preview names among its matches. */
 export interface SegmentPreviewUser {

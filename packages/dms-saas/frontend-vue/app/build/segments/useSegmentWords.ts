@@ -28,7 +28,8 @@ const BOOLEAN_TONES = new Map<string, string>([
 
 /** One piece of rules read in words: a rule, or the AND / OR joining two. */
 export type SegmentRulePart =
-	{ kind: 'rule'; tokens: SegmentWordToken[] } | { kind: 'join'; text: string }
+	| { kind: 'rule'; tokens: SegmentWordToken[] }
+	| { kind: 'join'; text: string }
 
 /**
  * `compact` collapses nested groups ("any of 3 conditions"), for a table
