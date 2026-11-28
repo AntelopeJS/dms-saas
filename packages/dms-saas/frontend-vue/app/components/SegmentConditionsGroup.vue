@@ -130,7 +130,7 @@ function countAt(index: number): number | undefined {
 			>
 				<div class="flex flex-wrap items-center gap-2">
 					<span
-						class="text-dimmed w-12 shrink-0 font-mono text-[10.5px] font-semibold uppercase tracking-wider"
+						class="text-dimmed w-12 shrink-0 font-mono text-[10.5px] font-semibold tracking-wider uppercase"
 					>
 						{{ joinLabel(index) }}
 					</span>
@@ -208,7 +208,7 @@ function countAt(index: number): number | undefined {
 			>
 				<div class="flex flex-wrap items-center gap-2">
 					<span
-						class="text-dimmed w-12 shrink-0 font-mono text-[10.5px] font-semibold uppercase tracking-wider"
+						class="text-dimmed w-12 shrink-0 font-mono text-[10.5px] font-semibold tracking-wider uppercase"
 					>
 						{{ joinLabel(index) }}
 					</span>

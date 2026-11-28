@@ -253,7 +253,7 @@ watch(open, (isOpen) => {
 				/>
 
 				<div v-else class="overflow-x-auto">
-					<table class="min-w-3xl w-full border-collapse text-sm">
+					<table class="w-full min-w-3xl border-collapse text-sm">
 						<thead>
 							<tr>
 								<th class="w-48 p-3 text-left align-bottom">

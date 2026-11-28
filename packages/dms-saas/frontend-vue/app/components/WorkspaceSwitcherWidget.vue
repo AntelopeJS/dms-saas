@@ -165,13 +165,13 @@ async function onWorkspaceCreated(
 					/>
 					<span
 						v-else
-						class="from-primary-500 to-primary-600 bg-linear-to-br inline-flex size-[26px] items-center justify-center rounded-md text-white"
+						class="from-primary-500 to-primary-600 inline-flex size-[26px] items-center justify-center rounded-md bg-linear-to-br text-white"
 					>
 						<UIcon name="i-ph-buildings" class="size-4" />
 					</span>
 					<span
 						v-if="isPastDue"
-						class="bg-error ring-default absolute -right-1 -top-1 size-2.5 rounded-full ring-2"
+						class="bg-error ring-default absolute -top-1 -right-1 size-2.5 rounded-full ring-2"
 						:aria-label="$t(`${KEYS}.payment_failed`)"
 						role="img"
 					/>
@@ -179,7 +179,7 @@ async function onWorkspaceCreated(
 				<template v-if="!collapsed">
 					<span class="flex min-w-0 flex-1 flex-col leading-[1.25]">
 						<span
-							class="text-primary font-mono text-[10px] uppercase tracking-[0.08em]"
+							class="text-primary font-mono text-[10px] tracking-[0.08em] uppercase"
 						>
 							{{ triggerCaption }}
 						</span>
@@ -200,7 +200,7 @@ async function onWorkspaceCreated(
 		<template #content>
 			<div class="flex w-72 flex-col gap-1 p-1.5">
 				<p
-					class="text-dimmed flex items-center gap-1.5 px-2 pb-0.5 pt-1 text-[11px]"
+					class="text-dimmed flex items-center gap-1.5 px-2 pt-1 pb-0.5 text-[11px]"
 				>
 					{{ $t(`${KEYS}.title`) }}
 					<UBadge
