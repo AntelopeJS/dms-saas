@@ -173,7 +173,7 @@ function loadPricing(): void {
 				<DmsSaasPlanCardPublic
 					v-for="plan in shownPlans"
 					:key="plan._id"
-					class="min-w-[15rem] max-w-sm flex-[1_1_15rem]"
+					class="max-w-sm min-w-[15rem] flex-[1_1_15rem]"
 					:plan="plan"
 					:features="pricing.features"
 					:parent="findParentPlan(plan, shownPlans)"

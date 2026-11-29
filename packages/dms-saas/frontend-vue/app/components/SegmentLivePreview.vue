@@ -222,7 +222,10 @@ const savedEvaluatedText = computed(() => {
 			/>
 
 			<section v-if="preview.signals.length" class="flex flex-col gap-2">
-				<DmsEyebrowLabel :label="$t('saas.segments.preview.signals')" tone="muted" />
+				<DmsEyebrowLabel
+					:label="$t('saas.segments.preview.signals')"
+					tone="muted"
+				/>
 				<ul class="flex flex-col gap-1.5 text-sm">
 					<li
 						v-for="signal in preview.signals"

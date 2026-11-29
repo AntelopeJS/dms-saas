@@ -260,7 +260,7 @@ onMounted(async () => {
 			<!-- The editor sits in a form column: it lays out from its own width. -->
 			<div class="border-default @container overflow-hidden rounded-lg border">
 				<div
-					class="bg-elevated/50 text-muted @lg:grid @lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)_9rem] hidden gap-3 px-3 py-2 text-xs font-medium uppercase"
+					class="bg-elevated/50 text-muted hidden gap-3 px-3 py-2 text-xs font-medium uppercase @lg:grid @lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)_9rem]"
 				>
 					<span>{{ $t('saas.catalog.editor.access.feature') }}</span>
 					<span>{{ $t('saas.catalog.editor.access.value') }}</span>
@@ -277,7 +277,7 @@ onMounted(async () => {
 				<div
 					v-for="feature in catalog.features"
 					:key="feature._id"
-					class="border-default @lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)_9rem] @lg:gap-3 grid grid-cols-1 items-center gap-2 border-t px-3 py-2.5"
+					class="border-default grid grid-cols-1 items-center gap-2 border-t px-3 py-2.5 @lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)_9rem] @lg:gap-3"
 				>
 					<div class="min-w-0">
 						<p class="text-highlighted truncate text-sm font-medium">

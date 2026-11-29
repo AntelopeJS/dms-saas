@@ -107,7 +107,7 @@ const overDescription = computed(() => {
 		:title="$t(`${KEYS}.title`)"
 		:description="$t(`${KEYS}.description`)"
 	>
-		<div class="p-4.5 flex flex-col gap-4">
+		<div class="flex flex-col gap-4 p-4.5">
 			<div
 				v-if="!quota && status !== 'error'"
 				class="grid gap-1.5"
