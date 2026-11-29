@@ -39,6 +39,7 @@ const validate = vi.fn<PlanChangePolicy["validatePlanChange"]>();
 const RESTART: PlanChangeNotice = {
   severity: "notice",
   code: "databases_restart",
+  params: { count: 2 },
   message: "2 databases will restart",
   resource: "databases",
 };
@@ -169,5 +170,32 @@ describe("a plan-change policy notice", () => {
       refusal instanceof PlanChangeIncompatibleError &&
         refusal.incompatibilities,
     ).toEqual([unknown]);
+  });
+});
+
+describe("the seat refusal SaaS adds to a policy's entries", () => {
+  it("carries the limit and the seats in use as params", async () => {
+    const { tenantId } = await fixture();
+    validate.mockResolvedValue([]);
+    const noSeats = await insertPlan({
+      _id: randomUUID(),
+      name: "Free",
+      price: 0,
+      maxMembers: 0,
+    });
+
+    const refusal = await previewGuardedFreeChange(tenantId, noSeats).catch(
+      (error: unknown) => error,
+    );
+
+    expect(
+      refusal instanceof PlanChangeIncompatibleError &&
+        refusal.incompatibilities,
+    ).toEqual([
+      expect.objectContaining({
+        code: "seat_limit",
+        params: { limit: 0, occupied: 1 },
+      }),
+    ]);
   });
 });

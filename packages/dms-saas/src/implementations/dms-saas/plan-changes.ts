@@ -116,6 +116,7 @@ export async function reviewGuardedPlanChange(
   if (!fitsWithinSeatLimit(request.targetPlan.maxMembers, occupied)) {
     incompatibilities.push({
       code: "seat_limit",
+      params: { limit: request.targetPlan.maxMembers, occupied },
       message: `The target plan permits ${request.targetPlan.maxMembers} seats; ${occupied} are occupied including invitations`,
       resource: "members",
     });

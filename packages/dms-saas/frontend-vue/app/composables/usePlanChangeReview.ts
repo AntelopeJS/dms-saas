@@ -1,4 +1,4 @@
-import { isRecord, isText } from '../build/type-guards'
+import { isNumber, isRecord, isText } from '../build/type-guards'
 import type {
 	OfferedPlanView,
 	SeatsInUse,
@@ -64,9 +64,13 @@ export function canContinueToCheckout(readiness: CheckoutReadiness): boolean {
 	)
 }
 
+/** The named values the translation of a finding's code fills in. */
+export type PlanChangeMessageParams = Record<string, string | number>
+
 /** Something the workspace holds that the target plan does not allow. */
 export interface PlanChangeIncompatibility {
 	code: string
+	params?: PlanChangeMessageParams
 	message: string
 	resource?: string
 }
@@ -74,14 +78,24 @@ export interface PlanChangeIncompatibility {
 /** Something the plan-change policy asks the owner to read; it never blocks. */
 export interface PlanChangeNotice {
 	code: string
+	params?: PlanChangeMessageParams
 	message: string
 	resource?: string
+}
+
+function isMessageParams(value: unknown): value is PlanChangeMessageParams {
+	return (
+		isRecord(value) &&
+		!Array.isArray(value) &&
+		Object.values(value).every((param) => isText(param) || isNumber(param))
+	)
 }
 
 function isIncompatibility(value: unknown): value is PlanChangeIncompatibility {
 	return (
 		isRecord(value) &&
 		isText(value.code) &&
+		(value.params === undefined || isMessageParams(value.params)) &&
 		isText(value.message) &&
 		(value.resource === undefined || isText(value.resource))
 	)
