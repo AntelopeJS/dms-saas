@@ -16,6 +16,12 @@ export type BillingEmailClaim = Omit<
 export const BILLING_EMAIL_MAX_ATTEMPTS = 5;
 
 /**
+ * Past this age an e-mail is given up instead of retried: while the option is
+ * off or no instance runs the jobs, its news may have gone stale.
+ */
+export const BILLING_EMAIL_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+
+/**
  * Longer than rendering and a mail server are expected to take, so a live
  * attempt is never retaken, and short enough that the retry cron recovers the
  * attempt of a dead process within a couple of runs.
@@ -80,7 +86,7 @@ export class BillingEmailDeliveryModel extends BasicDataModel(
 
   /**
    * Takes a retryable e-mail for one more attempt, or abandons it once its
-   * attempts are spent.
+   * attempts are spent or it is older than {@link BILLING_EMAIL_MAX_AGE_MS}.
    *
    * @returns The row as claimed; null when it was abandoned or another retrier won it
    */
@@ -89,7 +95,10 @@ export class BillingEmailDeliveryModel extends BasicDataModel(
   ): Promise<BillingEmailDelivery | null> {
     const now = Date.now();
     if (!isRetryable(delivery, now)) return null;
-    if (delivery.attempts >= BILLING_EMAIL_MAX_ATTEMPTS) {
+    if (
+      delivery.attempts >= BILLING_EMAIL_MAX_ATTEMPTS ||
+      delivery.createdAt.getTime() <= now - BILLING_EMAIL_MAX_AGE_MS
+    ) {
       await this.abandon(delivery);
       return null;
     }
@@ -104,8 +113,9 @@ export class BillingEmailDeliveryModel extends BasicDataModel(
     return Object.assign(delivery, patch, { revision });
   }
 
-  async markSent(id: string): Promise<void> {
-    await this.update(id, {
+  /** Records the send, unless a newer attempt took the claim after its lease lapsed. */
+  async markSent(delivery: BillingEmailDelivery): Promise<void> {
+    await this.mutate(delivery, {
       status: "sent",
       sentAt: new Date(),
       claimExpiresAt: null,

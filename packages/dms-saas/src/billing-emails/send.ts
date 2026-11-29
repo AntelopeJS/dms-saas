@@ -163,7 +163,7 @@ async function attempt(
     });
     return "failed";
   }
-  await deliveries.markSent(claim._id).catch((recordError: unknown) => {
+  await deliveries.markSent(claim).catch((recordError: unknown) => {
     Logging.Error(`${LOG_PREFIX} a sent e-mail was not recorded`, recordError);
   });
   return "sent";
