@@ -165,17 +165,19 @@ describe("customer.subscription.deleted", () => {
 function grantComplimentaryBeforeTheNextWrite(tenantId: string): void {
   const spy = vi
     .spyOn(TenantSubscriptionModel.prototype, "mutateRevision")
-    .mockImplementation(
-      async function (this: TenantSubscriptionModel, current, patch) {
-        spy.mockRestore();
-        await GetModel(TenantSubscriptionModel, tenantId).update(tenantId, {
-          isComplimentary: true,
-          stripeSubscriptionId: null,
-          updatedAt: new Date(),
-        });
-        return this.mutateRevision(current, patch);
-      },
-    );
+    .mockImplementation(async function (
+      this: TenantSubscriptionModel,
+      current,
+      patch,
+    ) {
+      spy.mockRestore();
+      await GetModel(TenantSubscriptionModel, tenantId).update(tenantId, {
+        isComplimentary: true,
+        stripeSubscriptionId: null,
+        updatedAt: new Date(),
+      });
+      return this.mutateRevision(current, patch);
+    });
   onTestFinished(() => spy.mockRestore());
 }
 

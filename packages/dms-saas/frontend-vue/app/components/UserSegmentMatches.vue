@@ -62,7 +62,7 @@ function load(): Promise<void> {
 		<table v-else class="w-full text-sm">
 			<thead>
 				<tr
-					class="border-default text-dimmed border-b text-left font-mono text-[10.5px] uppercase tracking-wider"
+					class="border-default text-dimmed border-b text-left font-mono text-[10.5px] tracking-wider uppercase"
 				>
 					<th class="px-4 py-2 font-semibold">
 						{{ $t('saas.users.segments.column.segment') }}
@@ -105,7 +105,7 @@ function load(): Promise<void> {
 							:label="$t('saas.users.segments.no_longer_matches')"
 						/>
 					</td>
-					<td class="text-muted whitespace-nowrap px-4 py-3">
+					<td class="text-muted px-4 py-3 whitespace-nowrap">
 						{{ formatDate(match.evaluatedAt, locale, DAY_FORMAT) }}
 					</td>
 				</tr>

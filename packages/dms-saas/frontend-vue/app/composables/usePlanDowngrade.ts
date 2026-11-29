@@ -46,4 +46,3 @@ export function isPlanDowngrade(
 	if (current) return monthlyCost(target, seats) < monthlyCost(current, seats)
 	return isCurrentPaid && target.price === FREE_PLAN_PRICE
 }
-

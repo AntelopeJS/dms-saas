@@ -6,6 +6,5 @@
 	"plugins": ["prettier-plugin-tailwindcss"],
 	"useTabs": true,
 
-	"htmlWhitespaceSensitivity": "ignore",
-	"tailwindStylesheet": "~/assets/css/main.css"
+	"htmlWhitespaceSensitivity": "ignore"
 }

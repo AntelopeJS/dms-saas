@@ -55,7 +55,7 @@ const WIDTH_CLASSES: Record<PublicStageWidth, string> = {
 
 		<h1
 			v-if="props.title"
-			class="text-highlighted text-xl font-[650] leading-tight tracking-[-0.025em]"
+			class="text-highlighted text-xl leading-tight font-[650] tracking-[-0.025em]"
 		>
 			{{ props.title }}
 		</h1>
