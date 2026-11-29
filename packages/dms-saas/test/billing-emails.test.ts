@@ -16,9 +16,12 @@ import { fromPartial } from "@total-typescript/shoehorn";
 import type Stripe from "stripe";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import {
+  BILLING_EMAIL_MAX_ATTEMPTS,
+  type BillingEmailDelivery,
   BillingEmailDeliveryModel,
   deliverBillingEmails,
   type BillingEmailEvent,
+  retryBillingEmails,
 } from "../src/billing-emails";
 import type { BillingEmailProps } from "../src/billing-emails/template";
 import { setRuntimeConfig } from "../src/config";
@@ -33,6 +36,7 @@ import {
   handleInvoicePaid,
   handleInvoicePaymentFailed,
 } from "../src/stripe/webhook-handlers";
+import { dispatchStripeWebhookEvent } from "../src/stripe/webhook-dispatch";
 import { formatAmount } from "../src/stripe/webhook-shared";
 import { billingEmailSubjectLine } from "../src/billing-emails/subject-lines";
 import { addTenantMember, createUser } from "./helpers/dms";
@@ -125,6 +129,16 @@ function mailedTo(): unknown[] {
 /** The props of every rendered e-mail, in order. */
 function renderedProps(): unknown[] {
   return generateHtml.mock.calls.map(([, props]) => props);
+}
+
+const REFUSED = {
+  success: false,
+  status: "rejected",
+  error: { code: "refused", message: "mailbox unavailable" },
+} as const;
+
+async function deliveriesOf(tenantId: string): Promise<BillingEmailDelivery[]> {
+  return GetModel(BillingEmailDeliveryModel).getBy("tenantId", tenantId);
 }
 
 function enableBillingEmails(enabled = true): void {
@@ -295,20 +309,6 @@ describe("billing e-mail delivery", () => {
     ).toThrow("Invalid billing e-mail enricher name");
   });
 
-  it("mails again on the next delivery of an event whose send failed", async () => {
-    const workspace = await seedWorkspace();
-    const event = paymentFailed(workspace);
-    send.mockResolvedValueOnce({
-      success: false,
-      status: "rejected",
-      error: { code: "refused", message: "mailbox unavailable" },
-    });
-
-    expect(await deliverBillingEmails(event)).toEqual(["failed"]);
-    expect(await deliverBillingEmails(event)).toEqual(["sent"]);
-    expect(await deliverBillingEmails(event)).toEqual(["duplicate"]);
-  });
-
   it("keeps a claim whose send succeeded, under a key that holds no address", async () => {
     const workspace = await seedWorkspace();
     const event = paymentFailed(workspace);
@@ -394,43 +394,50 @@ describe("billing notifications", () => {
   });
 });
 
+async function billedWorkspace(
+  status: "active" | "past_due" | "suspended",
+): Promise<Workspace & { customerId: string }> {
+  const workspace = await seedWorkspace();
+  const customerId = `cus_${randomUUID()}`;
+  await GetModel(TenantSubscriptionModel, workspace.tenantId).insert({
+    _id: workspace.tenantId,
+    planId: "paid",
+    status,
+    stripeCustomerId: customerId,
+  });
+  return { ...workspace, customerId };
+}
+
+const PAID_AT = 1_790_000_000;
+
+function invoice(customerId: string, status: "open" | "paid"): InvoiceEvent {
+  return {
+    id: `evt_${randomUUID()}`,
+    data: {
+      object: fromPartial<Stripe.Invoice>({
+        id: `in_${randomUUID()}`,
+        number: "INV-7",
+        customer: customerId,
+        status,
+        amount_due: 1200,
+        amount_paid: status === "paid" ? 1200 : 0,
+        currency: "eur",
+        billing_reason: "subscription_cycle",
+        lines: { object: "list", data: [], has_more: false, url: "" },
+        status_transitions: status === "paid" ? { paid_at: PAID_AT } : {},
+      }),
+    },
+  };
+}
+
+function paymentFailedEvent(customerId: string): Stripe.Event {
+  return fromPartial<Stripe.InvoicePaymentFailedEvent>({
+    ...invoice(customerId, "open"),
+    type: "invoice.payment_failed",
+  });
+}
+
 describe("billing webhooks", () => {
-  async function billedWorkspace(
-    status: "active" | "past_due" | "suspended",
-  ): Promise<Workspace & { customerId: string }> {
-    const workspace = await seedWorkspace();
-    const customerId = `cus_${randomUUID()}`;
-    await GetModel(TenantSubscriptionModel, workspace.tenantId).insert({
-      _id: workspace.tenantId,
-      planId: "paid",
-      status,
-      stripeCustomerId: customerId,
-    });
-    return { ...workspace, customerId };
-  }
-
-  const PAID_AT = 1_790_000_000;
-
-  function invoice(customerId: string, status: "open" | "paid"): InvoiceEvent {
-    return {
-      id: `evt_${randomUUID()}`,
-      data: {
-        object: fromPartial<Stripe.Invoice>({
-          id: `in_${randomUUID()}`,
-          number: "INV-7",
-          customer: customerId,
-          status,
-          amount_due: 1200,
-          amount_paid: status === "paid" ? 1200 : 0,
-          currency: "eur",
-          billing_reason: "subscription_cycle",
-          lines: { object: "list", data: [], has_more: false, url: "" },
-          status_transitions: status === "paid" ? { paid_at: PAID_AT } : {},
-        }),
-      },
-    };
-  }
-
   it("key a redelivered invoice.payment_failed on its Stripe event, so it is mailed once", async () => {
     const workspace = await billedWorkspace("active");
     const event = fromPartial<Stripe.InvoicePaymentFailedEvent>({
@@ -480,5 +487,87 @@ describe("billing webhooks", () => {
     );
 
     expect(sendToUsers).not.toHaveBeenCalled();
+  });
+});
+
+describe("billing e-mail retry", () => {
+  it("mail an invoice.payment_failed whose send failed on the retry cron's next run, once", async () => {
+    const workspace = await billedWorkspace("active");
+    send.mockResolvedValueOnce(REFUSED);
+
+    await dispatchStripeWebhookEvent(paymentFailedEvent(workspace.customerId));
+    await vi.waitFor(async () =>
+      expect(await deliveriesOf(workspace.tenantId)).toMatchObject([
+        { status: "failed", attempts: 1 },
+      ]),
+    );
+    await retryBillingEmails();
+    await retryBillingEmails();
+
+    expect(mailedTo()).toEqual([workspace.owner.email, workspace.owner.email]);
+    expect(await deliveriesOf(workspace.tenantId)).toMatchObject([
+      { status: "sent", attempts: 2 },
+    ]);
+  });
+
+  it("give an e-mail up once its attempts are spent", async () => {
+    const workspace = await billedWorkspace("active");
+    send.mockResolvedValue(REFUSED);
+
+    await dispatchStripeWebhookEvent(paymentFailedEvent(workspace.customerId));
+    await vi.waitFor(async () =>
+      expect(await deliveriesOf(workspace.tenantId)).toMatchObject([
+        { status: "failed" },
+      ]),
+    );
+    for (let run = 0; run < BILLING_EMAIL_MAX_ATTEMPTS; run += 1)
+      await retryBillingEmails();
+
+    expect(send).toHaveBeenCalledTimes(BILLING_EMAIL_MAX_ATTEMPTS);
+    expect(await deliveriesOf(workspace.tenantId)).toMatchObject([
+      { status: "abandoned", attempts: BILLING_EMAIL_MAX_ATTEMPTS },
+    ]);
+  });
+
+  it("retry an attempt that never answered only once its claim lapsed", async () => {
+    const workspace = await billedWorkspace("active");
+    send.mockReturnValueOnce(new Promise(() => undefined));
+
+    await dispatchStripeWebhookEvent(paymentFailedEvent(workspace.customerId));
+    await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+    await retryBillingEmails();
+    expect(send).toHaveBeenCalledTimes(1);
+
+    const [claim] = await deliveriesOf(workspace.tenantId);
+    await GetModel(BillingEmailDeliveryModel).update(claim?._id ?? "", {
+      claimExpiresAt: new Date(Date.now() - 1),
+    });
+    await retryBillingEmails();
+
+    expect(mailedTo()).toEqual([workspace.owner.email, workspace.owner.email]);
+    expect(await deliveriesOf(workspace.tenantId)).toMatchObject([
+      { status: "sent", attempts: 2 },
+    ]);
+  });
+
+  it("give up an e-mail whose recipient left the workspace", async () => {
+    const workspace = await billedWorkspace("active");
+    send.mockResolvedValueOnce(REFUSED);
+
+    await dispatchStripeWebhookEvent(paymentFailedEvent(workspace.customerId));
+    await vi.waitFor(async () =>
+      expect(await deliveriesOf(workspace.tenantId)).toMatchObject([
+        { status: "failed" },
+      ]),
+    );
+    await GetModel(UserModel).update(workspace.owner._id, {
+      email: `${randomUUID()}@example.test`,
+    });
+    await retryBillingEmails();
+
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(await deliveriesOf(workspace.tenantId)).toMatchObject([
+      { status: "abandoned" },
+    ]);
   });
 });

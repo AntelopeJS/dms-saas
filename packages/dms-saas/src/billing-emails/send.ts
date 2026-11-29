@@ -15,7 +15,7 @@ import {
   areBillingEmailsEnabled,
   getBillingEmailEnricherTimeoutMs,
 } from "../config/runtime";
-import { BillingEmailDeliveryModel } from "./db";
+import { type BillingEmailDelivery, BillingEmailDeliveryModel } from "./db";
 import { collectBillingEmailBlocks } from "./enrichers";
 import {
   type BillingEmailRecipient,
@@ -103,15 +103,82 @@ async function sendOne(
   }
 }
 
+/** What every e-mail of one event shares. */
+interface BillingEmailContext {
+  event: BillingEmailEvent;
+  subject: BillingEmailSubject;
+  workspaceName: string;
+  actionUrl: string | null;
+  blocksFor: (locale: BillingEmailLocale) => Promise<BillingEmailBlock[]>;
+}
+
+async function contextOf(
+  event: BillingEmailEvent,
+  subject: BillingEmailSubject,
+): Promise<BillingEmailContext | null> {
+  const tenant = await GetModel(TenantModel).get(event.tenantId);
+  if (!tenant) return null;
+  return {
+    event,
+    subject,
+    workspaceName: tenant.name,
+    actionUrl: await actionUrl(event.linkTo),
+    blocksFor: blocksByLocale(event, subject),
+  };
+}
+
+/** Sends one claimed e-mail and records how it went. */
+async function attempt(
+  context: BillingEmailContext,
+  recipient: BillingEmailRecipient,
+  claim: BillingEmailDelivery,
+): Promise<"sent" | "failed"> {
+  const { event, subject } = context;
+  const deliveries = GetModel(BillingEmailDeliveryModel);
+  try {
+    await sendOne(recipient, {
+      subjectLine: billingEmailSubjectLine(
+        subject,
+        recipient.locale,
+        context.workspaceName,
+      ),
+      title: event.title,
+      description: event.description,
+      params: event.params ?? {},
+      workspaceName: context.workspaceName,
+      actionUrl: context.actionUrl,
+      blocks: await context.blocksFor(recipient.locale),
+      recipientKind: recipient.kind,
+    });
+  } catch (error) {
+    Logging.Error(
+      `${LOG_PREFIX} ${subject} to the ${recipient.kind} of ${event.tenantId} failed (attempt ${claim.attempts})`,
+      error,
+    );
+    await deliveries.markFailed(claim).catch((recordError: unknown) => {
+      Logging.Error(
+        `${LOG_PREFIX} a failed e-mail was not recorded`,
+        recordError,
+      );
+    });
+    return "failed";
+  }
+  await deliveries.markSent(claim._id).catch((recordError: unknown) => {
+    Logging.Error(`${LOG_PREFIX} a sent e-mail was not recorded`, recordError);
+  });
+  return "sent";
+}
+
 /**
  * E-mails a billing notification to the owners of its workspace and to its
  * billing contact, once per event and address: each address is claimed under
  * a key made of the workspace, the event and the address before anything is
  * sent, so a replayed webhook, a cron that runs again or a second instance
- * finds the claim and sends nothing. A send that fails drops its claim, so the
- * next replay of the event tries again. A process that dies between the send
- * and its record leaves the claim in place: that address is not mailed twice,
- * at the cost of never knowing whether it was mailed once.
+ * finds the claim and sends nothing. The claim keeps the notification: a send
+ * that fails, or whose process dies before it is recorded, is sent again by
+ * {@link retryBillingEmails}, up to {@link BILLING_EMAIL_MAX_ATTEMPTS}
+ * attempts. A process that dies after the mail module accepted the e-mail and
+ * before its record mails that address a second time.
  *
  * @returns The outcome for each recipient, in order
  */
@@ -120,66 +187,76 @@ export async function deliverBillingEmails(
 ): Promise<BillingEmailOutcome[]> {
   if (!areBillingEmailsEnabled() || !isBillingEmailSubject(event.subjectId))
     return [];
-  const subject = event.subjectId;
-  const tenant = await GetModel(TenantModel).get(event.tenantId);
-  if (!tenant) return [];
+  const context = await contextOf(event, event.subjectId);
+  if (!context) return [];
   const recipients = await resolveBillingEmailRecipients(event.tenantId);
-  const blocksFor = blocksByLocale(event, subject);
-  const link = await actionUrl(event.linkTo);
   const deliveries = GetModel(BillingEmailDeliveryModel);
   const outcomes: BillingEmailOutcome[] = [];
   for (const recipient of recipients) {
-    const id = deliveryKey(event.tenantId, event.eventId, recipient);
-    const claimed = await deliveries.tryClaim({
-      _id: id,
+    const claim = await deliveries.tryClaim({
+      _id: deliveryKey(event.tenantId, event.eventId, recipient),
       tenantId: event.tenantId,
       eventId: event.eventId,
-      subject,
+      subject: context.subject,
       recipientKind: recipient.kind,
       userId: recipient.userId,
+      title: event.title,
+      description: event.description,
+      params: event.params ?? {},
+      linkTo: event.linkTo ?? null,
     });
-    if (!claimed) {
-      outcomes.push("duplicate");
-      continue;
-    }
-    try {
-      await sendOne(recipient, {
-        subjectLine: billingEmailSubjectLine(
-          subject,
-          recipient.locale,
-          tenant.name,
-        ),
-        title: event.title,
-        description: event.description,
-        params: event.params ?? {},
-        workspaceName: tenant.name,
-        actionUrl: link,
-        blocks: await blocksFor(recipient.locale),
-        recipientKind: recipient.kind,
-      });
-    } catch (error) {
-      Logging.Error(
-        `${LOG_PREFIX} ${subject} to the ${recipient.kind} of ${event.tenantId} failed`,
-        error,
-      );
-      await deliveries.release(id).catch((recordError: unknown) => {
-        Logging.Error(
-          `${LOG_PREFIX} a failed claim was not dropped`,
-          recordError,
-        );
-      });
-      outcomes.push("failed");
-      continue;
-    }
-    await deliveries.markSent(id).catch((recordError: unknown) => {
-      Logging.Error(
-        `${LOG_PREFIX} a sent e-mail was not recorded`,
-        recordError,
-      );
-    });
-    outcomes.push("sent");
+    outcomes.push(
+      claim ? await attempt(context, recipient, claim) : "duplicate",
+    );
   }
   return outcomes;
+}
+
+async function retry(delivery: BillingEmailDelivery): Promise<void> {
+  const deliveries = GetModel(BillingEmailDeliveryModel);
+  const claim = await deliveries.claimRetry(delivery);
+  if (!claim) return;
+  const event: BillingEmailEvent = {
+    tenantId: claim.tenantId,
+    subjectId: claim.subject,
+    eventId: claim.eventId,
+    title: claim.title,
+    description: claim.description,
+    params: claim.params,
+    linkTo: claim.linkTo ?? undefined,
+  };
+  const context = isBillingEmailSubject(claim.subject)
+    ? await contextOf(event, claim.subject)
+    : null;
+  const recipient =
+    context &&
+    (await resolveBillingEmailRecipients(claim.tenantId)).find(
+      (candidate) =>
+        deliveryKey(claim.tenantId, claim.eventId, candidate) === claim._id,
+    );
+  if (!context || !recipient) {
+    await deliveries.abandon(claim);
+    return;
+  }
+  await attempt(context, recipient, claim);
+}
+
+/**
+ * Sends again each billing e-mail whose send failed or whose attempt died,
+ * to the address it was claimed for while the workspace still has it. The
+ * reconcile cron runs it every five minutes.
+ */
+export async function retryBillingEmails(): Promise<void> {
+  if (!areBillingEmailsEnabled()) return;
+  const pending = await GetModel(BillingEmailDeliveryModel).findRetryable();
+  for (const delivery of pending) {
+    await retry(delivery).catch((error: unknown) => {
+      Logging.Error(
+        `${LOG_PREFIX} the retry of ${delivery.subject} to the ${delivery.recipientKind} of ${delivery.tenantId} needs a look`,
+        error,
+      );
+    });
+  }
 }
 
 /**
