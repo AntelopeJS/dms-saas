@@ -23,6 +23,7 @@ useMongoDatabase();
 const stripe = useSuiteStripe();
 
 const sendToUser = vi.fn<typeof notifications.internal.SendToUser>();
+const sendToUsers = vi.fn<typeof notifications.internal.SendToUsers>();
 const DELETED_SUBSCRIPTION_ID = "sub_deleted";
 
 ImplementInterface(notifications, {
@@ -41,7 +42,7 @@ ImplementInterface(notifications, {
       unregister: () => undefined,
     },
     SendToUser: sendToUser,
-    SendToUsers: vi.fn(),
+    SendToUsers: sendToUsers,
     SendToRoles: vi.fn(),
     SendToAll: vi.fn(),
   },
@@ -89,11 +90,15 @@ async function statusOf(tenantId: string) {
 
 /** The ids of the users the workspace was notified through. */
 function notifiedUserIds(): string[] {
-  return sendToUser.mock.calls.map(([userId]) => userId);
+  return [
+    ...sendToUser.mock.calls.map(([userId]) => userId),
+    ...sendToUsers.mock.calls.flatMap(([userIds]) => userIds),
+  ];
 }
 
 beforeEach(async () => {
   sendToUser.mockReset();
+  sendToUsers.mockReset();
   await GetModel(BillingSettingsModel).delete(BILLING_SETTINGS_SINGLETON_ID);
 });
 

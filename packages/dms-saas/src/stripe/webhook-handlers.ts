@@ -19,6 +19,7 @@ import {
 } from "../db";
 import { admitCycleInvoice } from "../invoice-line-items";
 import {
+  deliverBestEffort,
   notifyTenantMembers,
   notifyTenantOwners,
   paymentFailedSubject,
@@ -26,6 +27,7 @@ import {
   subscriptionCancelledSubject,
   trialEndedBlockedSubject,
   trialEndingSoonSubject,
+  workspaceReactivatedSubject,
 } from "../notifications";
 import {
   applyPendingFreePlanOnCancellation,
@@ -83,6 +85,7 @@ const REFUND_ICON = "i-ph-arrow-counter-clockwise";
 const SUBSCRIPTION_CANCELLED_ICON = "i-ph-x";
 const TRIAL_ENDING_ICON = "i-ph-hourglass";
 const TRIAL_ENDED_BLOCKED_ICON = "i-ph-prohibit";
+const PAYMENT_REACTIVATED_ICON = "i-ph-check-circle";
 
 const SINGLE_INVOICE_FETCH_LIMIT = 1;
 /** Marks the credit note a cancellation's prorated refund issued, by subscription. */
@@ -136,6 +139,19 @@ export async function handleInvoicePaid(
     const stillOpen = await invoiceModel.findLatestOpen();
     if (!stillOpen) {
       await updateSubscriptionStatus(tenant._id, ACTIVE_STATUS);
+      await deliverBestEffort(
+        notifyTenantOwners(tenant._id, workspaceReactivatedSubject, {
+          eventId: `saas:payment-reactivated:${event.id}`,
+          icon: PAYMENT_REACTIVATED_ICON,
+          title: "$saas.notifications.payload.payment_reactivated.title",
+          description:
+            "$saas.notifications.payload.payment_reactivated.description",
+          params: {
+            invoice: invoice.number ?? requireInvoiceId(invoice),
+            amount: formatAmount(invoice.amount_paid, invoice.currency),
+          },
+        }),
+      );
     }
   }
 }
@@ -188,15 +204,18 @@ export async function handleInvoicePaymentFailed(
     currency: invoice.currency,
     at: new Date().toISOString(),
   });
-  await notifyTenantOwners(tenant._id, paymentFailedSubject, {
-    icon: PAYMENT_FAILED_ICON,
-    title: "$saas.notifications.payload.payment_failed.title",
-    description: "$saas.notifications.payload.payment_failed.description",
-    params: {
-      invoice: invoice.number ?? invoiceId,
-      amount: formatAmount(invoice.amount_due, invoice.currency),
-    },
-  });
+  await deliverBestEffort(
+    notifyTenantOwners(tenant._id, paymentFailedSubject, {
+      eventId: `saas:payment-failed:${event.id}`,
+      icon: PAYMENT_FAILED_ICON,
+      title: "$saas.notifications.payload.payment_failed.title",
+      description: "$saas.notifications.payload.payment_failed.description",
+      params: {
+        invoice: invoice.number ?? invoiceId,
+        amount: formatAmount(invoice.amount_due, invoice.currency),
+      },
+    }),
+  );
 }
 
 /**
@@ -308,12 +327,15 @@ export async function handleSubscriptionDeleted(
     stripeSubscriptionId: subscription.id,
     at: new Date().toISOString(),
   });
-  await notifyTenantOwners(tenant._id, subscriptionCancelledSubject, {
-    icon: SUBSCRIPTION_CANCELLED_ICON,
-    title: "$saas.notifications.payload.subscription_cancelled.title",
-    description:
-      "$saas.notifications.payload.subscription_cancelled.description",
-  });
+  await deliverBestEffort(
+    notifyTenantOwners(tenant._id, subscriptionCancelledSubject, {
+      eventId: `saas:subscription-cancelled:${event.id}`,
+      icon: SUBSCRIPTION_CANCELLED_ICON,
+      title: "$saas.notifications.payload.subscription_cancelled.title",
+      description:
+        "$saas.notifications.payload.subscription_cancelled.description",
+    }),
+  );
 }
 
 export async function handleTrialWillEnd(
@@ -324,11 +346,14 @@ export async function handleTrialWillEnd(
   if (!customerId) return;
   const tenant = await findTenantByCustomerId(customerId);
   if (!tenant) return;
-  await notifyTenantMembers(tenant._id, trialEndingSoonSubject, {
-    icon: TRIAL_ENDING_ICON,
-    title: "$saas.notifications.payload.trial_ending_soon.title",
-    description: "$saas.notifications.payload.trial_ending_soon.description",
-  });
+  await deliverBestEffort(
+    notifyTenantMembers(tenant._id, trialEndingSoonSubject, {
+      eventId: `saas:trial-ending:${event.id}`,
+      icon: TRIAL_ENDING_ICON,
+      title: "$saas.notifications.payload.trial_ending_soon.title",
+      description: "$saas.notifications.payload.trial_ending_soon.description",
+    }),
+  );
   emitAutomationEvent("saas.trial-ending", {
     tenantId: tenant._id,
     trialEndsAt: subscription.trial_end
@@ -359,15 +384,19 @@ async function persistSubscriptionPeriod(
 async function handleTrialTransition(
   tenantId: string,
   subscription: Stripe.Subscription,
+  eventId: string,
 ): Promise<void> {
   if (TRIAL_BLOCKED_STRIPE_STATUSES.has(subscription.status)) {
     await updateSubscriptionStatus(tenantId, PAST_DUE_STATUS);
-    await notifyTenantOwners(tenantId, trialEndedBlockedSubject, {
-      icon: TRIAL_ENDED_BLOCKED_ICON,
-      title: "$saas.notifications.payload.trial_ended_blocked.title",
-      description:
-        "$saas.notifications.payload.trial_ended_blocked.description",
-    });
+    await deliverBestEffort(
+      notifyTenantOwners(tenantId, trialEndedBlockedSubject, {
+        eventId: `saas:trial-ended:${eventId}`,
+        icon: TRIAL_ENDED_BLOCKED_ICON,
+        title: "$saas.notifications.payload.trial_ended_blocked.title",
+        description:
+          "$saas.notifications.payload.trial_ended_blocked.description",
+      }),
+    );
     return;
   }
   if (subscription.status === "active") {
@@ -392,7 +421,7 @@ export async function handleSubscriptionUpdated(
   await reconcilePendingWithStripe(tenant._id, subscription);
   const previousAttributes = event.data.previous_attributes;
   if (previousAttributes?.status !== "trialing") return;
-  await handleTrialTransition(tenant._id, subscription);
+  await handleTrialTransition(tenant._id, subscription, event.id);
 }
 
 function stripeAddressToTenant(
@@ -524,11 +553,14 @@ export async function handleChargeRefundUpdated(
   if (!tenant) return;
   await upsertRefund(refund, tenant._id);
   if (refund.status === "succeeded") {
-    await notifyTenantOwners(tenant._id, refundProcessedSubject, {
-      icon: REFUND_ICON,
-      title: "$saas.notifications.payload.refund_processed.title",
-      description: "$saas.notifications.payload.refund_processed.description",
-      params: { amount: formatAmount(refund.amount, refund.currency) },
-    });
+    await deliverBestEffort(
+      notifyTenantOwners(tenant._id, refundProcessedSubject, {
+        eventId: `saas:refund-processed:${refund.id}`,
+        icon: REFUND_ICON,
+        title: "$saas.notifications.payload.refund_processed.title",
+        description: "$saas.notifications.payload.refund_processed.description",
+        params: { amount: formatAmount(refund.amount, refund.currency) },
+      }),
+    );
   }
 }

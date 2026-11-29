@@ -16,6 +16,7 @@ const ADMISSION_MODES = ["open", "invitation-only"];
 const DEFAULT_UPCOMING_INVOICE_PREVIEW_CACHE_TTL_SECONDS = 3600;
 const MS_PER_SECOND = 1000;
 const DEFAULT_REPORTING_CURRENCY = "EUR";
+const DEFAULT_BILLING_EMAIL_ENRICHER_TIMEOUT_MS = 2000;
 
 let runtimeConfig: DmsSaasConfig | null = null;
 
@@ -52,11 +53,34 @@ function assertValidUpcomingInvoicePreviewCacheTtl(
   );
 }
 
+function assertValidBillingEmailEnricherTimeout(config: DmsSaasConfig): void {
+  const timeout = config.billingEmails?.enricherTimeoutMs;
+  if (timeout === undefined || (Number.isFinite(timeout) && timeout > 0))
+    return;
+  throw new Error(
+    "Invalid dms-saas billingEmails.enricherTimeoutMs: expected a positive number",
+  );
+}
+
 export function setRuntimeConfig(config: DmsSaasConfig): void {
   assertValidAdmissionMode(config);
   assertValidRegistrationPaymentMethod(config);
   assertValidUpcomingInvoicePreviewCacheTtl(config);
+  assertValidBillingEmailEnricherTimeout(config);
   runtimeConfig = config;
+}
+
+/** Whether the billing notifications are also e-mailed; off unless configured on. */
+export function areBillingEmailsEnabled(): boolean {
+  return runtimeConfig?.billingEmails?.enabled === true;
+}
+
+/** How long a billing e-mail waits for each enricher's block. */
+export function getBillingEmailEnricherTimeoutMs(): number {
+  return (
+    runtimeConfig?.billingEmails?.enricherTimeoutMs ??
+    DEFAULT_BILLING_EMAIL_ENRICHER_TIMEOUT_MS
+  );
 }
 
 /**

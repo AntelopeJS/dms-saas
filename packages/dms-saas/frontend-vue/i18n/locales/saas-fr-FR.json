@@ -340,6 +340,10 @@
 					"title": "Espace de travail réactivé",
 					"description": "Votre espace de travail a été réactivé par l'équipe plateforme."
 				},
+				"payment_reactivated": {
+					"title": "Paiement reçu",
+					"description": "La facture {invoice} est payée ({amount}). Votre espace de travail est de nouveau actif."
+				},
 				"complimentary_access_granted": {
 					"title": "Accès gratuit accordé",
 					"description": "Votre espace de travail bénéficie désormais d'un accès gratuit."

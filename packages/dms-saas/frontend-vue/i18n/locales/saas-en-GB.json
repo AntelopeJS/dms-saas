@@ -340,6 +340,10 @@
 					"title": "Workspace reactivated",
 					"description": "Your workspace has been reactivated by the platform team."
 				},
+				"payment_reactivated": {
+					"title": "Payment received",
+					"description": "Invoice {invoice} is paid ({amount}). Your workspace is active again."
+				},
 				"complimentary_access_granted": {
 					"title": "Complimentary access granted",
 					"description": "Your workspace now has complimentary access."

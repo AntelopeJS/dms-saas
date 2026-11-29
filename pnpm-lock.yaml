@@ -80,6 +80,9 @@ importers:
       '@antelopejs/interface-dms-saas':
         specifier: workspace:^
         version: link:../interface-dms-saas
+      '@antelopejs/interface-email':
+        specifier: '>=0.2.2 <0.3.0'
+        version: 0.2.2(@antelopejs/interface-core@0.5.3)
       '@antelopejs/interface-file-storage':
         specifier: '>=0.1.8 <0.2.0'
         version: 0.1.9(@antelopejs/interface-core@0.5.3)
