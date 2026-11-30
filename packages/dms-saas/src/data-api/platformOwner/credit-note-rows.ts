@@ -39,7 +39,8 @@ function metadataText(
   metadata: CreditNote["metadata"] | null | undefined,
   key: string,
 ): string | null {
-  const value = metadata?.[key];
+  const value =
+    metadata && Object.hasOwn(metadata, key) ? metadata[key] : undefined;
   return isString(value) && value.length > 0 ? value : null;
 }
 

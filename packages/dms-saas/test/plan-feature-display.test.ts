@@ -25,7 +25,8 @@ function translator(
     );
     return choice.replace(
       /\{(\w+)\}/g,
-      (_, name: string) => params[name] ?? "",
+      (_, name: string) =>
+        (Object.hasOwn(params, name) ? params[name] : undefined) ?? "",
     );
   };
 }

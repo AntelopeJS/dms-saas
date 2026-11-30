@@ -29,7 +29,11 @@ function request(route: string, query = ""): RequestContext {
   return fromPartial<RequestContext>(
     Object.assign(
       { url: new URL(`https://example.test/plans?${query}`) },
-      { dataAPIEntry: meta.endpoints[route] },
+      {
+        dataAPIEntry: Object.hasOwn(meta.endpoints, route)
+          ? meta.endpoints[route]
+          : undefined,
+      },
     ),
   );
 }

@@ -214,12 +214,17 @@ async function upsertCreditNoteMirror(
     }
     return creditNoteModel.updateUnlessVoided(existing._id, payload);
   }
-  await creditNoteModel.insert({
-    ...payload,
-    _id: creditNote.id,
-    createdAt: new Date(),
-  });
-  return true;
+  try {
+    await creditNoteModel.insert({
+      ...payload,
+      _id: creditNote.id,
+      createdAt: new Date(),
+    });
+    return true;
+  } catch (error) {
+    if (!(await creditNoteModel.get(creditNote.id))) throw error;
+  }
+  return creditNoteModel.updateUnlessVoided(creditNote.id, payload);
 }
 
 async function upsertCreditNoteInvoiceRow(
@@ -238,12 +243,17 @@ async function upsertCreditNoteInvoiceRow(
     }
     return invoiceModel.updateUnlessVoided(existing._id, payload);
   }
-  await invoiceModel.insert({
-    ...payload,
-    _id: creditNote.id,
-    createdAt: new Date(),
-  });
-  return true;
+  try {
+    await invoiceModel.insert({
+      ...payload,
+      _id: creditNote.id,
+      createdAt: new Date(),
+    });
+    return true;
+  } catch (error) {
+    if (!(await invoiceModel.get(creditNote.id))) throw error;
+  }
+  return invoiceModel.updateUnlessVoided(creditNote.id, payload);
 }
 
 async function mirrorCreditNoteFromEvent(
