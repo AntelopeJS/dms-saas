@@ -1,5 +1,27 @@
 # Changelog
 
+## v0.16.1
+
+[compare changes](https://github.com/AntelopeJS/dms-saas/compare/v0.16.0...v0.16.1)
+
+### 🚀 Enhancements
+
+- **plan-changes:** Show a policy's notices and refusals in the reader's language ([#355](https://github.com/AntelopeJS/dms-saas/pull/355))
+- **notifications:** E-mail the billing notifications once per event, with host enrichers ([#357](https://github.com/AntelopeJS/dms-saas/pull/357))
+
+### 📦 Build
+
+- **deps:** Move to tooling-configs 0.10.15 and its visibility-based CI runner ([#356](https://github.com/AntelopeJS/dms-saas/pull/356))
+
+### 🏡 Chore
+
+- **deps:** Update antelopejs tooling configs ([#343](https://github.com/AntelopeJS/dms-saas/pull/343))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+- dada-sudo
+
 ## v0.16.0
 
 [compare changes](https://github.com/AntelopeJS/dms-saas/compare/v0.15.1...v0.16.0)
