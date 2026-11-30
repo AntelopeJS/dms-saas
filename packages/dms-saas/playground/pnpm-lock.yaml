@@ -10,7 +10,7 @@ importers:
     dependencies:
       '@antelopejs/dms':
         specifier: '>=0.25.2 <0.26.0'
-        version: 0.25.2(@antelopejs/core@1.24.6)(bare-buffer@3.7.3)(typescript@6.0.3)
+        version: 0.25.2(@antelopejs/core@1.24.6)(bare-buffer@3.7.3)(supports-color@8.1.1)(typescript@6.0.3)
       '@antelopejs/interface-api':
         specifier: '>=0.3.3 <0.4.0'
         version: 0.3.5(@antelopejs/interface-core@0.5.3)
@@ -43,8 +43,8 @@ importers:
         specifier: '>=0.11.11 <0.12.0'
         version: 0.11.12(@antelopejs/core@1.24.6)
       '@types/node':
-        specifier: ^22.14.1
-        version: 22.20.5
+        specifier: ^22.20.7
+        version: 22.20.7
       dotenv:
         specifier: ^17.4.2
         version: 17.4.2
@@ -298,8 +298,8 @@ packages:
   '@types/ms@2.1.0':
     resolution: {integrity: sha512-GsCCIZDE/p3i96vtEqx+7dBUGXrc7zeSK3wwPHIaRThS+9OhWIXRqzs4d6k1SVU8g91DrNRWxWUGhp5KXQb2VA==}
 
-  '@types/node@22.20.5':
-    resolution: {integrity: sha512-U2+DNr+wSjpsTS/wZGYHq7GcwfuSmKiKvoPvK22zwTlRhU91yOniN4qRR5KhIjvif7ysw/dz/hKmfDH0Ris4aA==}
+  '@types/node@22.20.7':
+    resolution: {integrity: sha512-F/Mcc4pD3YwXQCG50hb8BjB5RmrOere6hge7n2XHf0V8tpkZOVEjwYv9Ql7n0MpMn8Bv7+q12P9w6UHsBm0Sfw==}
 
   '@types/proper-lockfile@4.1.4':
     resolution: {integrity: sha512-uo2ABllncSqg9F1D4nugVl9v93RmjxF6LJzQLMLDdPaXCUIDPeOJ21Gbqi43xNKzBi/WQ0Q0dICqufzQbMjipQ==}
@@ -1275,7 +1275,7 @@ snapshots:
       '@oxc-parser/binding-linux-x64-gnu': 0.95.0
       '@oxc-parser/binding-win32-x64-msvc': 0.95.0
 
-  '@antelopejs/dms@0.25.2(@antelopejs/core@1.24.6)(bare-buffer@3.7.3)(typescript@6.0.3)':
+  '@antelopejs/dms@0.25.2(@antelopejs/core@1.24.6)(bare-buffer@3.7.3)(supports-color@8.1.1)(typescript@6.0.3)':
     dependencies:
       2fa: 0.1.2
       '@antelopejs/interface-api': 0.3.5(@antelopejs/interface-core@0.5.3)
@@ -1312,7 +1312,7 @@ snapshots:
       '@antelopejs/core': 1.24.6
       '@antelopejs/interface-database-catalog': 0.1.1(@antelopejs/interface-core@0.5.3)
       '@antelopejs/interface-dms-automation': 0.7.3(@antelopejs/interface-core@0.5.3)
-      '@antelopejs/interface-redis': 0.0.11(@antelopejs/interface-core@0.5.3)
+      '@antelopejs/interface-redis': 0.0.11(@antelopejs/interface-core@0.5.3)(supports-color@8.1.1)
       playwright-core: 1.65.1
       typescript: 6.0.3
     transitivePeerDependencies:
@@ -1390,10 +1390,10 @@ snapshots:
     dependencies:
       '@antelopejs/interface-core': 0.5.3
 
-  '@antelopejs/interface-redis@0.0.11(@antelopejs/interface-core@0.5.3)':
+  '@antelopejs/interface-redis@0.0.11(@antelopejs/interface-core@0.5.3)(supports-color@8.1.1)':
     dependencies:
       '@antelopejs/interface-core': 0.5.3
-      ioredis: 5.11.1
+      ioredis: 5.11.1(supports-color@8.1.1)
     transitivePeerDependencies:
       - supports-color
     optional: true
@@ -1508,11 +1508,11 @@ snapshots:
   '@types/jsonwebtoken@9.0.10':
     dependencies:
       '@types/ms': 2.1.0
-      '@types/node': 22.20.5
+      '@types/node': 22.20.7
 
   '@types/ms@2.1.0': {}
 
-  '@types/node@22.20.5':
+  '@types/node@22.20.7':
     dependencies:
       undici-types: 6.21.0
 
@@ -1900,7 +1900,7 @@ snapshots:
       unbzip2-stream: 1.4.3
       yargs-parser: 21.1.1
 
-  ioredis@5.11.1:
+  ioredis@5.11.1(supports-color@8.1.1):
     dependencies:
       '@ioredis/commands': 1.10.0
       cluster-key-slot: 1.1.1

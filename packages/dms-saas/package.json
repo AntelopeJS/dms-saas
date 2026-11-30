@@ -85,7 +85,7 @@
     "@antelopejs/mongodb": ">=1.8.10 <1.9.0",
     "@total-typescript/shoehorn": "^0.1.2",
     "@types/jsonwebtoken": "^9.0.10",
-    "@types/node": "^24.0.0",
+    "@types/node": "^24.19.4",
     "@types/semver": "^7.7.1",
     "@vitejs/plugin-vue": "^6.0.10",
     "@vue/test-utils": "^2.5.1",
