@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.12.4
+
+[compare changes](https://github.com/AntelopeJS/dms-saas/compare/interface-v0.12.3...interface-v0.12.4)
+
+### 🚀 Enhancements
+
+- **plan-changes:** Show a policy's notices and refusals in the reader's language ([#355](https://github.com/AntelopeJS/dms-saas/pull/355))
+- **notifications:** E-mail the billing notifications once per event, with host enrichers ([#357](https://github.com/AntelopeJS/dms-saas/pull/357))
+
+### ❤️ Contributors
+
+- dada-sudo
+
 ## v0.12.3
 
 [compare changes](https://github.com/AntelopeJS/dms-saas/compare/interface-v0.12.2...interface-v0.12.3)
