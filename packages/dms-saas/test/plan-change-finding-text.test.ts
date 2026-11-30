@@ -14,7 +14,7 @@ function catalog(entries: Record<string, string>): FindingTranslator {
     te: (key) => messages.has(key),
     t: (key, params) =>
       (messages.get(key) ?? key).replace(/\{(\w+)\}/g, (_, name: string) =>
-        String(params[name]),
+        String(Object.hasOwn(params, name) ? params[name] : undefined),
       ),
   };
 }

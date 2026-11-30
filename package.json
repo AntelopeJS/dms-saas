@@ -23,7 +23,7 @@
   },
   "devDependencies": {
     "@antelopejs/dms": ">=0.25.2 <0.26.0",
-    "@antelopejs/tooling-configs": "^0.10.15",
+    "@antelopejs/tooling-configs": "^0.10.18",
     "@playwright/test": "~1.65.0",
     "@types/node": "^24.19.4",
     "dotenv": "^17.4.2",
