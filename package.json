@@ -5,7 +5,7 @@
   "scripts": {
     "build": "pnpm --filter @antelopejs/dms-saas build",
     "lint": "pnpm --filter @antelopejs/dms-saas run -s types:prepare && oxlint && pnpm --dir packages/dms-saas/frontend-vue lint && node packages/dms-saas/scripts/checks/index.mts && node packages/dms-saas/node_modules/@antelopejs/dms/frontend-vue/scripts/check-api-error-presentation.mjs packages/dms-saas/frontend-vue/app",
-    "typecheck": "pnpm run build && tsc --noEmit -p e2e",
+    "typecheck": "pnpm run build && tsc --noEmit -p e2e && tsc --noEmit -p docs && tsc --noEmit -p e2e/playground && tsc --noEmit -p packages/dms-saas/scripts && tsc --noEmit -p packages/dms-saas/scripts/checks",
     "test": "pnpm --filter @antelopejs/interface-dms-saas check:exports",
     "e2e": "playwright test -c e2e",
     "e2e:build": "pnpm build && ln -sfn ../../packages/dms-saas/node_modules e2e/playground/node_modules && packages/dms-saas/node_modules/.bin/tsc -p e2e/playground/tsconfig.build.json",
