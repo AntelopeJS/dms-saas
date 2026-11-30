@@ -45,7 +45,12 @@ const footer = computed(() =>
 </script>
 
 <template>
-	<EmailLayout :title="heading" :lang="locale" :preheader="body" public-logo-only>
+	<EmailLayout
+		:title="heading"
+		:lang="locale"
+		:preheader="body"
+		public-logo-only
+	>
 		<template #head>
 			<title>{{ subjectLine }}</title>
 		</template>
