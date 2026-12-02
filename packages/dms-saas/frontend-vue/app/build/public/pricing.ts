@@ -1,6 +1,10 @@
 import type { PlanInterval } from '../../composables/usePlanIntervalLabel'
 import type { TenantPlanFeature } from '../../composables/useTenantPlan'
-import { PLAN_UNLIMITED, type PlanFeatureValue } from '../plan-catalog'
+import {
+	ownFeatureValue,
+	PLAN_UNLIMITED,
+	type PlanFeatureValue,
+} from '../plan-catalog'
 import type { RegistrationPaymentMethodPolicy } from '../../types/runtime-config'
 
 export type PlanBillingMode = 'flat' | 'seat'
@@ -138,16 +142,6 @@ export function findParentPlan(
 	return shown.find((entry) => entry._id === plan.inheritsFromPlanId) ?? null
 }
 
-/** A plan's value for a feature, never one inherited from `Object.prototype`. */
-function ownFeatureValue(
-	plan: PublicPlan,
-	featureId: string,
-): PlanFeatureValue | undefined {
-	return Object.hasOwn(plan.featureValues, featureId)
-		? plan.featureValues[featureId]
-		: undefined
-}
-
 /**
  * The main features a plan card lists: those it includes, and when it
  * extends a plan shown beside it, only those it improves on.
@@ -161,12 +155,13 @@ export function featureHighlights(
 		.filter((feature) => !feature.isDetailRow)
 		.map((feature) => ({
 			feature,
-			value: ownFeatureValue(plan, feature.featureId),
+			value: ownFeatureValue(plan.featureValues, feature.featureId),
 		}))
 		.filter(({ value }) => isIncludedValue(value))
 		.filter(
 			({ feature, value }) =>
-				!parent || ownFeatureValue(parent, feature.featureId) !== value,
+				!parent ||
+				ownFeatureValue(parent.featureValues, feature.featureId) !== value,
 		)
 }
 

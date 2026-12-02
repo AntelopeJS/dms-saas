@@ -8,6 +8,7 @@ import {
 	isFeatureNumber,
 	isFeatureText,
 	isPlanFeatureValue,
+	ownFeatureValue,
 	PLAN_UNLIMITED,
 	type PlanFeatureValue,
 } from '../build/plan-catalog'
@@ -208,8 +209,10 @@ export function diffPlanFeatures(
 ): PlanFeatureDiff {
 	const diff: PlanFeatureDiff = { gained: [], lost: [] }
 	for (const feature of features) {
-		const before = from?.featureValues[feature.featureId]
-		const after = to.featureValues[feature.featureId]
+		const before = from
+			? ownFeatureValue(from.featureValues, feature.featureId)
+			: undefined
+		const after = ownFeatureValue(to.featureValues, feature.featureId)
 		const rankBefore = featureRank(before)
 		const rankAfter = featureRank(after)
 		if (rankAfter === rankBefore) continue
