@@ -5,6 +5,7 @@ import type {
 	TenantPlanFeature,
 } from '../composables/useTenantPlan'
 import { computed, ref, watch } from 'vue'
+import { ownFeatureValue } from '../build/plan-catalog'
 import PlanChangeReview from '../build/PlanChangeReview.vue'
 import type { PlanInterval } from '../composables/usePlanIntervalLabel'
 
@@ -64,7 +65,8 @@ const reviewedPlan = computed(
 const comparedFeatures = computed(() =>
 	props.features.filter((feature) =>
 		columns.value.some(
-			(plan) => plan.featureValues[feature.featureId] !== undefined,
+			(plan) =>
+				ownFeatureValue(plan.featureValues, feature.featureId) !== undefined,
 		),
 	),
 )
@@ -370,7 +372,7 @@ watch(open, (isOpen) => {
 									{{
 										formatFeatureValue(
 											feature,
-											plan.featureValues[feature.featureId],
+											ownFeatureValue(plan.featureValues, feature.featureId),
 											plan.currency,
 										)
 									}}

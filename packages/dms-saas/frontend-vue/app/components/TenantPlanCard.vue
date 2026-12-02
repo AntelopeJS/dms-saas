@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import type { DropdownMenuItem } from '@nuxt/ui'
+import { ownFeatureValue } from '../build/plan-catalog'
 import { useWorkspaceName } from '../build/useWorkspaceName'
 import { UPGRADE_QUERY_PARAM } from '../composables/usePlanChangeReview'
 import { BILLING_CHOOSE_PLAN_PARAM } from '../build/public/routes'
@@ -105,11 +106,15 @@ const summary = computed(() => {
 		.filter(
 			(feature) =>
 				!feature.isDetailRow &&
-				view.featureValues[feature.featureId] !== undefined,
+				ownFeatureValue(view.featureValues, feature.featureId) !== undefined,
 		)
 		.map(
 			(feature) =>
-				`${feature.displayName} ${formatFeatureValue(feature, view.featureValues[feature.featureId], view.currency)}`,
+				`${feature.displayName} ${formatFeatureValue(
+					feature,
+					ownFeatureValue(view.featureValues, feature.featureId),
+					view.currency,
+				)}`,
 		)
 		.join(' · ')
 })
