@@ -32,7 +32,9 @@ export function frontendModule(
     authEstablishEndpoints: ["/api/saas/register/finalize"],
     options: {
       dmsSaas: {
-        stripePublishableKey: config.stripe.publishableKey,
+        ...(config.stripe && {
+          stripePublishableKey: config.stripe.publishableKey,
+        }),
         admissionMode: config.admissionMode ?? DEFAULT_ADMISSION_MODE,
         registrationPaymentMethod:
           config.registration?.paymentMethod ??

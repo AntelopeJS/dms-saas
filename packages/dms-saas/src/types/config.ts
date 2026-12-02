@@ -54,7 +54,12 @@ export interface DmsSaasRegistrationConfig {
 }
 
 export interface DmsSaasConfig {
-  stripe: DmsSaasStripeConfig;
+  /**
+   * The Stripe account billing runs on. Without it, or with a placeholder
+   * secret key, Stripe is not configured: registration takes no card and
+   * every workspace stays on the free plan.
+   */
+  stripe?: DmsSaasStripeConfig;
   /** Fail closed for deferred changes if this inventory policy is unavailable. */
   requiredPlanChangePolicy?: string;
   /**
