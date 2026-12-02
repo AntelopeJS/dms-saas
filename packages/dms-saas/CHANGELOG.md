@@ -1,5 +1,23 @@
 # Changelog
 
+## v0.16.2
+
+[compare changes](https://github.com/AntelopeJS/dms-saas/compare/v0.16.1...v0.16.2)
+
+### 🩹 Fixes
+
+- **lint:** Satisfy antelopejs(no-inherited-key-lookup) ([#365](https://github.com/AntelopeJS/dms-saas/pull/365))
+- Promote work/2026-11-29-mockups-register-modules-catalog-custom-3449c325 to main ([#364](https://github.com/AntelopeJS/dms-saas/pull/364))
+
+### 🏡 Chore
+
+- **deps:** Update node.js types ([#359](https://github.com/AntelopeJS/dms-saas/pull/359))
+- **deps:** Update @antelopejs/tooling-configs to 0.10.18 and satisfy its new lint rules ([#360](https://github.com/AntelopeJS/dms-saas/pull/360))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.16.1
 
 [compare changes](https://github.com/AntelopeJS/dms-saas/compare/v0.16.0...v0.16.1)
