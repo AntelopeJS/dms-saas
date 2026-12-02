@@ -63,7 +63,8 @@ let registeredCronTasks: ScheduledTask[] | undefined;
  * made here exists, the DMS stops treating default-tenant ownership as
  * platform ownership; the core drops it when this module unloads.
  *
- * @param config Module configuration
+ * @param config Module configuration; an empty one applies every default and
+ * leaves Stripe unconfigured
  */
 export async function construct(config: DmsSaasConfig): Promise<void> {
   setRuntimeConfig(config);
