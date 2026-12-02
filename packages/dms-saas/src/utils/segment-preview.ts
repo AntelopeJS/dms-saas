@@ -190,6 +190,7 @@ export function computeSegmentPreview(
         (entry) =>
           entry.targets === asUserTarget &&
           users.length > 0 &&
+          Object.hasOwn(nodeCounts, entry.path) &&
           nodeCounts[entry.path] === users.length,
       )
       .map((entry) => entry.path),

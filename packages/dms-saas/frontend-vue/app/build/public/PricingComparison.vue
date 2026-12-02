@@ -10,7 +10,7 @@ import {
 } from './pricing'
 import { registerPathFor } from './routes'
 import { usePublicPlanFormat } from './usePublicPlanFormat'
-import { PLAN_UNLIMITED } from '../plan-catalog'
+import { ownFeatureValue, PLAN_UNLIMITED } from '../plan-catalog'
 
 interface PricingComparisonProps {
 	plans: PublicPlan[]
@@ -108,7 +108,7 @@ function featureRow(feature: TenantPlanFeature): ComparisonRow {
 			cell(
 				formatFeatureValue(
 					feature,
-					plan.featureValues[feature.featureId],
+					ownFeatureValue(plan.featureValues, feature.featureId),
 					plan.currency,
 				),
 			),
