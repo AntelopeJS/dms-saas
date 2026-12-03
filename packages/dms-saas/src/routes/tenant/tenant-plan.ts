@@ -467,7 +467,7 @@ export class SaasTenantPlanController extends Controller(
     assert(
       !subscription?.guardedPlanChange,
       HTTP_CONFLICT,
-      "Resolve the pending downgrade before choosing another plan",
+      "saas.errors.plan.pending_downgrade",
     );
     if (!isRecovery && startsPaidCheckout(newPlan, subscription)) {
       assertBillingIdentityComplete(billingInfo);

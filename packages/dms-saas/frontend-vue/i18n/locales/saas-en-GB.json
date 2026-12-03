@@ -15,6 +15,7 @@
 			"plan": {
 				"complimentary_locked": "Your plan is managed by an administrator during complimentary access.",
 				"paid_recovery_required": "Choose a paid plan to resume access.",
+				"pending_downgrade": "Resolve the pending downgrade before choosing another plan",
 				"not_found": "Plan not found",
 				"source_not_found": "Source plan not found",
 				"target_not_found": "Target plan not found",
