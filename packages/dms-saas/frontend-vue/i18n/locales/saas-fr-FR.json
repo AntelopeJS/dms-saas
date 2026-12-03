@@ -15,6 +15,7 @@
 			"plan": {
 				"complimentary_locked": "Votre offre est gérée par un administrateur pendant l’accès offert.",
 				"paid_recovery_required": "Choisissez une offre payante pour reprendre l’accès.",
+				"pending_downgrade": "Réglez le changement d’offre programmé avant de choisir une autre offre",
 				"not_found": "Offre introuvable",
 				"source_not_found": "Offre source introuvable",
 				"target_not_found": "Offre cible introuvable",
