@@ -413,3 +413,5 @@ jobs:
     uses: AntelopeJS/.github/.github/workflows/ci-verdict.yml@v2
     with:
       needs: ${{ toJSON(needs) }}
+      required: ${{ format('["ci"{0}{1}{2}{3}{4}{5}{6}]', (needs.select.outputs.tests == 'true') && ',"unit"' || '', (needs.select.outputs.tests == 'true') && ',"frontend"' || '', (needs.select.outputs.tests == 'true') && ',"playground"' || '', (needs.select.outputs.tests == 'true') && ',"test-types"' || '', (needs.select.outputs.tests == 'true') && ',"formal"' || '', (needs.select.outputs.e2e != 'none') && ',"e2e"' || '', (needs.select.outputs.e2e != 'none') && ',"journeys"' || '') }}
+      draft: ${{ needs.select.outputs.tier == 'draft' }}
