@@ -36,7 +36,7 @@ const parts = computed(() => words.groupParts(group.value, 'user', props.mode))
 	<span v-else-if="!hasSegmentConditions(group)" class="text-dimmed text-xs">
 		{{ $t('saas.segments.rules.none') }}
 	</span>
-	<span v-else class="text-toned text-[12.5px] leading-6">
+	<span v-else class="text-toned text-xs leading-6">
 		<template v-for="(part, index) in parts" :key="index">
 			<template v-if="index > 0">{{ ' ' }}</template>
 			<UBadge
@@ -45,7 +45,7 @@ const parts = computed(() => words.groupParts(group.value, 'user', props.mode))
 				color="neutral"
 				variant="outline"
 				size="sm"
-				class="font-mono text-[10px]"
+				class="text-3xs font-mono"
 			/>
 			<DmsSaasSegmentWords v-else :tokens="part.tokens" />
 		</template>

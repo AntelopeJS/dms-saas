@@ -161,7 +161,7 @@ async function onWorkspaceCreated(
 						v-if="current"
 						:name="current.name"
 						:logo-url="current.logoUrl"
-						class="size-[26px] rounded-md text-[13px]"
+						class="text-md size-[26px] rounded-md"
 					/>
 					<span
 						v-else
@@ -177,14 +177,14 @@ async function onWorkspaceCreated(
 					/>
 				</span>
 				<template v-if="!collapsed">
-					<span class="flex min-w-0 flex-1 flex-col leading-[1.25]">
+					<span class="flex min-w-0 flex-1 flex-col leading-tight">
 						<span
-							class="text-primary font-mono text-[10px] tracking-[0.08em] uppercase"
+							class="text-primary text-3xs font-mono tracking-[0.08em] uppercase"
 						>
 							{{ triggerCaption }}
 						</span>
 						<span
-							class="text-highlighted truncate text-[13.5px] font-semibold tracking-[-0.01em]"
+							class="text-highlighted truncate text-sm font-semibold tracking-[-0.01em]"
 						>
 							{{ triggerLabel }}
 						</span>
@@ -200,7 +200,7 @@ async function onWorkspaceCreated(
 		<template #content>
 			<div class="flex w-72 flex-col gap-1 p-1.5">
 				<p
-					class="text-dimmed flex items-center gap-1.5 px-2 pt-1 pb-0.5 text-[11px]"
+					class="text-dimmed text-2xs flex items-center gap-1.5 px-2 pt-1 pb-0.5"
 				>
 					{{ $t(`${KEYS}.title`) }}
 					<UBadge
@@ -244,7 +244,7 @@ async function onWorkspaceCreated(
 					v-else-if="workspaces.length"
 					class="flex flex-col items-start gap-1 px-2 py-2"
 				>
-					<p class="text-muted text-[13px]">
+					<p class="text-muted text-md">
 						{{ $t(`${KEYS}.no_match`, { query: searchQuery.trim() }) }}
 					</p>
 					<UButton

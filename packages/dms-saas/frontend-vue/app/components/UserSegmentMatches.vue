@@ -62,7 +62,7 @@ function load(): Promise<void> {
 		<table v-else class="w-full text-sm">
 			<thead>
 				<tr
-					class="border-default text-dimmed border-b text-left font-mono text-[10.5px] tracking-wider uppercase"
+					class="border-default text-dimmed text-2xs border-b text-left font-mono tracking-wider uppercase"
 				>
 					<th class="px-4 py-2 font-semibold">
 						{{ $t('saas.users.segments.column.segment') }}

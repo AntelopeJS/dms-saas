@@ -117,7 +117,7 @@ function loadPricing(): void {
 				tone="primary"
 				:label="$t('saas.public.pricing.eyebrow')"
 			/>
-			<h1 class="text-highlighted text-3xl font-[650] tracking-[-0.025em]">
+			<h1 class="text-highlighted text-3xl font-semibold tracking-tight">
 				{{ $t('saas.public.pricing.title') }}
 			</h1>
 			<p class="text-muted">{{ $t('saas.public.pricing.subtitle') }}</p>
@@ -182,7 +182,7 @@ function loadPricing(): void {
 			</div>
 
 			<ul
-				class="text-muted flex flex-wrap justify-center gap-x-6 gap-y-2 text-[13px]"
+				class="text-muted text-md flex flex-wrap justify-center gap-x-6 gap-y-2"
 			>
 				<li
 					v-for="item in reassurances"
@@ -210,7 +210,7 @@ function loadPricing(): void {
 					<h2 class="text-highlighted font-semibold">
 						{{ $t('saas.public.pricing.closing.title') }}
 					</h2>
-					<p class="text-muted text-[13px]">
+					<p class="text-muted text-md">
 						{{
 							$t('saas.public.pricing.closing.description', {
 								plan: freePlan.name,

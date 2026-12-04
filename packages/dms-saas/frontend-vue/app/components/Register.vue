@@ -210,7 +210,7 @@ function errorText(message: string | undefined): string | undefined {
 			/>
 		</form>
 
-		<p class="text-muted mt-5 text-center text-[13px]">
+		<p class="text-muted text-md mt-5 text-center">
 			{{ $t('saas.public.register.has_account') }}
 			<DmsLink :to="LOGIN_PATH" class="text-primary font-medium">
 				{{ $t('saas.public.register.sign_in') }}

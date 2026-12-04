@@ -221,7 +221,7 @@ onMounted(() => {
 				class="mt-5 justify-center"
 				block
 			/>
-			<p class="text-muted mt-4 text-center text-[13px]">
+			<p class="text-muted text-md mt-4 text-center">
 				{{ $t('saas.public.legal.other_documents') }}
 				<template v-for="(entry, index) in related" :key="entry.field">
 					<span v-if="index > 0">·</span>
@@ -241,11 +241,11 @@ onMounted(() => {
 						:label="$t('saas.public.legal.eyebrow_short')"
 					/>
 					<h1
-						class="text-highlighted mt-1 text-3xl font-[650] tracking-[-0.025em]"
+						class="text-highlighted mt-1 text-3xl font-semibold tracking-tight"
 					>
 						{{ $t(current.labelKey) }}
 					</h1>
-					<p v-if="metaLine" class="text-muted mt-2 text-[13px]">
+					<p v-if="metaLine" class="text-muted text-md mt-2">
 						{{ metaLine }}
 					</p>
 				</header>
@@ -272,7 +272,7 @@ onMounted(() => {
 					:title="$t('saas.public.legal.contents')"
 				>
 					<nav :aria-label="$t('saas.public.legal.contents')">
-						<ol class="flex flex-col gap-1.5 text-[13px]">
+						<ol class="text-md flex flex-col gap-1.5">
 							<li
 								v-for="heading in legalDocument.headings"
 								:key="heading.id"
