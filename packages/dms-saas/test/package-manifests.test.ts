@@ -8,7 +8,7 @@ test("the-manifests-declare-what-the-docs-install", () => {
     main: "dist/index.js",
     types: "dist/index.d.ts",
     dmsFrontend: "dist/frontend-module.js",
-    dependencies: { "@antelopejs/interface-dms-saas": "workspace:^" },
+    dependencies: { "@antelopejs/interface-dms-saas": "workspace:~" },
     antelopeJs: { implements: ["@antelopejs/interface-dms-saas"] },
   });
   expect(moduleManifest.files).toEqual(

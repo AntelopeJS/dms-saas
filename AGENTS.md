@@ -16,7 +16,7 @@ The module's typecheck and oxlint's type-aware rules resolve the interface throu
 
 ## Versioning
 
-- The module implements the interface, so it depends on it through `>=<interface version> <0.<minor + 1>.0` (`workspace:^` packs to that). Both packages release through `release.yml`: release the interface before the module.
+- The module implements the interface, so it depends on it through `>=<interface version> <0.<minor + 1>.0` (`workspace:~` packs to that). Both packages release through `release.yml`: release the interface before the module.
 - The `dependency:ranges` step of `pnpm run checks` checks every other `@antelopejs/*` range.
 - `packages/dms-saas/frontend-vue/package.json` pins the `@antelopejs/dms-frontend` minor it builds against in `engines`. Move it together with the `@antelopejs/dms-frontend` range in `packages/dms-saas/package.json` and `packages/dms-saas/playground/package.json`, and the compatibility table in `README.md`.
 
