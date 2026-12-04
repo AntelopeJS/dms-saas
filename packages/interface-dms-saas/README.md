@@ -48,17 +48,17 @@ A module may seed plans straight into the `db` plan table. It writes `name`, `de
 
 <!-- antelopejs-docs-compat:start -->
 
-| Package                                     | Supported          | Tested with |
-| ------------------------------------------- | ------------------ | ----------- |
-| `@antelopejs/interface-core`                | `>=0.5.1 <0.6.0`   | `0.5.3`     |
-| `@antelopejs/interface-data-api`            | `>=0.8.0 <0.9.0`   | `0.8.2`     |
-| `@antelopejs/interface-database`            | `>=0.4.5 <0.5.0`   | `0.4.5`     |
-| `@antelopejs/interface-database-decorators` | `>=0.5.4 <0.6.0`   | `0.5.4`     |
-| `@antelopejs/interface-dms`                 | `>=0.17.7 <0.18.0` | `0.17.7`    |
+| Package                                     | Supported | Tested with |
+| ------------------------------------------- | --------- | ----------- |
+| `@antelopejs/interface-core`                | `~0.5.1`  | `0.5.3`     |
+| `@antelopejs/interface-data-api`            | `~0.8.0`  | `0.8.2`     |
+| `@antelopejs/interface-database`            | `~0.4.5`  | `0.4.5`     |
+| `@antelopejs/interface-database-decorators` | `~0.5.4`  | `0.5.4`     |
+| `@antelopejs/interface-dms`                 | `~0.17.7` | `0.17.7`    |
 
 <!-- antelopejs-docs-compat:end -->
 
-`@antelopejs/interface-core`, `@antelopejs/interface-database` and `@antelopejs/interface-database-decorators` are peer dependencies. `@antelopejs/interface-data-api` and `@antelopejs/interface-dms` are regular dependencies.
+`@antelopejs/interface-core`, `@antelopejs/interface-database` and `@antelopejs/interface-database-decorators` are peer dependencies. `@antelopejs/interface-data-api` and `@antelopejs/interface-dms` are regular dependencies. The peers now start at `@antelopejs/interface-database` 0.4.5 and `@antelopejs/interface-database-decorators` 0.5.4, the releases of the `@antelopejs/core` 1.25 line: a project on an older pair must raise it before upgrading.
 
 Subpaths resolve through the `exports` map only, so compile consumers with `moduleResolution` set to `bundler`, `node16` or `nodenext`. Upgrade this package together with `@antelopejs/dms-saas`. The [upgrade notes](https://dms.antelopejs.com/docs/modules/saas/faq#upgrading) cover the tenant billing page anchors and the rows written by earlier builds.
 
