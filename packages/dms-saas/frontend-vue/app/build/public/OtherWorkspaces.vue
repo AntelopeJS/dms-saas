@@ -52,7 +52,7 @@ async function open(workspace: OtherWorkspace): Promise<void> {
 		>
 			<template #leading>
 				<DmsIconWell tone="muted" size="sm">
-					<span class="font-mono text-[11px] font-semibold">
+					<span class="text-2xs font-mono font-semibold">
 						{{ workspaceInitials(workspace.name) }}
 					</span>
 				</DmsIconWell>

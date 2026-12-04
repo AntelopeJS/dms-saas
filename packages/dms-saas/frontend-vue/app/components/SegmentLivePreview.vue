@@ -249,7 +249,7 @@ const savedEvaluatedText = computed(() => {
 						:label="$t('saas.segments.preview.sample')"
 						tone="muted"
 					/>
-					<span class="text-dimmed font-mono text-[11px]">
+					<span class="text-dimmed text-2xs font-mono">
 						{{
 							$t('saas.segments.preview.sample_count', {
 								shown: preview.sample.length,

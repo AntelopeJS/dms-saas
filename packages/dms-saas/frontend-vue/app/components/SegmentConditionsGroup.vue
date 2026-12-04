@@ -130,7 +130,7 @@ function countAt(index: number): number | undefined {
 			>
 				<div class="flex flex-wrap items-center gap-2">
 					<span
-						class="text-dimmed w-12 shrink-0 font-mono text-[10.5px] font-semibold tracking-wider uppercase"
+						class="text-dimmed text-2xs w-12 shrink-0 font-mono font-semibold tracking-wider uppercase"
 					>
 						{{ joinLabel(index) }}
 					</span>
@@ -165,7 +165,7 @@ function countAt(index: number): number | undefined {
 					<div class="ms-auto flex shrink-0 items-center gap-2">
 						<span
 							v-if="countAt(index) !== undefined"
-							class="text-muted font-mono text-[11px] tabular-nums"
+							class="text-muted text-2xs font-mono tabular-nums"
 						>
 							{{ $t(countLabel, { count: countAt(index) }, countAt(index)!) }}
 						</span>
@@ -208,7 +208,7 @@ function countAt(index: number): number | undefined {
 			>
 				<div class="flex flex-wrap items-center gap-2">
 					<span
-						class="text-dimmed w-12 shrink-0 font-mono text-[10.5px] font-semibold tracking-wider uppercase"
+						class="text-dimmed text-2xs w-12 shrink-0 font-mono font-semibold tracking-wider uppercase"
 					>
 						{{ joinLabel(index) }}
 					</span>

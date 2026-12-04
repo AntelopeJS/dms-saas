@@ -183,7 +183,7 @@ async function openDeleteConfirm(): Promise<void> {
 					:title="$t(`${KEYS}.glance.load_failed`)"
 					@retry="workspaceOverview.refresh()"
 				/>
-				<div v-else class="text-muted mt-0.5 flex flex-col gap-1 text-[12.5px]">
+				<div v-else class="text-muted mt-0.5 flex flex-col gap-1 text-xs">
 					<p>{{ deleteSummary }}</p>
 					<p class="flex items-center gap-1.5">
 						<UIcon name="i-ph-archive" class="size-3.5 shrink-0" />

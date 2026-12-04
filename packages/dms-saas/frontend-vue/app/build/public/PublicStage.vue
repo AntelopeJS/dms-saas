@@ -36,7 +36,7 @@ const WIDTH_CLASSES: Record<PublicStageWidth, string> = {
 		as="section"
 		variant="elevated"
 		:padded="false"
-		class="mx-auto w-full rounded-[16px] px-5 py-6 sm:p-8"
+		class="mx-auto w-full rounded-xl px-5 py-6 sm:p-8"
 		:class="WIDTH_CLASSES[props.width]"
 	>
 		<DmsIconWell v-if="props.icon" :tone="props.tone" size="xl" class="mb-4">
@@ -55,14 +55,14 @@ const WIDTH_CLASSES: Record<PublicStageWidth, string> = {
 
 		<h1
 			v-if="props.title"
-			class="text-highlighted text-xl leading-tight font-[650] tracking-[-0.025em]"
+			class="text-highlighted text-xl leading-tight font-semibold tracking-tight"
 		>
 			{{ props.title }}
 		</h1>
 
 		<p
 			v-if="props.description || $slots.description"
-			class="text-muted mt-1.5 text-[13px]"
+			class="text-muted text-md mt-1.5"
 		>
 			<slot name="description">{{ props.description }}</slot>
 		</p>

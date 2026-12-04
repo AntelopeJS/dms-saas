@@ -101,7 +101,7 @@ const formattedCount = computed(() =>
 <template>
 	<div class="flex flex-wrap items-center gap-2 py-1">
 		<span
-			class="text-dimmed w-12 shrink-0 font-mono text-[10.5px] font-semibold tracking-wider uppercase"
+			class="text-dimmed text-2xs w-12 shrink-0 font-mono font-semibold tracking-wider uppercase"
 		>
 			{{ joinLabel }}
 		</span>
@@ -118,7 +118,7 @@ const formattedCount = computed(() =>
 			@update:model-value="changeField($event as string)"
 		>
 			<template #item-trailing="{ item }">
-				<span class="text-dimmed font-mono text-[10px]">
+				<span class="text-dimmed text-3xs font-mono">
 					{{ (item as FieldItem).unit }}
 				</span>
 			</template>
@@ -153,7 +153,7 @@ const formattedCount = computed(() =>
 		<div class="ms-auto flex shrink-0 items-center gap-2">
 			<span
 				v-if="formattedCount"
-				class="text-muted font-mono text-[11px] tabular-nums"
+				class="text-muted text-2xs font-mono tabular-nums"
 			>
 				{{ formattedCount }}
 			</span>

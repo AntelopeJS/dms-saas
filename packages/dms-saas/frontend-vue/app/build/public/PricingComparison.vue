@@ -138,13 +138,13 @@ const visibleRows = computed(() =>
 			>
 				{{ $t('saas.public.pricing.compare.title') }}
 			</h2>
-			<p class="text-muted mt-1 text-[13px]">
+			<p class="text-muted text-md mt-1">
 				{{ $t('saas.public.pricing.compare.description') }}
 			</p>
 		</header>
 
 		<DmsCardPanel :padded="false" class="overflow-x-auto">
-			<table class="w-full min-w-[640px] text-left text-[13px]">
+			<table class="text-md w-full min-w-[640px] text-left">
 				<thead>
 					<tr class="border-default border-b">
 						<th scope="col" class="text-muted w-1/4 px-4 py-3 font-medium">

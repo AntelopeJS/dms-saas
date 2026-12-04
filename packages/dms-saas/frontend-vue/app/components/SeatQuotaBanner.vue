@@ -221,7 +221,7 @@ const overDescription = computed(() => {
 						<h4 class="text-highlighted text-sm font-semibold">
 							{{ $t(`${KEYS}.platform_support.title`) }}
 						</h4>
-						<p class="text-muted text-[12.5px]">
+						<p class="text-muted text-xs">
 							{{ $t(`${KEYS}.platform_support.description`) }}
 						</p>
 					</div>
@@ -232,7 +232,7 @@ const overDescription = computed(() => {
 							class="flex flex-wrap items-center gap-2.5 text-sm"
 						>
 							<DmsIconWell size="xs" tone="muted">
-								<span class="text-[11px] font-semibold">
+								<span class="text-2xs font-semibold">
 									{{ workspaceInitials(member.name) }}
 								</span>
 							</DmsIconWell>

@@ -267,10 +267,10 @@ onMounted(enterWhenUnblocked)
 				<div class="flex items-start gap-3">
 					<DmsIconWell :icon="reasonView.icon" tone="error" size="xl" />
 					<div>
-						<h1 class="text-highlighted text-xl font-[650] tracking-[-0.025em]">
+						<h1 class="text-highlighted text-xl font-semibold tracking-tight">
 							{{ $t('saas.public.suspended.title') }}
 						</h1>
-						<p class="text-muted mt-1.5 text-[13px]">{{ explanation }}</p>
+						<p class="text-muted text-md mt-1.5">{{ explanation }}</p>
 					</div>
 				</div>
 
@@ -353,7 +353,7 @@ onMounted(enterWhenUnblocked)
 							/>
 						</template>
 					</DmsListRow>
-					<p v-else class="text-muted text-[13px]">
+					<p v-else class="text-muted text-md">
 						{{ $t('saas.public.suspended.member.no_owner') }}
 					</p>
 				</section>
