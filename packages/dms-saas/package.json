@@ -61,7 +61,7 @@
     "prepack": "pnpm run build",
     "knip": "knip --dependencies",
     "knip:all": "knip",
-    "lint:design": "pnpm --dir frontend-vue exec eslint ."
+    "lint:design": "pnpm --dir frontend-vue run lint"
   },
   "dependencies": {
     "@antelopejs/interface-api": "~0.3.3",
