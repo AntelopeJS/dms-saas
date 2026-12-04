@@ -50,8 +50,8 @@ A module may seed plans straight into the `db` plan table. It writes `name`, `de
 
 | Package                                     | Supported | Tested with |
 | ------------------------------------------- | --------- | ----------- |
-| `@antelopejs/interface-core`                | `~0.5.1`  | `0.5.3`     |
-| `@antelopejs/interface-data-api`            | `~0.8.0`  | `0.8.2`     |
+| `@antelopejs/interface-core`                | `~0.5.1`  | `0.5.4`     |
+| `@antelopejs/interface-data-api`            | `~0.8.0`  | `0.8.3`     |
 | `@antelopejs/interface-database`            | `~0.4.3`  | `0.4.5`     |
 | `@antelopejs/interface-database-decorators` | `~0.5.4`  | `0.5.4`     |
 | `@antelopejs/interface-dms`                 | `~0.17.3` | `0.17.7`    |
