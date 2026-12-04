@@ -68,13 +68,13 @@
   },
   "dependencies": {
     "@antelopejs/interface-data-api": "~0.8.0",
-    "@antelopejs/interface-dms": "~0.17.7"
+    "@antelopejs/interface-dms": "~0.17.3"
   },
   "devDependencies": {
     "@antelopejs/interface-api": "~0.3.3",
     "@antelopejs/interface-api-util": "~0.3.2",
     "@antelopejs/interface-core": "~0.5.1",
-    "@antelopejs/interface-database": "~0.4.5",
+    "@antelopejs/interface-database": "~0.4.3",
     "@antelopejs/interface-database-decorators": "~0.5.4",
     "@types/node": "^24.19.4",
     "knip": "^6.34.0",
@@ -85,7 +85,7 @@
   },
   "peerDependencies": {
     "@antelopejs/interface-core": "~0.5.1",
-    "@antelopejs/interface-database": "~0.4.5",
+    "@antelopejs/interface-database": "~0.4.3",
     "@antelopejs/interface-database-decorators": "~0.5.4"
   },
   "packageManager": "pnpm@10.34.9",
