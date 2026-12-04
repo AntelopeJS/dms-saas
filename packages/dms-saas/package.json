@@ -60,7 +60,8 @@
     "release": "pnpm --filter @antelopejs/interface-dms-saas build && pnpm --dir frontend-vue install --frozen-lockfile && pnpm run verify:interface && release-it",
     "prepack": "pnpm run build",
     "knip": "knip --dependencies",
-    "knip:all": "knip"
+    "knip:all": "knip",
+    "lint:design": "pnpm --dir frontend-vue run lint"
   },
   "dependencies": {
     "@antelopejs/interface-api": "~0.3.3",

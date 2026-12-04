@@ -1,0 +1,167 @@
+{
+  "app/build/WorkspaceMark.vue": {
+    "dms/no-hard-colour": {
+      "count": 2
+    }
+  },
+  "app/build/WorkspaceSwitcherRow.vue": {
+    "dms/no-off-scale-radius": {
+      "count": 2
+    },
+    "dms/no-off-scale-text": {
+      "count": 3
+    },
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "app/build/public/AccessTimeline.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    }
+  },
+  "app/build/public/OtherWorkspaces.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    }
+  },
+  "app/build/public/PricingComparison.vue": {
+    "dms/no-off-scale-text": {
+      "count": 2
+    },
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "app/build/public/PublicStage.vue": {
+    "dms/no-off-scale-radius": {
+      "count": 1
+    },
+    "dms/no-off-scale-text": {
+      "count": 1
+    },
+    "dms/no-off-scale-typography": {
+      "count": 2
+    }
+  },
+  "app/components/LegalLayout.vue": {
+    "dms/no-off-scale-text": {
+      "count": 3
+    },
+    "dms/no-off-scale-typography": {
+      "count": 2
+    },
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "app/components/PlanCard.vue": {
+    "dms/no-raw-control": {
+      "count": 2
+    }
+  },
+  "app/components/PlanCardPublic.vue": {
+    "dms/no-off-scale-text": {
+      "count": 2
+    },
+    "dms/no-off-scale-typography": {
+      "count": 1
+    }
+  },
+  "app/components/PlanComparisonModal.vue": {
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "app/components/Pricing.vue": {
+    "dms/no-off-scale-text": {
+      "count": 2
+    },
+    "dms/no-off-scale-typography": {
+      "count": 2
+    }
+  },
+  "app/components/Register.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    }
+  },
+  "app/components/RetirePlanModal.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    }
+  },
+  "app/components/SeatQuotaBanner.vue": {
+    "dms/no-off-scale-text": {
+      "count": 2
+    }
+  },
+  "app/components/SegmentConditionRow.vue": {
+    "dms/no-off-scale-text": {
+      "count": 3
+    }
+  },
+  "app/components/SegmentConditionsGroup.vue": {
+    "dms/no-off-scale-text": {
+      "count": 3
+    }
+  },
+  "app/components/SegmentLivePreview.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    }
+  },
+  "app/components/SegmentLogicToggle.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    }
+  },
+  "app/components/SegmentRulesText.vue": {
+    "dms/no-off-scale-text": {
+      "count": 2
+    },
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "app/components/UserSegmentMatches.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    },
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "app/components/WorkspaceCreateModal.vue": {
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  },
+  "app/components/WorkspaceDangerZone.vue": {
+    "dms/no-off-scale-text": {
+      "count": 1
+    }
+  },
+  "app/components/WorkspaceSuspended.vue": {
+    "dms/no-off-scale-text": {
+      "count": 2
+    },
+    "dms/no-off-scale-typography": {
+      "count": 2
+    }
+  },
+  "app/components/WorkspaceSwitcherWidget.vue": {
+    "dms/no-hard-colour": {
+      "count": 1
+    },
+    "dms/no-off-scale-text": {
+      "count": 5
+    },
+    "dms/no-off-scale-typography": {
+      "count": 3
+    },
+    "dms/no-raw-control": {
+      "count": 1
+    }
+  }
+}
