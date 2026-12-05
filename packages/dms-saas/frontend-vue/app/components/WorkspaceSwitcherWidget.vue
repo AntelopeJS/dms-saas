@@ -155,7 +155,7 @@ async function onWorkspaceCreated(
 				:class="
 					collapsed
 						? 'size-9 justify-center p-1'
-						: 'h-auto w-full px-2.5 py-2.25'
+						: 'w-full px-2.5 py-2.25'
 				"
 				:aria-label="$t(`${KEYS}.title`)"
 			>
