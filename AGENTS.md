@@ -26,7 +26,7 @@ The module's typecheck and oxlint's type-aware rules resolve the interface throu
 
 ## Design-system lint
 
-The Vue layer has no suppressions budget: its `lint` script starts with `dms-no-suppressions`, which fails while an `eslint-suppressions.json` exists in the layer. Fix each `dms/*` finding with the class, role or atom its message names (`UButton`, `DmsRowButton`, `DmsRadioRow`, `UTable`).
+A design-lint finding is fixed, never recorded: no `eslint-suppressions.json` exists in this repository, and the Vue layer's `lint` script starts with `dms-no-suppressions`, which fails when one exists anywhere in the repository. Never run `eslint --suppress-all` or `--prune-suppressions`, and never add an `eslint-disable` for a `dms/*` rule. Each message names the atom or token to use instead, such as `UButton`, `DmsRowButton`, `DmsRadioRow` or `UTable`.
 
 ## What `pnpm run checks` does not run
 

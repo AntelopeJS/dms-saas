@@ -96,14 +96,18 @@ export const journeys = guarded([
         document.documentElement.dataset.journeyDocument = "kept";
       });
       const trigger = tab.page.locator('button[aria-label="Switch workspace"] img');
-      const fileInput = tab.page.locator('input[type="file"]');
+      /** @type {(button: RegExp, name: string, rgb: [number, number, number]) => Promise<void>} */
+      const chooseLogo = async (button, name, rgb) => {
+        const [chooser] = await Promise.all([tab.page.waitForEvent("filechooser", { timeout: 30_000 }), tab.page.getByRole("button", { name: button }).click()]);
+        await chooser.setFiles({ name, mimeType: "image/png", buffer: solidPng(rgb) });
+      };
       /** @type {(label: string) => Promise<void>} */
       const save = async (label) => {
         await tab.click({ role: "button", name: "Save changes" });
         await ctx.verify(`${label} is saved`, [tab.shows(/Workspace saved\./)], { critical: true });
       };
 
-      await fileInput.setInputFiles({ name: "first.png", mimeType: "image/png", buffer: solidPng([13, 148, 136]) });
+      await chooseLogo(/^Drop an image/, "first.png", [13, 148, 136]);
       await save("the upload");
       const uploaded = await saas(ctx, "the workspace after the upload", "GET", "/workspaces/current", { as: "brander" });
       const firstKey = text(uploaded.body, "logo", "key");
@@ -116,7 +120,7 @@ export const journeys = guarded([
         check("the file answers 200", (await fileStatus(firstUrl)) === 200, firstUrl),
       ]);
 
-      await fileInput.setInputFiles({ name: "second.png", mimeType: "image/png", buffer: solidPng([234, 88, 12]) });
+      await chooseLogo(/^Replace$/, "second.png", [234, 88, 12]);
       await save("the replacement");
       const secondUrl = text(list((await switcherLogo()).body)[0], "logoUrl");
       await tab.page.waitForFunction((url) => document.querySelector('button[aria-label="Switch workspace"] img')?.getAttribute("src") === url, secondUrl).catch(() => undefined);
