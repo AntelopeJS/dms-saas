@@ -23,10 +23,8 @@ import {
   paymentFailedSubject,
   workspaceSuspendedSubject,
 } from "../src/notifications";
-import {
-  handleInvoicePaid,
-  handleInvoicePaymentFailed,
-} from "../src/stripe/webhook-handlers";
+import { handleInvoicePaymentFailed } from "../src/stripe/webhook-handlers";
+import { handleInvoicePaid } from "../src/stripe/webhook-invoice-paid";
 import { formatAmount } from "../src/stripe/webhook-shared";
 import {
   billedWorkspace,
@@ -338,6 +336,27 @@ describe("billing webhooks", () => {
       params: { invoice: "INV-7", amount: formatAmount(1200, "eur") },
       tenantId: workspace.tenantId,
     });
+  });
+
+  it("tell the owners once when a payment that lifted a suspension is redelivered", async () => {
+    const workspace = await billedWorkspace("suspended");
+    const event = fromPartial<Stripe.InvoicePaidEvent>({
+      ...invoice(workspace.customerId, "paid"),
+      type: "invoice.paid",
+    });
+
+    await handleInvoicePaid(event);
+    await handleInvoicePaid(event);
+
+    const keys = sendToUsers.mock.calls.map(([, , , key]) => key);
+    expect(keys).toEqual([`saas:payment-reactivated:${event.id}`]);
+    await vi.waitFor(() => expect(mailedTo()).toContain(workspace.owner.email));
+    const rows = await GetModel(BillingEmailDeliveryModel)
+      .table.filter((row) => row.key("tenantId").eq(workspace.tenantId))
+      .run();
+    expect(rows).toEqual([
+      expect.objectContaining({ subject: "saas.workspace_reactivated" }),
+    ]);
   });
 
   it("tell nobody when a paid invoice leaves an active workspace as it is", async () => {

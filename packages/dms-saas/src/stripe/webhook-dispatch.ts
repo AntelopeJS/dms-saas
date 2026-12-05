@@ -8,13 +8,13 @@ import {
   handleCustomerUpdated,
   handleInvoiceCreated,
   handleInvoiceFinalized,
-  handleInvoicePaid,
   handleInvoicePaymentFailed,
   handleInvoiceVoided,
   handleSubscriptionDeleted,
   handleSubscriptionUpdated,
   handleTrialWillEnd,
 } from "./webhook-handlers";
+import { handleInvoicePaid } from "./webhook-invoice-paid";
 import {
   handleCheckoutSessionCompleted,
   handleCheckoutSessionExpired,
