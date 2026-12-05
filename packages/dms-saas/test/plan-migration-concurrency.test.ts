@@ -15,12 +15,16 @@ import {
   processPlanMigrationJob,
   resumePendingPlanMigrations,
 } from "../src/workers/plan-migration";
+import { registerAutomationNodes } from "../src/automation";
+import { armTrigger, implementAutomationCatalog } from "./helpers/automation";
 import { useMongoDatabase } from "./helpers/mongo";
 import { useSuiteStripe } from "./helpers/stripe";
 import { seatMembers } from "./helpers/workspaces";
 
 useMongoDatabase();
 const stripe = useSuiteStripe();
+const automation = implementAutomationCatalog();
+await registerAutomationNodes();
 
 const SCHEDULED_AT = new Date("2026-11-01T00:00:00.000Z");
 const OLD_TTL_MS = 15 * 60 * 1000;
@@ -386,5 +390,33 @@ describe("the workspace directory after a migration", () => {
     expect(
       (await GetModel(PlanMigrationModel).get(job._id))?.tenantOutcomes,
     ).toEqual([expect.objectContaining({ tenantId, status: "succeeded" })]);
+  });
+});
+
+describe("saas.plan-changed after a migration", () => {
+  it("fires once, as soon as the workspace is migrated", async () => {
+    const job = await createJob();
+    for (const planId of [job.fromPlanId, job.toPlanId])
+      await GetModel(PlanModel).update(planId, {
+        price: 10,
+        currency: "eur",
+        interval: "month",
+      });
+    const tenantId = await createSubscription(job.fromPlanId);
+    await billingState.recomputeTenantBillingState(tenantId);
+    const payloads = await armTrigger(automation, "saas.plan-changed");
+
+    await processPlanMigrationJob(job._id);
+    const published = [...payloads];
+    await billingState.recomputeTenantBillingState(tenantId);
+
+    expect(published).toEqual([
+      expect.objectContaining({
+        tenantId,
+        fromPlanId: job.fromPlanId,
+        toPlanId: job.toPlanId,
+      }),
+    ]);
+    expect(payloads).toEqual(published);
   });
 });
