@@ -47,8 +47,9 @@ export interface TenantLifecycleConsumerRegistration {
 
 /**
  * Read the durable provisioning gate before provisioning resources from a tenant inventory.
- * Returns false for preparing, unpaid or cancelled self-service workspaces;
- * true for committed creations and legacy/bootstrap tenants without a marker.
+ * Returns false for preparing, unpaid or cancelled workspaces, self-service or
+ * operator-created; true for committed creations and legacy/bootstrap tenants
+ * without a marker.
  * This is not an existence, membership or access check. Storage errors propagate;
  * callers must fail closed, not interpret an unavailable check as eligibility.
  */
