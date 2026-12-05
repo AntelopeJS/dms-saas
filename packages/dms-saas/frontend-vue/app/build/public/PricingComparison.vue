@@ -133,7 +133,12 @@ const columns = computed<TableColumn<ComparisonRow>[]>(() => [
 	{
 		id: 'feature',
 		header: t('saas.public.pricing.compare.features'),
-		meta: { class: { th: 'text-muted w-1/4 font-medium', td: 'font-medium' } },
+		meta: {
+			class: {
+				th: 'text-muted w-1/4 align-middle font-medium',
+				td: 'font-medium',
+			},
+		},
 	},
 	...props.plans.map((plan) => ({
 		id: plan._id,

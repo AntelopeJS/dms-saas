@@ -236,7 +236,10 @@ const rows = computed<ComparisonRow[]>(() => [
 
 const CURRENT_COLUMN_CLASS = 'bg-primary/5'
 const tableColumns = computed<TableColumn<ComparisonRow>[]>(() => [
-	{ id: 'label', meta: { class: { th: 'w-48 align-bottom' } } },
+	{
+		id: 'label',
+		meta: { class: { th: 'w-48 align-bottom', td: 'whitespace-nowrap' } },
+	},
 	...columns.value.map((plan) => ({
 		id: plan._id,
 		meta: isCurrent(plan)
