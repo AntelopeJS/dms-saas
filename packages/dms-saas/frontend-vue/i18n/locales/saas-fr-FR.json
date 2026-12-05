@@ -477,7 +477,7 @@
 				},
 				"notify_tenant_owners": {
 					"name": "Notifier les propriétaires de l'espace de travail",
-					"description": "Envoie une notification dans l'application à tous les propriétaires d'un espace de travail"
+					"description": "Envoie une notification dans l'application à tous les propriétaires d'un espace de travail, trouvés parmi ses membres quand l'étape s'exécute. Utilisez-la quand la procédure connaît l'espace de travail mais pas ses propriétaires ; pour notifier des utilisateurs ou des rôles donnés, ou tous les membres, utilisez l'action DMS dms.send-notification."
 				},
 				"add_platform_note": {
 					"name": "Ajouter une note opérateur",

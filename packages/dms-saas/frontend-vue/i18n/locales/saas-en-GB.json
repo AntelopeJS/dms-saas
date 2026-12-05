@@ -477,7 +477,7 @@
 				},
 				"notify_tenant_owners": {
 					"name": "Notify workspace owners",
-					"description": "Send an in-app notification to all owners of a workspace"
+					"description": "Send an in-app notification to all owners of a workspace, found from its membership when the step runs. Use it when the procedure knows the workspace but not who owns it; to notify given users, roles or every member, use the DMS action dms.send-notification."
 				},
 				"add_platform_note": {
 					"name": "Add operator note",
