@@ -30,7 +30,7 @@ const parts = computed(() => words.groupParts(group.value, 'user', props.mode))
 		variant="link"
 		size="xs"
 		icon="i-ph-arrow-clockwise"
-		class="gap-1 p-0"
+		class="h-auto gap-1 p-0 font-normal"
 		@click="catalog.refresh()"
 	>
 		{{ $t('saas.segments.rules.load_failed') }}

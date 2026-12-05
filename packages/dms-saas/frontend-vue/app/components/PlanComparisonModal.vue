@@ -298,8 +298,8 @@ const tableColumns = computed<TableColumn<ComparisonRow>[]>(() => [
 					:data="rows"
 					:columns="tableColumns"
 					:ui="{
-						base: 'min-w-3xl',
-						th: 'h-auto p-3 align-top font-sans text-sm tracking-normal normal-case',
+						base: 'w-full min-w-3xl',
+						th: 'text-default h-auto p-3 align-top font-sans text-sm tracking-normal normal-case',
 						td: 'text-default h-auto p-3 text-sm whitespace-normal tabular-nums',
 					}"
 				>

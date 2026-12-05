@@ -59,7 +59,7 @@ const status = computed(() =>
 	<UButton
 		color="neutral"
 		variant="ghost"
-		class="text-md flex w-full gap-2.5 px-2 py-1.5 text-left font-normal"
+		class="text-md flex h-auto w-full gap-2.5 px-2 py-1.5 text-left font-normal"
 		:class="[
 			workspace.isCurrent ? 'bg-primary/10' : 'bg-transparent',
 			{ 'cursor-default': workspace.isCurrent || isDisabled },

@@ -161,7 +161,7 @@ const columns = computed<TableColumn<ComparisonRow>[]>(() => [
 				:data="visibleRows"
 				:columns="columns"
 				:ui="{
-					base: 'min-w-[640px]',
+					base: 'w-full min-w-[640px]',
 					th: 'text-md h-auto py-3 align-top font-sans tracking-normal normal-case',
 					td: 'h-auto py-2.5 whitespace-normal',
 				}"
