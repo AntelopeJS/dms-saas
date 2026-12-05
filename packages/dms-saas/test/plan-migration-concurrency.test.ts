@@ -6,6 +6,7 @@ import * as billingState from "../src/billing-state";
 import {
   PlanMigrationModel,
   PlanModel,
+  TenantBillingStateModel,
   TenantSubscriptionModel,
 } from "../src/db";
 import { planRow } from "./helpers/plan-row";
@@ -364,8 +365,36 @@ describe("migration snapshots on the production Mongo provider, paused and live 
   });
 });
 
+describe("the workspace directory after a migration", () => {
+  it("publishes the target plan without waiting for the recompute cron", async () => {
+    const job = await createJob();
+    const tenantId = await createSubscription(job.fromPlanId);
+
+    await processPlanMigrationJob(job._id);
+
+    expect(
+      (await GetModel(TenantBillingStateModel).findByTenant(tenantId))?.planId,
+    ).toBe(job.toPlanId);
+  });
+
+  it("still counts the workspace migrated when the publication fails", async () => {
+    const job = await createJob();
+    const tenantId = await createSubscription(job.fromPlanId);
+    const recompute = vi
+      .spyOn(billingState, "recomputeTenantBillingState")
+      .mockRejectedValue(new Error("directory unavailable"));
+
+    await processPlanMigrationJob(job._id);
+
+    expect(recompute).toHaveBeenCalledWith(tenantId);
+    expect(
+      (await GetModel(PlanMigrationModel).get(job._id))?.tenantOutcomes,
+    ).toEqual([expect.objectContaining({ tenantId, status: "succeeded" })]);
+  });
+});
+
 describe("saas.plan-changed after a migration", () => {
-  it("fires once when the migrated workspace's billing state is published", async () => {
+  it("fires once, as soon as the workspace is migrated", async () => {
     const job = await createJob();
     for (const planId of [job.fromPlanId, job.toPlanId])
       await GetModel(PlanModel).update(planId, {
@@ -378,15 +407,16 @@ describe("saas.plan-changed after a migration", () => {
     const payloads = await armTrigger(automation, "saas.plan-changed");
 
     await processPlanMigrationJob(job._id);
-    await billingState.recomputeTenantBillingState(tenantId);
+    const published = [...payloads];
     await billingState.recomputeTenantBillingState(tenantId);
 
-    expect(payloads).toEqual([
+    expect(published).toEqual([
       expect.objectContaining({
         tenantId,
         fromPlanId: job.fromPlanId,
         toPlanId: job.toPlanId,
       }),
     ]);
+    expect(payloads).toEqual(published);
   });
 });
