@@ -85,9 +85,9 @@ All paths are under `packages/dms-saas/src/`.
 
 | Model action | Code |
 | --- | --- |
-| `Insert` | `beginWorkspaceCreation` (`operator-actions/lifecycle-outbox.ts:251-264`), called at `workspaces/provisioning.ts:452` |
-| `Choose`, `CancelRead` | `cancelWorkspaceCreated` (lifecycle-outbox.ts:290-305), called by the rollback (`workspaces/provisioning-rollback.ts:22-29`) and by `settleSubscriptionPayment` on a card decline (`workspaces/provisioning.ts:366-375`) |
-| `Pay` | `settleSubscriptionPayment` (provisioning.ts:344-377), with `prepareWorkspaceCreated` (lifecycle-outbox.ts:267-277) |
+| `Insert` | `beginWorkspaceCreation` (`operator-actions/lifecycle-outbox.ts:251-264`), called at `workspaces/provisioning.ts:452` and, for a workspace an operator creates, at `workspaces/operator-creation.ts:293` |
+| `Choose`, `CancelRead` | `cancelWorkspaceCreated` (lifecycle-outbox.ts:290-305), called by the rollback (`workspaces/provisioning-rollback.ts:22-29`), by the operator rollback (`workspaces/provisioning-rollback.ts:101-118`, called at `workspaces/operator-creation.ts:268`) and by `settleSubscriptionPayment` on a card decline (`workspaces/provisioning.ts:366-375`) |
+| `Pay` | `settleSubscriptionPayment` (provisioning.ts:344-377), with `prepareWorkspaceCreated` (lifecycle-outbox.ts:267-277). An operator-created workspace prepares with no invoice (`workspaces/operator-creation.ts:262`) and delivers (`operator-creation.ts:302`): the paid branch of `Pay` |
 | `TrRead`, `TrCas` | `transitionProvisioning` (`operator-actions/db/lifecycle-delivery.model.ts:47-74`, `PROVISIONING_ATTEMPTS` at line 14) |
 | `TickRead` | `findReplayable` (model.ts:81-90), `isLifecycleDeliveryClaimable` (model.ts:27-35), `reconcileWorkspaceLifecycleDeliveries` (lifecycle-outbox.ts:367-389), called by `crons/reconcile-workspace-lifecycle.ts` and at startup by `hooks/register.ts` |
 | `DeliverRead` | `deliverWorkspaceCreated` (lifecycle-outbox.ts:308-319), `deliverOne` (lifecycle-outbox.ts:343-354) |
@@ -110,5 +110,6 @@ The model leaves out:
 - trials. A trial has no invoice, so the consumer skips the payment check (lifecycle-outbox.ts:186-193).
 - a deleted tenant (lifecycle-outbox.ts:183-184) and the other lifecycle consumers of the same transition, which have their own deliveries.
 - what the registration's earlier steps do. It reaches the gate as `prepare`, `cancel`, or nothing.
+- the operator registration's cancel after a failed prepare (`workspaces/operator-creation.ts:262-268`). Within the model a prepare fails only by losing its decision, which `DecisionNotLost` already reports, so `Healthy` never takes that branch. Otherwise the operator registration takes the paths of the self-service one, with an invoice that needs no payment.
 - the gate's other columns (`attemptCount`, `receiptId`, timestamps). They change in the same compare-and-sets and no rule reads them.
 - the real clock. A tick starts at any step.

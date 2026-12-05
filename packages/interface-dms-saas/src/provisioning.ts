@@ -7,7 +7,8 @@ export interface TenantBeingProvisionedPayload {
   tenantId: string;
   /**
    * Account the workspace is provisioned for. Absent for the DMS `default`
-   * tenant, which is created at startup before anyone signs up.
+   * tenant, created at startup, and for a workspace an operator creates for an
+   * owner who has no account yet.
    */
   userId?: string;
   /** Consumer-owned capture forwarded verbatim and normalized to an object. */
