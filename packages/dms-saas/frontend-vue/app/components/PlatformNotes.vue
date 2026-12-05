@@ -226,7 +226,7 @@ async function remove(note: PlatformNote): Promise<void> {
 									@click="remove(note)"
 								/>
 							</div>
-							<p class="whitespace-pre-wrap break-words text-sm">
+							<p class="text-sm break-words whitespace-pre-wrap">
 								{{ note.content }}
 							</p>
 						</div>

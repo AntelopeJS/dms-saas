@@ -1,5 +1,58 @@
 # Changelog
 
+## v0.12.4
+
+[compare changes](https://github.com/AntelopeJS/dms-saas/compare/interface-v0.12.3...interface-v0.12.4)
+
+### 🚀 Enhancements
+
+- **plan-changes:** Show a policy's notices and refusals in the reader's language ([#355](https://github.com/AntelopeJS/dms-saas/pull/355))
+- **notifications:** E-mail the billing notifications once per event, with host enrichers ([#357](https://github.com/AntelopeJS/dms-saas/pull/357))
+
+### ❤️ Contributors
+
+- dada-sudo
+
+## v0.12.3
+
+[compare changes](https://github.com/AntelopeJS/dms-saas/compare/interface-v0.12.2...interface-v0.12.3)
+
+### 🏡 Chore
+
+- **deps:** Move to @antelopejs/dms 0.25.2 and interface-dms 0.17.3 ([#352](https://github.com/AntelopeJS/dms-saas/pull/352))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
+## v0.12.2
+
+[compare changes](https://github.com/AntelopeJS/dms-saas/compare/interface-v0.12.1...interface-v0.12.2)
+
+### 🩹 Fixes
+
+- Pass a compare argument to toSorted and move to dms 0.24.3 with dms-frontend 0.11.12 ([#340](https://github.com/AntelopeJS/dms-saas/pull/340))
+
+### 🏡 Chore
+
+- **deps:** Move to tooling-configs 0.10.7 with a 24-hour release age ([#335](https://github.com/AntelopeJS/dms-saas/pull/335))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
+## v0.12.1
+
+[compare changes](https://github.com/AntelopeJS/dms-saas/compare/interface-v0.12.0...interface-v0.12.1)
+
+### 🏡 Chore
+
+- **deps:** Move to @antelopejs/interface-dms 0.17 and @antelopejs/dms 0.24 ([#333](https://github.com/AntelopeJS/dms-saas/pull/333))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.12.0
 
 [compare changes](https://github.com/AntelopeJS/dms-saas/compare/interface-v0.11.0...interface-v0.12.0)

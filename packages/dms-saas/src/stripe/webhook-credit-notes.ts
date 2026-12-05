@@ -8,7 +8,11 @@ import type {
 } from "../db";
 import { emitAutomationEvent } from "../automation/events";
 import { CREDIT_NOTE_TYPES, CreditNoteModel, InvoiceModel } from "../db";
-import { creditNoteIssuedSubject, notifyTenantOwners } from "../notifications";
+import {
+  creditNoteIssuedSubject,
+  deliverBestEffort,
+  notifyTenantOwners,
+} from "../notifications";
 import { stripeSecondsToDate as optionalStripeDate } from "../utils";
 import { getStripeClient } from "./client";
 import {
@@ -211,12 +215,17 @@ async function upsertCreditNoteMirror(
     }
     return creditNoteModel.updateUnlessVoided(existing._id, payload);
   }
-  await creditNoteModel.insert({
-    ...payload,
-    _id: creditNote.id,
-    createdAt: new Date(),
-  });
-  return true;
+  try {
+    await creditNoteModel.insert({
+      ...payload,
+      _id: creditNote.id,
+      createdAt: new Date(),
+    });
+    return true;
+  } catch (error) {
+    if (!(await creditNoteModel.get(creditNote.id))) throw error;
+  }
+  return creditNoteModel.updateUnlessVoided(creditNote.id, payload);
 }
 
 async function upsertCreditNoteInvoiceRow(
@@ -235,12 +244,17 @@ async function upsertCreditNoteInvoiceRow(
     }
     return invoiceModel.updateUnlessVoided(existing._id, payload);
   }
-  await invoiceModel.insert({
-    ...payload,
-    _id: creditNote.id,
-    createdAt: new Date(),
-  });
-  return true;
+  try {
+    await invoiceModel.insert({
+      ...payload,
+      _id: creditNote.id,
+      createdAt: new Date(),
+    });
+    return true;
+  } catch (error) {
+    if (!(await invoiceModel.get(creditNote.id))) throw error;
+  }
+  return invoiceModel.updateUnlessVoided(creditNote.id, payload);
 }
 
 async function mirrorCreditNoteFromEvent(
@@ -304,12 +318,15 @@ export async function handleCreditNoteCreated(
     refundId: readCreditNoteRefundId(creditNote),
     pdfUrl: creditNote.pdf || null,
   });
-  await notifyTenantOwners(tenantId, creditNoteIssuedSubject, {
-    icon: CREDIT_NOTE_ICON,
-    title: "$saas.notifications.payload.credit_note_issued.title",
-    description: "$saas.notifications.payload.credit_note_issued.description",
-    params: { amount: formatAmount(creditNote.amount, creditNote.currency) },
-  });
+  await deliverBestEffort(
+    notifyTenantOwners(tenantId, creditNoteIssuedSubject, {
+      eventId: `saas:credit-note-issued:${creditNote.id}`,
+      icon: CREDIT_NOTE_ICON,
+      title: "$saas.notifications.payload.credit_note_issued.title",
+      description: "$saas.notifications.payload.credit_note_issued.description",
+      params: { amount: formatAmount(creditNote.amount, creditNote.currency) },
+    }),
+  );
 }
 
 export async function handleCreditNoteVoided(

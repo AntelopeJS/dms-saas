@@ -15,6 +15,7 @@
 			"plan": {
 				"complimentary_locked": "Votre offre est gérée par un administrateur pendant l’accès offert.",
 				"paid_recovery_required": "Choisissez une offre payante pour reprendre l’accès.",
+				"pending_downgrade": "Réglez le changement d’offre programmé avant de choisir une autre offre",
 				"not_found": "Offre introuvable",
 				"source_not_found": "Offre source introuvable",
 				"target_not_found": "Offre cible introuvable",
@@ -33,6 +34,7 @@
 				"invalid_interval": "L'intervalle de facturation de l'offre doit être mensuel ou annuel",
 				"no_stripe_price": "L'offre n'a pas de tarif Stripe",
 				"seat_limit_reached": "La limite de membres de l'offre est atteinte",
+				"admission_blocked": "La préparation de l'inventaire est en cours",
 				"no_pending_change": "Aucun changement d'offre programmé à annuler",
 				"unpaid_invoice_blocks_downgrade": "Une facture est impayée. Réglez-la avant de passer à une offre moins chère.",
 				"no_free_plan": "Aucune offre gratuite n'est disponible pour l'inscription pour le moment.",
@@ -338,6 +340,10 @@
 				"workspace_reactivated": {
 					"title": "Espace de travail réactivé",
 					"description": "Votre espace de travail a été réactivé par l'équipe plateforme."
+				},
+				"payment_reactivated": {
+					"title": "Paiement reçu",
+					"description": "La facture {invoice} est payée ({amount}). Votre espace de travail est de nouveau actif."
 				},
 				"complimentary_access_granted": {
 					"title": "Accès gratuit accordé",

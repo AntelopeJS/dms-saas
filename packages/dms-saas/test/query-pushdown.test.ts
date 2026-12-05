@@ -25,6 +25,10 @@ function isExpression(value: unknown): value is Expression {
   );
 }
 
+function ownField(row: Row, name: string): Row[string] {
+  return Object.hasOwn(row, name) ? row[name] : undefined;
+}
+
 function matches(row: Row, stage: QueryStage<"filter">): boolean {
   const expression: unknown = stage.args[0].args[1];
   if (!isExpression(expression)) {
@@ -33,7 +37,7 @@ function matches(row: Row, stage: QueryStage<"filter">): boolean {
   const [, field, compare] = expression.stages;
   const name: unknown = field.args[0];
   if (!isString(name)) throw new Error("The filter stage names no field");
-  const value = Object.hasOwn(row, name) ? row[name] : undefined;
+  const value = ownField(row, name);
   if (compare.stage === "eq") return value === compare.args[0];
   return compare.stage === "ne" && value !== compare.args[0];
 }
@@ -58,9 +62,10 @@ function runStage(rows: Row[], stage: QueryStage): Row[] {
       return rows.filter((row) => matches(row, stage));
     case "orderBy": {
       const direction = stage.options.direction === "desc" ? -1 : 1;
+      const index = requireIndex(stage.options.index);
       return [...rows].sort((left, right) => {
-        const a = Number(left[stage.options.index]);
-        const b = Number(right[stage.options.index]);
+        const a = Number(ownField(left, index));
+        const b = Number(ownField(right, index));
         return (a < b ? -1 : a > b ? 1 : 0) * direction;
       });
     }
@@ -81,19 +86,19 @@ function captureQueries(tenants: Record<string, Row[]>) {
   const instances = new Map(Object.entries(tenants));
   const queries: QueryStage[][] = [];
   const transferred: number[] = [];
-  vi.spyOn(Query.prototype, "run").mockImplementation(
-    async function (this: Query<unknown>) {
-      queries.push(this.stages);
-      const instance = this.stages.find((stage) => stage.stage === "instance");
-      const id: unknown = instance?.options.id;
-      const rows = this.stages.reduce(
-        (rows, stage) => runStage(rows, stage),
-        (isString(id) ? instances.get(id) : undefined) ?? [],
-      );
-      transferred.push(rows.length);
-      return rows;
-    },
-  );
+  vi.spyOn(Query.prototype, "run").mockImplementation(async function (
+    this: Query<unknown>,
+  ) {
+    queries.push(this.stages);
+    const instance = this.stages.find((stage) => stage.stage === "instance");
+    const id: unknown = instance?.options.id;
+    const rows = this.stages.reduce(
+      (rows, stage) => runStage(rows, stage),
+      (isString(id) ? instances.get(id) : undefined) ?? [],
+    );
+    transferred.push(rows.length);
+    return rows;
+  });
   return { queries, transferred };
 }
 

@@ -1,4 +1,5 @@
 import { fileURLToPath } from "node:url";
+import { testTimeouts } from "@antelopejs/tooling-configs/vitest";
 import vue from "@vitejs/plugin-vue";
 import { defineConfig } from "vitest/config";
 
@@ -20,6 +21,7 @@ export default defineConfig({
     },
   },
   test: {
+    ...testTimeouts,
     projects: [
       {
         extends: true,
@@ -37,7 +39,9 @@ export default defineConfig({
           include: ["test/**/*.journeys.test.ts"],
           globalSetup: ["test/journeys/global-setup.ts"],
           fileParallelism: false,
+          // oxlint-disable-next-line antelopejs/shared-test-timeout -- each journey test boots a whole run of the playground with MongoDB
           testTimeout: 300_000,
+          // oxlint-disable-next-line antelopejs/shared-test-timeout -- the global setup and the per-test database of a journey take minutes on a cold runner
           hookTimeout: 1_200_000,
         },
       },

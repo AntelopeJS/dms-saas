@@ -1,0 +1,13 @@
+{
+	"saas": {
+		"emails": {
+			"billing": {
+				"greeting": "Hello,",
+				"workspace": "This is about your workspace {workspace}.",
+				"button": "Open billing",
+				"footer_owner": "You receive this e-mail because you own {workspace}. It is a service message about its subscription, sent whatever your notification settings.",
+				"footer_billing_contact": "You receive this e-mail because this address is the billing contact of {workspace}. It is a service message about its subscription."
+			}
+		}
+	}
+}

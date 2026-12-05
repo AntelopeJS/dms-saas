@@ -11,7 +11,6 @@ import type {
   VatVerificationStatus,
 } from "../db";
 import {
-  InvoiceModel,
   REFUND_STATUSES,
   RefundModel,
   TenantBillingInfoModel,
@@ -19,6 +18,7 @@ import {
 } from "../db";
 import { admitCycleInvoice } from "../invoice-line-items";
 import {
+  deliverBestEffort,
   notifyTenantMembers,
   notifyTenantOwners,
   paymentFailedSubject,
@@ -66,10 +66,6 @@ import { loadBillingSettings } from "../operator-billing/billing-settings-store"
 const BUSINESS_CUSTOMER_TYPE: TenantCustomerType = "business";
 const SUSPENDED_STATUS: TenantSubscriptionStatus = "suspended";
 const CANCELLED_STATUS: TenantSubscriptionStatus = "cancelled";
-const REACTIVATABLE_STATUSES = new Set<TenantSubscriptionStatus>([
-  PAST_DUE_STATUS,
-  SUSPENDED_STATUS,
-]);
 /**
  * States a failed charge must not move back to past_due: only a payment
  * reopens a suspended workspace, and nothing reopens a cancelled one.
@@ -112,50 +108,6 @@ export async function handleInvoiceFinalized(
   event: Stripe.InvoiceFinalizedEvent,
 ): Promise<void> {
   await mirrorInvoiceFromEvent(event);
-}
-
-/**
- * Only the payment that clears the last open invoice lifts the block: a small
- * proration or one-off paid while the renewal invoice stays open must not
- * reactivate, as each lift would also restamp pastDueSince on the next
- * failure, pushing the suspension deadline out forever.
- */
-export async function handleInvoicePaid(
-  event: Stripe.InvoicePaidEvent,
-): Promise<void> {
-  const invoice = event.data.object;
-  const customerId = asCustomerId(invoice.customer);
-  if (!customerId) return;
-  const tenant = await findTenantByCustomerId(customerId);
-  if (!tenant) return;
-  await upsertInvoice(invoice, tenant._id);
-  const reactivated = await reactivateOnLastOpenInvoicePaid(tenant._id);
-  emitAutomationEvent("saas.invoice-paid", {
-    tenantId: tenant._id,
-    deliveryId: event.id,
-    at: new Date().toISOString(),
-    invoiceId: requireInvoiceId(invoice),
-    invoiceNumber: invoice.number ?? null,
-    amountPaid: invoice.amount_paid,
-    currency: invoice.currency,
-    billingReason: invoice.billing_reason ?? null,
-    hostedInvoiceUrl: invoice.hosted_invoice_url ?? null,
-    reactivated,
-  });
-}
-
-/** @returns Whether the payment lifted a past due or suspended workspace. */
-async function reactivateOnLastOpenInvoicePaid(
-  tenantId: string,
-): Promise<boolean> {
-  const subscription = await GetModel(
-    TenantSubscriptionModel,
-    tenantId,
-  ).findOne();
-  if (!subscription || !REACTIVATABLE_STATUSES.has(subscription.status))
-    return false;
-  if (await GetModel(InvoiceModel, tenantId).findLatestOpen()) return false;
-  return updateSubscriptionStatus(tenantId, ACTIVE_STATUS);
 }
 
 export async function handleInvoiceVoided(
@@ -207,15 +159,18 @@ export async function handleInvoicePaymentFailed(
     currency: invoice.currency,
     at: new Date().toISOString(),
   });
-  await notifyTenantOwners(tenant._id, paymentFailedSubject, {
-    icon: PAYMENT_FAILED_ICON,
-    title: "$saas.notifications.payload.payment_failed.title",
-    description: "$saas.notifications.payload.payment_failed.description",
-    params: {
-      invoice: invoice.number ?? invoiceId,
-      amount: formatAmount(invoice.amount_due, invoice.currency),
-    },
-  });
+  await deliverBestEffort(
+    notifyTenantOwners(tenant._id, paymentFailedSubject, {
+      eventId: `saas:payment-failed:${event.id}`,
+      icon: PAYMENT_FAILED_ICON,
+      title: "$saas.notifications.payload.payment_failed.title",
+      description: "$saas.notifications.payload.payment_failed.description",
+      params: {
+        invoice: invoice.number ?? invoiceId,
+        amount: formatAmount(invoice.amount_due, invoice.currency),
+      },
+    }),
+  );
 }
 
 /**
@@ -336,12 +291,15 @@ export async function handleSubscriptionDeleted(
       stripeSubscriptionId: subscription.id,
       at: new Date().toISOString(),
     });
-  await notifyTenantOwners(tenant._id, subscriptionCancelledSubject, {
-    icon: SUBSCRIPTION_CANCELLED_ICON,
-    title: "$saas.notifications.payload.subscription_cancelled.title",
-    description:
-      "$saas.notifications.payload.subscription_cancelled.description",
-  });
+  await deliverBestEffort(
+    notifyTenantOwners(tenant._id, subscriptionCancelledSubject, {
+      eventId: `saas:subscription-cancelled:${event.id}`,
+      icon: SUBSCRIPTION_CANCELLED_ICON,
+      title: "$saas.notifications.payload.subscription_cancelled.title",
+      description:
+        "$saas.notifications.payload.subscription_cancelled.description",
+    }),
+  );
 }
 
 export async function handleTrialWillEnd(
@@ -352,11 +310,14 @@ export async function handleTrialWillEnd(
   if (!customerId) return;
   const tenant = await findTenantByCustomerId(customerId);
   if (!tenant) return;
-  await notifyTenantMembers(tenant._id, trialEndingSoonSubject, {
-    icon: TRIAL_ENDING_ICON,
-    title: "$saas.notifications.payload.trial_ending_soon.title",
-    description: "$saas.notifications.payload.trial_ending_soon.description",
-  });
+  await deliverBestEffort(
+    notifyTenantMembers(tenant._id, trialEndingSoonSubject, {
+      eventId: `saas:trial-ending:${event.id}`,
+      icon: TRIAL_ENDING_ICON,
+      title: "$saas.notifications.payload.trial_ending_soon.title",
+      description: "$saas.notifications.payload.trial_ending_soon.description",
+    }),
+  );
   emitAutomationEvent("saas.trial-ending", {
     tenantId: tenant._id,
     deliveryId: event.id,
@@ -388,15 +349,19 @@ async function persistSubscriptionPeriod(
 async function handleTrialTransition(
   tenantId: string,
   subscription: Stripe.Subscription,
+  eventId: string,
 ): Promise<void> {
   if (TRIAL_BLOCKED_STRIPE_STATUSES.has(subscription.status)) {
     await updateSubscriptionStatus(tenantId, PAST_DUE_STATUS);
-    await notifyTenantOwners(tenantId, trialEndedBlockedSubject, {
-      icon: TRIAL_ENDED_BLOCKED_ICON,
-      title: "$saas.notifications.payload.trial_ended_blocked.title",
-      description:
-        "$saas.notifications.payload.trial_ended_blocked.description",
-    });
+    await deliverBestEffort(
+      notifyTenantOwners(tenantId, trialEndedBlockedSubject, {
+        eventId: `saas:trial-ended:${eventId}`,
+        icon: TRIAL_ENDED_BLOCKED_ICON,
+        title: "$saas.notifications.payload.trial_ended_blocked.title",
+        description:
+          "$saas.notifications.payload.trial_ended_blocked.description",
+      }),
+    );
     return;
   }
   if (subscription.status === "active") {
@@ -421,7 +386,7 @@ export async function handleSubscriptionUpdated(
   await reconcilePendingWithStripe(tenant._id, subscription);
   const previousAttributes = event.data.previous_attributes;
   if (previousAttributes?.status !== "trialing") return;
-  await handleTrialTransition(tenant._id, subscription);
+  await handleTrialTransition(tenant._id, subscription, event.id);
 }
 
 function stripeAddressToTenant(
@@ -568,11 +533,14 @@ export async function handleChargeRefundUpdated(
     chargeId,
   });
   if (refund.status === "succeeded") {
-    await notifyTenantOwners(tenant._id, refundProcessedSubject, {
-      icon: REFUND_ICON,
-      title: "$saas.notifications.payload.refund_processed.title",
-      description: "$saas.notifications.payload.refund_processed.description",
-      params: { amount: formatAmount(refund.amount, refund.currency) },
-    });
+    await deliverBestEffort(
+      notifyTenantOwners(tenant._id, refundProcessedSubject, {
+        eventId: `saas:refund-processed:${refund.id}`,
+        icon: REFUND_ICON,
+        title: "$saas.notifications.payload.refund_processed.title",
+        description: "$saas.notifications.payload.refund_processed.description",
+        params: { amount: formatAmount(refund.amount, refund.currency) },
+      }),
+    );
   }
 }

@@ -98,8 +98,6 @@ test("the-password-policy-is-checked-before-anything-is-created", async ({
     ["no uppercase letter", passwordWith({ upper: false })],
     ["no digit", passwordWith({ digit: false })],
     ["no special character", passwordWith({ special: "" })],
-    ["a special character outside @$!%*?&", passwordWith({ special: "#" })],
-    ["a space", passwordWith({ special: " " })],
   ] as const;
   for (const [label, password] of cases) {
     const attempt = await registrationAttempt(

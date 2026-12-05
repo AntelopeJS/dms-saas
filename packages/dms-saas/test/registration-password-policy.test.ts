@@ -20,7 +20,6 @@ describe("password policy on the public endpoint", () => {
     ["without an uppercase letter", "correct horse 9!"],
     ["without a number", "CorrectHorse!"],
     ["without a special character", "CorrectHorse9"],
-    ["with a special character outside the allowed set", "CorrectHorse9#"],
   ])(
     "refuses a password %s before anything exists",
     async (_case, password) => {
@@ -51,6 +50,17 @@ describe("password policy on the public endpoint", () => {
       body: "saas.errors.registration.password_policy",
     });
     expect(await world.users()).toEqual([]);
+  });
+
+  it("accepts any character that is neither a letter nor a digit as the special character", async () => {
+    const result = await buildController().register({
+      ...buildRegisterBody(),
+      password: "CorrectHorse9#",
+    });
+
+    expect((await world.users()).map((user) => user._id)).toContain(
+      result.userId,
+    );
   });
 
   it("registers an account whose password meets the policy", async () => {

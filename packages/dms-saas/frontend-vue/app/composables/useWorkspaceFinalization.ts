@@ -19,34 +19,34 @@
  * workspace, so a standard deployment needs no configuration. Any endpoint
  * neither declared nor named in the frontend server's
  * `DMS_AUTH_ESTABLISH_ENDPOINTS` is answered 403 and never called.
+ *
+ * Loader route that opens a session from a backend-issued token pair.
  */
-
-/** Loader route that opens a session from a backend-issued token pair. */
-export const SESSION_ESTABLISH_ENDPOINT = "/auth/establish";
+export const SESSION_ESTABLISH_ENDPOINT = '/auth/establish'
 
 /** DMS API route that provisions the workspace and mints that token pair. */
-export const WORKSPACE_FINALIZE_ENDPOINT = "/api/saas/register/finalize";
+export const WORKSPACE_FINALIZE_ENDPOINT = '/api/saas/register/finalize'
 
 /** The completion form as the visitor left it, plus the card if one was taken. */
 export interface WorkspaceFinalization {
-  tenantAssignmentToken: string;
-  workspaceName: string;
-  paymentMethodId?: string;
-  /** The plan chosen on Pricing, see `requestedPlanId` on the API. */
-  requestedPlanId?: string;
+	tenantAssignmentToken: string
+	workspaceName: string
+	paymentMethodId?: string
+	/** The plan chosen on Pricing, see `requestedPlanId` on the API. */
+	requestedPlanId?: string
 }
 
 export interface WorkspaceFinalizationPayload {
-  tenant_assignment_token: string;
-  workspaceName: string;
-  paymentMethodId?: string;
-  requestedPlanId?: string;
+	tenant_assignment_token: string
+	workspaceName: string
+	paymentMethodId?: string
+	requestedPlanId?: string
 }
 
 /** What `/auth/establish` takes: an endpoint to call, and its body. */
 export interface SessionEstablishRequest {
-  endpoint: string;
-  payload: WorkspaceFinalizationPayload;
+	endpoint: string
+	payload: WorkspaceFinalizationPayload
 }
 
 /**
@@ -61,15 +61,15 @@ export interface SessionEstablishRequest {
  * @returns Body to POST to `/auth/establish`
  */
 export function buildSessionEstablishRequest(
-  finalization: WorkspaceFinalization,
+	finalization: WorkspaceFinalization,
 ): SessionEstablishRequest {
-  return {
-    endpoint: WORKSPACE_FINALIZE_ENDPOINT,
-    payload: {
-      tenant_assignment_token: finalization.tenantAssignmentToken,
-      workspaceName: finalization.workspaceName,
-      paymentMethodId: finalization.paymentMethodId,
-      requestedPlanId: finalization.requestedPlanId,
-    },
-  };
+	return {
+		endpoint: WORKSPACE_FINALIZE_ENDPOINT,
+		payload: {
+			tenant_assignment_token: finalization.tenantAssignmentToken,
+			workspaceName: finalization.workspaceName,
+			paymentMethodId: finalization.paymentMethodId,
+			requestedPlanId: finalization.requestedPlanId,
+		},
+	}
 }

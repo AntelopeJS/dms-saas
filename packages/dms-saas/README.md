@@ -46,7 +46,7 @@ export default defineConfig({
   },
   modules: {
     "dms-saas": {
-      source: { type: "package", package: "@antelopejs/dms-saas", version: "^0.14.0" },
+      source: { type: "package", package: "@antelopejs/dms-saas", version: "^0.16.0" },
       config: {
         stripe: {
           secretKey: "sk_test_placeholder",
@@ -66,22 +66,23 @@ Then point a Stripe webhook at `https://<api>/api/saas/webhooks/stripe`, and pub
 
 <!-- antelopejs-docs-compat:start -->
 
-| Package                                     | Supported          | Tested with |
-| ------------------------------------------- | ------------------ | ----------- |
-| `@antelopejs/interface-api`                 | `>=0.3.3 <0.4.0`   | `0.3.3`     |
-| `@antelopejs/interface-api-util`            | `>=0.3.2 <0.4.0`   | `0.3.2`     |
-| `@antelopejs/interface-core`                | `>=0.5.1 <0.6.0`   | `0.5.2`     |
-| `@antelopejs/interface-data-api`            | `>=0.8.0 <0.9.0`   | `0.8.0`     |
-| `@antelopejs/interface-database`            | `>=0.4.0 <0.5.0`   | `0.4.1`     |
-| `@antelopejs/interface-database-decorators` | `>=0.5.2 <0.6.0`   | `0.5.2`     |
-| `@antelopejs/interface-dms`                 | `>=0.16.0 <0.17.0` | `0.16.0`    |
-| `@antelopejs/interface-dms-automation`      | `>=0.7.0 <0.8.0`   | `0.7.0`     |
-| `@antelopejs/interface-dms-saas`            | `^0.12.0`          | `0.12.0`    |
-| `@antelopejs/interface-file-storage`        | `>=0.1.8 <0.2.0`   | `0.1.8`     |
+| Package                                     | Supported | Tested with |
+| ------------------------------------------- | --------- | ----------- |
+| `@antelopejs/interface-api`                 | `~0.3.3`  | `0.3.5`     |
+| `@antelopejs/interface-api-util`            | `~0.3.2`  | `0.3.3`     |
+| `@antelopejs/interface-core`                | `~0.5.1`  | `0.5.4`     |
+| `@antelopejs/interface-data-api`            | `~0.8.0`  | `0.8.3`     |
+| `@antelopejs/interface-database`            | `~0.4.3`  | `0.4.5`     |
+| `@antelopejs/interface-database-decorators` | `~0.5.4`  | `0.5.4`     |
+| `@antelopejs/interface-dms`                 | `~0.17.3` | `0.17.7`    |
+| `@antelopejs/interface-dms-automation`      | `~0.7.0`  | `0.7.4`     |
+| `@antelopejs/interface-dms-saas`            | `~0.12.4` | `0.12.4`    |
+| `@antelopejs/interface-email`               | `~0.2.2`  | `0.2.2`     |
+| `@antelopejs/interface-file-storage`        | `~0.1.8`  | `0.1.10`    |
 
 <!-- antelopejs-docs-compat:end -->
 
-The module also needs a DMS backend in a release that implements the `@antelopejs/interface-dms` range in the table above, and the `@antelopejs/dms-frontend` renderer in the range its frontend module declares in `engines["@antelopejs/dms-frontend"]` of `frontend-vue/package.json`. The `ajs dms` CLI refuses to build it with a renderer outside that range. The database adapter must be `@antelopejs/mongodb` 1.8.10 or later: earlier releases answer the invoice reads wrong.
+The module also needs a DMS backend in a release that implements the `@antelopejs/interface-dms` range in the table above, and the `@antelopejs/dms-frontend` renderer in the range its frontend module declares in `engines["@antelopejs/dms-frontend"]` of `frontend-vue/package.json`, `>=0.11.18 <0.12.0`. The `ajs dms` CLI refuses to build it with a renderer outside that range, so a project that locks `@antelopejs/dms-frontend` below 0.11.18 must raise it first (the floor was 0.11.11). The database adapter must be `@antelopejs/mongodb` 1.8.10 or later: earlier releases answer the invoice reads wrong. The module runs on the `@antelopejs/core` 1.25 line, so the project locks `@antelopejs/interface-database` 0.4.5 or later and `@antelopejs/interface-database-decorators` 0.5.4 or later.
 
 The module calls Stripe with the API version `2026-08-26.dahlia`. Before upgrading an existing database, read [Upgrading](https://dms.antelopejs.com/docs/modules/saas/faq#upgrading).
 

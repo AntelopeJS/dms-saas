@@ -54,7 +54,12 @@ export interface DmsSaasRegistrationConfig {
 }
 
 export interface DmsSaasConfig {
-  stripe: DmsSaasStripeConfig;
+  /**
+   * The Stripe account billing runs on. Without it, or with a placeholder
+   * secret key, Stripe is not configured: registration takes no card and
+   * every workspace stays on the free plan.
+   */
+  stripe?: DmsSaasStripeConfig;
   /** Fail closed for deferred changes if this inventory policy is unavailable. */
   requiredPlanChangePolicy?: string;
   /**
@@ -108,4 +113,19 @@ export interface DmsSaasConfig {
    * not registered yet as the invoice is created (module still loading).
    */
   invoiceLineRequiredProviders?: string[];
+  /**
+   * E-mails the billing notifications to the owners of the workspace and its
+   * billing contact. Off unless set: it needs an `@antelopejs/interface-email`
+   * implementation loaded in the project.
+   */
+  billingEmails?: DmsSaasBillingEmailsConfig;
+}
+
+export interface DmsSaasBillingEmailsConfig {
+  enabled?: boolean;
+  /**
+   * How long an enricher may take before its e-mail leaves without its block.
+   * Defaults to 2000.
+   */
+  enricherTimeoutMs?: number;
 }

@@ -97,6 +97,16 @@ export function monthlyEquivalent(
 /** A value a plan stores for a feature: a switch, a limit or a text. */
 export type PlanFeatureValue = boolean | number | string | null
 
+/** A plan's value for a feature, never one inherited from `Object.prototype`. */
+export function ownFeatureValue(
+	featureValues: Record<string, PlanFeatureValue>,
+	featureId: string,
+): PlanFeatureValue | undefined {
+	return Object.hasOwn(featureValues, featureId)
+		? featureValues[featureId]
+		: undefined
+}
+
 /** Whether a feature value is a number: a limit, off or unlimited. */
 export function isFeatureNumber(
 	value: PlanFeatureValue | undefined,

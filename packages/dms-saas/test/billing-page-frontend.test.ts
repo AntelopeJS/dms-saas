@@ -376,6 +376,38 @@ describe("plan change refused by the workspace's inventory", () => {
     expect(readPlanChangeIncompatibilities(refusal)).toEqual([INCOMPATIBILITY]);
   });
 
+  it("keeps the params a translation of the code fills in", () => {
+    const seats = {
+      code: "seat_limit",
+      params: { limit: 3, occupied: 5, plan: "Free" },
+      message: "The target plan permits 3 seats; 5 are occupied",
+    };
+
+    expect(
+      readPlanChangeIncompatibilities({
+        data: {
+          code: "saas.errors.plan.incompatible",
+          incompatibilities: [seats],
+        },
+      }),
+    ).toEqual([seats]);
+  });
+
+  it.each([
+    ["a list", ["3"]],
+    ["a nested object", { limit: { value: 3 } }],
+    ["a missing value", { limit: null }],
+  ])("refuses an entry whose params are %s", (_case, params) => {
+    expect(
+      readPlanChangeIncompatibilities({
+        data: {
+          code: "saas.errors.plan.incompatible",
+          incompatibilities: [{ ...INCOMPATIBILITY, params }],
+        },
+      }),
+    ).toBeNull();
+  });
+
   it("leaves every other failure to the generic error", () => {
     expect(
       readPlanChangeIncompatibilities({ data: "saas.errors.plan.invalid" }),

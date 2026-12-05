@@ -1,5 +1,112 @@
 # Changelog
 
+## v0.16.2
+
+[compare changes](https://github.com/AntelopeJS/dms-saas/compare/v0.16.1...v0.16.2)
+
+### 🩹 Fixes
+
+- **lint:** Satisfy antelopejs(no-inherited-key-lookup) ([#365](https://github.com/AntelopeJS/dms-saas/pull/365))
+- Promote work/2026-11-29-mockups-register-modules-catalog-custom-3449c325 to main ([#364](https://github.com/AntelopeJS/dms-saas/pull/364))
+
+### 🏡 Chore
+
+- **deps:** Update node.js types ([#359](https://github.com/AntelopeJS/dms-saas/pull/359))
+- **deps:** Update @antelopejs/tooling-configs to 0.10.18 and satisfy its new lint rules ([#360](https://github.com/AntelopeJS/dms-saas/pull/360))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
+## v0.16.1
+
+[compare changes](https://github.com/AntelopeJS/dms-saas/compare/v0.16.0...v0.16.1)
+
+### 🚀 Enhancements
+
+- **plan-changes:** Show a policy's notices and refusals in the reader's language ([#355](https://github.com/AntelopeJS/dms-saas/pull/355))
+- **notifications:** E-mail the billing notifications once per event, with host enrichers ([#357](https://github.com/AntelopeJS/dms-saas/pull/357))
+
+### 📦 Build
+
+- **deps:** Move to tooling-configs 0.10.15 and its visibility-based CI runner ([#356](https://github.com/AntelopeJS/dms-saas/pull/356))
+
+### 🏡 Chore
+
+- **deps:** Update antelopejs tooling configs ([#343](https://github.com/AntelopeJS/dms-saas/pull/343))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+- dada-sudo
+
+## v0.16.0
+
+[compare changes](https://github.com/AntelopeJS/dms-saas/compare/v0.15.1...v0.16.0)
+
+### 🩹 Fixes
+
+- Pass a compare argument to toSorted and move to dms 0.24.3 with dms-frontend 0.11.12 ([#340](https://github.com/AntelopeJS/dms-saas/pull/340))
+- **segments:** Refuse a condition without a value, and keep unreadable rules out of the editor ([#341](https://github.com/AntelopeJS/dms-saas/pull/341))
+- **segments:** Offer to clear rules the editor cannot read and start over ([#349](https://github.com/AntelopeJS/dms-saas/pull/349))
+- **segments:** Refuse a workspaceNames that is not a list of strings ([#350](https://github.com/AntelopeJS/dms-saas/pull/350))
+
+### 📦 Build
+
+- **deps:** Require @antelopejs/dms-frontend 0.11.11 ([#354](https://github.com/AntelopeJS/dms-saas/pull/354))
+
+### 🏡 Chore
+
+- **deps:** Move to tooling-configs 0.10.7 with a 24-hour release age ([#335](https://github.com/AntelopeJS/dms-saas/pull/335))
+- **deps:** Update non-major dependencies ([#344](https://github.com/AntelopeJS/dms-saas/pull/344))
+- **deps:** Move to tooling-configs 0.10.14 and its shared test timeout ([#342](https://github.com/AntelopeJS/dms-saas/pull/342))
+- **deps:** Move to @antelopejs/dms 0.25.2 and interface-dms 0.17.3 ([#352](https://github.com/AntelopeJS/dms-saas/pull/352))
+
+### ✅ Tests
+
+- Give the Mongo-backed unit tests 20 s each ([#338](https://github.com/AntelopeJS/dms-saas/pull/338))
+
+#### ⚠️ Breaking Changes
+
+- **deps:** Require @antelopejs/dms-frontend 0.11.11 ([#354](https://github.com/AntelopeJS/dms-saas/pull/354))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+- dada-sudo
+
+## v0.15.1
+
+[compare changes](https://github.com/AntelopeJS/dms-saas/compare/v0.15.0...v0.15.1)
+
+### 🏡 Chore
+
+- **deps:** Move to @antelopejs/interface-dms 0.17 and @antelopejs/dms 0.24 ([#333](https://github.com/AntelopeJS/dms-saas/pull/333))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
+## v0.15.0
+
+[compare changes](https://github.com/AntelopeJS/dms-saas/compare/v0.14.0...v0.15.0)
+
+### 🩹 Fixes
+
+- **billing:** Let a concurrent first subscription insert lose to the existing row ([#330](https://github.com/AntelopeJS/dms-saas/pull/330))
+
+### 💅 Refactors
+
+- **frontend:** Lint the whole module under the tooling-configs 0.10 comment rule ([#328](https://github.com/AntelopeJS/dms-saas/pull/328))
+
+#### ⚠️ Breaking Changes
+
+- **frontend:** Lint the whole module under the tooling-configs 0.10 comment rule ([#328](https://github.com/AntelopeJS/dms-saas/pull/328))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.14.0
 
 [compare changes](https://github.com/AntelopeJS/dms-saas/compare/v0.13.0...v0.14.0)

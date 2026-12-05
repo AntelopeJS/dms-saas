@@ -1,4 +1,4 @@
-import { isRecord, isText } from '../build/type-guards'
+import { isNumber, isRecord, isText } from '../build/type-guards'
 import type {
 	OfferedPlanView,
 	SeatsInUse,
@@ -8,6 +8,7 @@ import {
 	isFeatureNumber,
 	isFeatureText,
 	isPlanFeatureValue,
+	ownFeatureValue,
 	PLAN_UNLIMITED,
 	type PlanFeatureValue,
 } from '../build/plan-catalog'
@@ -64,9 +65,13 @@ export function canContinueToCheckout(readiness: CheckoutReadiness): boolean {
 	)
 }
 
+/** The named values the translation of a finding's code fills in. */
+export type PlanChangeMessageParams = Record<string, string | number>
+
 /** Something the workspace holds that the target plan does not allow. */
 export interface PlanChangeIncompatibility {
 	code: string
+	params?: PlanChangeMessageParams
 	message: string
 	resource?: string
 }
@@ -74,14 +79,24 @@ export interface PlanChangeIncompatibility {
 /** Something the plan-change policy asks the owner to read; it never blocks. */
 export interface PlanChangeNotice {
 	code: string
+	params?: PlanChangeMessageParams
 	message: string
 	resource?: string
+}
+
+function isMessageParams(value: unknown): value is PlanChangeMessageParams {
+	return (
+		isRecord(value) &&
+		!Array.isArray(value) &&
+		Object.values(value).every((param) => isText(param) || isNumber(param))
+	)
 }
 
 function isIncompatibility(value: unknown): value is PlanChangeIncompatibility {
 	return (
 		isRecord(value) &&
 		isText(value.code) &&
+		(value.params === undefined || isMessageParams(value.params)) &&
 		isText(value.message) &&
 		(value.resource === undefined || isText(value.resource))
 	)
@@ -194,8 +209,10 @@ export function diffPlanFeatures(
 ): PlanFeatureDiff {
 	const diff: PlanFeatureDiff = { gained: [], lost: [] }
 	for (const feature of features) {
-		const before = from?.featureValues[feature.featureId]
-		const after = to.featureValues[feature.featureId]
+		const before = from
+			? ownFeatureValue(from.featureValues, feature.featureId)
+			: undefined
+		const after = ownFeatureValue(to.featureValues, feature.featureId)
 		const rankBefore = featureRank(before)
 		const rankAfter = featureRank(after)
 		if (rankAfter === rankBefore) continue

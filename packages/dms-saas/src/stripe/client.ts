@@ -45,8 +45,20 @@ function isUsableSecretKey(key: string): boolean {
 /**
  * Writes keep the SDK's timeout and retries: a write cut short may still land
  * on Stripe, and its idempotent retries are what make it safe to repeat.
+ * Without a secret key the module holds no client and Stripe is not
+ * configured.
  */
-export function initStripeClient(config: DmsSaasStripeConfig): void {
+export function initStripeClient(
+  config: DmsSaasStripeConfig | undefined,
+): void {
+  if (!config?.secretKey) {
+    stripeClient = null;
+    stripeReadClient = null;
+    stripeWebhookSecret = null;
+    stripeConfigured = false;
+    stripeTestMode = false;
+    return;
+  }
   stripeClient = new Stripe(config.secretKey, {
     apiVersion: STRIPE_API_VERSION,
   });
@@ -94,7 +106,7 @@ export function isStripeWebhookConfigured(): boolean {
 export function getStripeClient(): Stripe {
   if (!stripeClient) {
     throw new Error(
-      "Stripe client not initialized. Call initStripeClient first.",
+      "Stripe is not configured: set stripe.secretKey in the dms-saas configuration.",
     );
   }
   return stripeClient;
@@ -109,7 +121,7 @@ export function getStripeClient(): Stripe {
 export function getStripeReadClient(): Stripe {
   if (!stripeReadClient) {
     throw new Error(
-      "Stripe client not initialized. Call initStripeClient first.",
+      "Stripe is not configured: set stripe.secretKey in the dms-saas configuration.",
     );
   }
   return stripeReadClient;

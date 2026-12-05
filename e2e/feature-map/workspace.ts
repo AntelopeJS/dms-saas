@@ -90,4 +90,5 @@ export const covers = [
   "packages/dms-saas/frontend-vue/app/build/PlanChangeReview.vue",
   "packages/dms-saas/frontend-vue/app/build/PayInvoice*.vue",
   "packages/dms-saas/frontend-vue/app/build/plan-change-heading.ts",
+  "packages/dms-saas/frontend-vue/app/build/plan-change-finding-text.ts",
 ];

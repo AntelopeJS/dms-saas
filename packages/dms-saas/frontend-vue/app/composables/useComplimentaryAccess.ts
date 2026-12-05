@@ -1,13 +1,13 @@
-import type { TenantPlanResponse } from "./useTenantPlan";
+import type { TenantPlanResponse } from './useTenantPlan'
 
 type ComplimentaryAccessState = Pick<
-  TenantPlanResponse,
-  "isPlanChangeLocked" | "freeUntil"
->;
+	TenantPlanResponse,
+	'isPlanChangeLocked' | 'freeUntil'
+>
 
 /** A complimentary gift still in force, with its end date when it has one. */
 export interface ComplimentaryAccess {
-  endsAt: string | null;
+	endsAt: string | null
 }
 
 /**
@@ -16,8 +16,8 @@ export interface ComplimentaryAccess {
  * billing page aligned with what the plan endpoints actually allow.
  */
 export function resolveComplimentaryAccess(
-  plan: ComplimentaryAccessState | null,
+	plan: ComplimentaryAccessState | null,
 ): ComplimentaryAccess | null {
-  if (!plan?.isPlanChangeLocked) return null;
-  return { endsAt: plan.freeUntil };
+	if (!plan?.isPlanChangeLocked) return null
+	return { endsAt: plan.freeUntil }
 }

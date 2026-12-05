@@ -1,6 +1,6 @@
 {
   "name": "@antelopejs/dms-saas",
-  "version": "0.14.0",
+  "version": "0.16.2",
   "description": "SaaS module for the AntelopeJS DMS: self-service sign-up and pricing, plans that gate features, Stripe billing, workspace settings and a back office.",
   "keywords": [
     "antelopejs",
@@ -63,28 +63,29 @@
     "knip:all": "knip"
   },
   "dependencies": {
-    "@antelopejs/interface-api": ">=0.3.3 <0.4.0",
-    "@antelopejs/interface-api-util": ">=0.3.2 <0.4.0",
-    "@antelopejs/interface-core": ">=0.5.1 <0.6.0",
-    "@antelopejs/interface-data-api": ">=0.8.0 <0.9.0",
-    "@antelopejs/interface-database": ">=0.4.0 <0.5.0",
-    "@antelopejs/interface-database-decorators": ">=0.5.2 <0.6.0",
-    "@antelopejs/interface-dms": ">=0.16.0 <0.17.0",
-    "@antelopejs/interface-dms-saas": "workspace:^",
-    "@antelopejs/interface-file-storage": ">=0.1.8 <0.2.0",
+    "@antelopejs/interface-api": "~0.3.3",
+    "@antelopejs/interface-api-util": "~0.3.2",
+    "@antelopejs/interface-core": "~0.5.1",
+    "@antelopejs/interface-data-api": "~0.8.0",
+    "@antelopejs/interface-database": "~0.4.3",
+    "@antelopejs/interface-database-decorators": "~0.5.4",
+    "@antelopejs/interface-dms": "~0.17.3",
+    "@antelopejs/interface-dms-saas": "workspace:~",
+    "@antelopejs/interface-email": "~0.2.2",
+    "@antelopejs/interface-file-storage": "~0.1.8",
     "node-cron": "^4.2.1",
     "stripe": "^22.6.2",
     "zod": "^4.5.0"
   },
   "devDependencies": {
-    "@antelopejs/core": ">=1.24.5 <1.25.0",
-    "@antelopejs/dms": ">=0.23.0 <0.24.0",
-    "@antelopejs/dms-frontend": ">=0.11.9 <0.12.0",
-    "@antelopejs/interface-mongodb": ">=0.0.8 <0.1.0",
-    "@antelopejs/mongodb": ">=1.8.10 <1.9.0",
+    "@antelopejs/core": "~1.25.3",
+    "@antelopejs/dms": "~0.25.10",
+    "@antelopejs/dms-frontend": "~0.11.18",
+    "@antelopejs/interface-mongodb": "~0.0.8",
+    "@antelopejs/mongodb": "~1.8.10",
     "@total-typescript/shoehorn": "^0.1.2",
     "@types/jsonwebtoken": "^9.0.10",
-    "@types/node": "^24.0.0",
+    "@types/node": "^24.19.4",
     "@types/semver": "^7.7.1",
     "@vitejs/plugin-vue": "^6.0.10",
     "@vue/test-utils": "^2.5.1",
@@ -100,9 +101,9 @@
     "vue": "^3.5.18"
   },
   "optionalDependencies": {
-    "@antelopejs/interface-dms-automation": ">=0.7.0 <0.8.0"
+    "@antelopejs/interface-dms-automation": "~0.7.0"
   },
-  "packageManager": "pnpm@10.2.0",
+  "packageManager": "pnpm@10.34.9",
   "antelopeJs": {
     "baseUrl": "dist",
     "implements": [

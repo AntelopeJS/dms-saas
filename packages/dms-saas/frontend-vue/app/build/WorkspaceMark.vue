@@ -46,7 +46,7 @@ function initialOf(name: string): string {
 	</span>
 	<span
 		v-else
-		class="from-primary-500 to-primary-600 bg-linear-to-br inline-flex shrink-0 items-center justify-center font-bold text-white"
+		class="from-primary-500 to-primary-600 inline-flex shrink-0 items-center justify-center bg-linear-to-br font-bold text-white"
 	>
 		{{ initialOf(name) }}
 	</span>

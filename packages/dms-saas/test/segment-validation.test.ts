@@ -135,9 +135,25 @@ describe("segment rules validation", () => {
     ],
     ["a list holding a list", workspaceLeaf([["active"]])],
     ["a list holding an object", workspaceLeaf([{}])],
-  ])("keeps accepting %s, as it did before", (_name, rules) => {
+  ])("refuses %s, which the rules editor cannot read", (_name, rules) => {
+    expectRefusal(() => parseSegmentConditions(rules), "invalid_value");
+    expectRefusal(
+      () => parseSegmentConditions(JSON.stringify(rules)),
+      "invalid_value",
+    );
+  });
+
+  it.each<[string, JsonValue]>([
+    ["null", leaf({ field: "email", operator: "contains", value: null })],
+    [
+      "an empty string",
+      leaf({ field: "email", operator: "contains", value: "" }),
+    ],
+    ["a number", leaf({ field: "workspacesCount", operator: "gt", value: 0 })],
+    ["a boolean", leaf({ field: "isValidated", operator: "eq", value: true })],
+    ["an empty list", workspaceLeaf([])],
+  ])("accepts %s, a value the rules editor writes", (_name, rules) => {
     expect(parseSegmentConditions(rules)).toEqual(rules);
-    expect(parseSegmentConditions(JSON.stringify(rules))).toEqual(rules);
   });
 });
 
@@ -245,6 +261,39 @@ describe("segment rules validation conditions and nesting", () => {
     expect(() =>
       parseSegmentConditions(workspaceRule("in", ["past_due"])),
     ).not.toThrow();
+  });
+
+  const namedWorkspaceRef = (workspaceNames: JsonValue): JsonValue =>
+    leaf({
+      kind: "workspaceRef",
+      quantifier: "any",
+      conditions: leaf({ field: "status", operator: "in", value: ["active"] }),
+      workspaceNames,
+    });
+
+  it.each<[string, JsonValue]>([
+    ["a number", 5],
+    ["a string", "Acme"],
+    ["null", null],
+    ["a list holding a number", ["Acme", 5]],
+    ["a list holding an object", [{}]],
+  ])(
+    "refuses workspaceNames as %s, which the rules editor cannot read",
+    (_name, workspaceNames) => {
+      const rules = namedWorkspaceRef(workspaceNames);
+
+      expectRefusal(() => parseSegmentConditions(rules), "invalid_conditions");
+      expectRefusal(
+        () => parseSegmentConditions(JSON.stringify(rules)),
+        "invalid_conditions",
+      );
+    },
+  );
+
+  it("accepts workspaceNames as a list of strings", () => {
+    const rules = namedWorkspaceRef(["Acme", ""]);
+
+    expect(parseSegmentConditions(rules)).toEqual(rules);
   });
 
   it("refuses a workspace condition nested in another", () => {

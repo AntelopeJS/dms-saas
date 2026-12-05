@@ -259,7 +259,9 @@ function documentEntry(
 }
 
 function detailString(action: OperatorAction, field: string): string {
-  const value = action.details?.[field];
+  const { details } = action;
+  const value =
+    details && Object.hasOwn(details, field) ? details[field] : undefined;
   return isString(value) ? value : "—";
 }
 

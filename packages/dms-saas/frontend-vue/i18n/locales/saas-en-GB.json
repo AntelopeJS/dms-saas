@@ -15,6 +15,7 @@
 			"plan": {
 				"complimentary_locked": "Your plan is managed by an administrator during complimentary access.",
 				"paid_recovery_required": "Choose a paid plan to resume access.",
+				"pending_downgrade": "Resolve the pending downgrade before choosing another plan",
 				"not_found": "Plan not found",
 				"source_not_found": "Source plan not found",
 				"target_not_found": "Target plan not found",
@@ -33,6 +34,7 @@
 				"invalid_interval": "Plan billing interval must be monthly or yearly",
 				"no_stripe_price": "Plan has no Stripe price",
 				"seat_limit_reached": "The plan's member limit has been reached",
+				"admission_blocked": "Inventory preparation is in progress",
 				"no_pending_change": "No scheduled plan change to cancel",
 				"unpaid_invoice_blocks_downgrade": "An invoice is unpaid. Settle it before changing to a cheaper plan.",
 				"no_free_plan": "No free plan is available for sign-up right now.",
@@ -338,6 +340,10 @@
 				"workspace_reactivated": {
 					"title": "Workspace reactivated",
 					"description": "Your workspace has been reactivated by the platform team."
+				},
+				"payment_reactivated": {
+					"title": "Payment received",
+					"description": "Invoice {invoice} is paid ({amount}). Your workspace is active again."
 				},
 				"complimentary_access_granted": {
 					"title": "Complimentary access granted",

@@ -96,7 +96,7 @@ export async function requestWorkspaceDeletion(
     deletionRequestedBy: ownerId,
     updatedAt: now,
   });
-  const retentionDays = await runAfterCancellation(tenantId);
+  const retentionDays = await runAfterCancellation(tenantId, operationId);
   emitAutomationEvent("saas.workspace-deletion-requested", {
     tenantId,
     deliveryId: `workspace-deletion-requested:${operationId}`,
@@ -126,7 +126,10 @@ export async function requestWorkspaceDeletion(
  * The billing state is re-derived every 15 minutes by its own cron, and the
  * retention figure only feeds the confirmation message.
  */
-async function runAfterCancellation(tenantId: string): Promise<number> {
+async function runAfterCancellation(
+  tenantId: string,
+  operationId: string,
+): Promise<number> {
   await bestEffort(tenantId, "recompute billing state", () =>
     recomputeTenantBillingState(tenantId),
   );
@@ -135,6 +138,7 @@ async function runAfterCancellation(tenantId: string): Promise<number> {
   );
   await bestEffort(tenantId, "notify owners", async () => {
     await notifyTenantOwners(tenantId, subscriptionCancelledSubject, {
+      eventId: `saas:workspace-deletion:${operationId}`,
       icon: NOTIF_ICON,
       title: NOTIF_TITLE,
       description: NOTIF_DESC,

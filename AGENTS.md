@@ -16,7 +16,7 @@ The module's typecheck and oxlint's type-aware rules resolve the interface throu
 
 ## Versioning
 
-- The module implements the interface, so it depends on it through `>=<interface version> <0.<minor + 1>.0` (`workspace:^` packs to that). Both packages release through `release.yml`: release the interface before the module.
+- The module implements the interface, so it depends on it through `>=<interface version> <0.<minor + 1>.0` (`workspace:~` packs to that). Both packages release through `release.yml`: release the interface before the module.
 - The `dependency:ranges` step of `pnpm run checks` checks every other `@antelopejs/*` range.
 - `packages/dms-saas/frontend-vue/package.json` pins the `@antelopejs/dms-frontend` minor it builds against in `engines`. Move it together with the `@antelopejs/dms-frontend` range in `packages/dms-saas/package.json` and `packages/dms-saas/playground/package.json`, and the compatibility table in `README.md`.
 
@@ -43,11 +43,7 @@ The Vitest suite's first run downloads mongod 8.0.8 (about 200 MB) into `~/.cach
 
 ## Guardrails
 
-CI runs `pnpm run checks` in full on every pull request and reports what failed. The commit hook formats and lints the staged files. Locally, run only the fast check for what you touched:
-
-- `pnpm run typecheck` after you change types or signatures.
-- `pnpm exec oxlint <files>` and `pnpm exec oxfmt <files>` on the files you changed.
-- One test file, not the suite. In a module that tests with `ajs module test`: `pnpm run build`, then `pnpm exec ajs module test . -f dist/<path>.test.js`.
+CI runs `pnpm run checks` in full on every pull request and reports what failed. The commit hook formats and lints the staged files. Locally, check only what you touched, one test file and not the suite, as the [`verify-changes`](.agents/skills/verify-changes/SKILL.md) skill says.
 
 ### Comments
 

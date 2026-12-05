@@ -4,6 +4,7 @@ import { TenantMemberModel } from "@antelopejs/interface-dms/db";
 import { UserModel } from "@antelopejs/interface-dms/auth/db";
 import { Notification } from "@antelopejs/interface-dms/notifications";
 import type { NotificationSubjectInfo } from "./subjects";
+import { queueBillingEmails } from "../billing-emails/send";
 import { rejectionReasons } from "../utils/rejection-reasons";
 
 export interface SaasNotificationPayload {
@@ -15,6 +16,11 @@ export interface SaasNotificationPayload {
   params?: Record<string, string | number>;
   /** Stable domain event identity; retries must preserve the notification payload. */
   eventId?: string;
+}
+
+/** The workspace a send is about, handed to the DMS as `SendOptions.tenantId`. */
+interface SendScope {
+  tenantId?: string;
 }
 
 function buildNotification(
@@ -36,10 +42,13 @@ async function sendIdempotently(
   subject: NotificationSubjectInfo,
   payload: SaasNotificationPayload,
   eventId: string,
+  scope: SendScope,
 ): Promise<void> {
+  if (recipients.length === 0) return;
   await buildNotification(subject, payload).toUsersIdempotently(
     recipients,
     eventId,
+    scope,
   );
 }
 
@@ -47,17 +56,19 @@ async function sendOne(
   userId: string,
   subject: NotificationSubjectInfo,
   payload: SaasNotificationPayload,
+  scope: SendScope,
 ): Promise<void> {
-  await buildNotification(subject, payload).toUser(userId);
+  await buildNotification(subject, payload).toUser(userId, scope);
 }
 
 async function sendAll(
   recipients: string[],
   subject: NotificationSubjectInfo,
   payload: SaasNotificationPayload,
+  scope: SendScope,
 ): Promise<void> {
   const results = await Promise.allSettled(
-    recipients.map((userId) => sendOne(userId, subject, payload)),
+    recipients.map((userId) => sendOne(userId, subject, payload, scope)),
   );
   const failures = rejectionReasons(results);
   if (failures.length > 0) {
@@ -70,20 +81,43 @@ async function sendAll(
 
 type RecipientResolver = () => Promise<string[]>;
 
-/** @returns How many recipients the notification was addressed to. */
+/**
+ * A keyed send about a workspace is also handed to the billing e-mails, which
+ * mail the subjects they cover once per event, whoever received it in-app.
+ *
+ * @returns How many recipients the notification was addressed to.
+ */
 async function deliverNotification(
   resolveRecipients: RecipientResolver,
   subject: NotificationSubjectInfo,
   payload: SaasNotificationPayload,
+  scope: SendScope = {},
 ): Promise<number> {
   if (payload.eventId !== undefined) {
     const recipients = await resolveRecipients();
-    await sendIdempotently(recipients, subject, payload, payload.eventId);
+    await sendIdempotently(
+      recipients,
+      subject,
+      payload,
+      payload.eventId,
+      scope,
+    );
+    if (scope.tenantId !== undefined) {
+      queueBillingEmails({
+        tenantId: scope.tenantId,
+        subjectId: subject.id,
+        eventId: payload.eventId,
+        title: payload.title,
+        description: payload.description,
+        params: payload.params,
+        linkTo: payload.linkTo,
+      });
+    }
     return recipients.length;
   }
   try {
     const recipients = await resolveRecipients();
-    await sendAll(recipients, subject, payload);
+    await sendAll(recipients, subject, payload, scope);
     return recipients.length;
   } catch (error) {
     Logging.Error(
@@ -122,6 +156,7 @@ export async function notifyTenantMembers(
     () => resolveTenantMemberRecipients(tenantId),
     subject,
     payload,
+    { tenantId },
   );
 }
 
@@ -140,6 +175,7 @@ export async function notifyTenantOwners(
     () => resolveTenantOwners(tenantId),
     subject,
     payload,
+    { tenantId },
   );
 }
 
@@ -177,4 +213,20 @@ export async function notifyUser(
   payload: SaasNotificationPayload,
 ): Promise<void> {
   await deliverNotification(async () => [userId], subject, payload);
+}
+
+/**
+ * Awaits a delivery whose failure must not fail its caller, and logs it. A
+ * Stripe webhook handler that rejects is marked for reconciliation and never
+ * runs again, so a failed notification would only turn a handled event into
+ * one an operator has to look at.
+ */
+export async function deliverBestEffort(
+  delivery: Promise<unknown>,
+): Promise<void> {
+  try {
+    await delivery;
+  } catch (error) {
+    Logging.Error("[dms-saas:notifications] delivery failed", error);
+  }
 }

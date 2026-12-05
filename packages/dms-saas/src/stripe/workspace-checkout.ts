@@ -233,12 +233,10 @@ async function createSessionOptingOutOfManagedPayments(
   try {
     return await sessions.create(optedOut, options);
   } catch (error) {
-    if (
-      !(
-        error instanceof Stripe.errors.StripeInvalidRequestError &&
-        (error.param ?? "").startsWith(MANAGED_PAYMENTS_PARAM)
-      )
-    ) {
+    if (!(
+      error instanceof Stripe.errors.StripeInvalidRequestError &&
+      (error.param ?? "").startsWith(MANAGED_PAYMENTS_PARAM)
+    )) {
       throw error;
     }
     Logging.Warn(

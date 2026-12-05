@@ -25,6 +25,7 @@ const CREATED_SECONDS = 1_788_264_000;
 const VOIDED_SECONDS = CREATED_SECONDS + 3_600;
 
 const sendToUser = vi.fn<typeof notifications.internal.SendToUser>();
+const sendToUsers = vi.fn<typeof notifications.internal.SendToUsers>();
 
 ImplementInterface(notifications, {
   internal: {
@@ -42,7 +43,7 @@ ImplementInterface(notifications, {
       unregister: () => undefined,
     },
     SendToUser: sendToUser,
-    SendToUsers: vi.fn(),
+    SendToUsers: sendToUsers,
     SendToRoles: vi.fn(),
     SendToAll: vi.fn(),
   },
@@ -181,7 +182,10 @@ function mirroredInvoice() {
 }
 
 function notifiedUserIds(): string[] {
-  return sendToUser.mock.calls.map(([userId]) => userId);
+  return [
+    ...sendToUser.mock.calls.map(([userId]) => userId),
+    ...sendToUsers.mock.calls.flatMap(([userIds]) => userIds),
+  ];
 }
 
 /**
@@ -191,6 +195,7 @@ function notifiedUserIds(): string[] {
  */
 async function seedMirroredInvoice(): Promise<void> {
   sendToUser.mockReset();
+  sendToUsers.mockReset();
   const tenantId = randomUUID();
   const owner = await createUser();
   workspace = {
@@ -370,6 +375,7 @@ describe("Stripe credit note mirror and its invoice mirror", () => {
   it("keeps void terminal when created and voided handlers overlap", async () => {
     await handleCreditNoteCreated(createdEvent(creditNoteFixture()));
     sendToUser.mockReset();
+    sendToUsers.mockReset();
     let releaseStaleHandler: () => void = () => undefined;
     const staleHandlerHeld = new Promise<void>((resolve) => {
       releaseStaleHandler = resolve;

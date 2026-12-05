@@ -1,6 +1,10 @@
 import type { PlanInterval } from '../../composables/usePlanIntervalLabel'
 import type { TenantPlanFeature } from '../../composables/useTenantPlan'
-import { PLAN_UNLIMITED, type PlanFeatureValue } from '../plan-catalog'
+import {
+	ownFeatureValue,
+	PLAN_UNLIMITED,
+	type PlanFeatureValue,
+} from '../plan-catalog'
 import type { RegistrationPaymentMethodPolicy } from '../../types/runtime-config'
 
 export type PlanBillingMode = 'flat' | 'seat'
@@ -151,12 +155,13 @@ export function featureHighlights(
 		.filter((feature) => !feature.isDetailRow)
 		.map((feature) => ({
 			feature,
-			value: plan.featureValues[feature.featureId],
+			value: ownFeatureValue(plan.featureValues, feature.featureId),
 		}))
 		.filter(({ value }) => isIncludedValue(value))
 		.filter(
 			({ feature, value }) =>
-				!parent || parent.featureValues[feature.featureId] !== value,
+				!parent ||
+				ownFeatureValue(parent.featureValues, feature.featureId) !== value,
 		)
 }
 

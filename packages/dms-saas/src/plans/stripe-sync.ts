@@ -155,7 +155,7 @@ export async function loadBillablePlan(
 export async function reconcilePlansWithStripe(): Promise<void> {
   if (!isStripeConfigured()) {
     Logging.Warn(
-      `${LOG_PREFIX} Stripe not configured (placeholder key) — skipping plan reconciliation`,
+      `${LOG_PREFIX} Stripe not configured (no secret key, or a placeholder) — skipping plan reconciliation`,
     );
     return;
   }

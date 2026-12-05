@@ -450,14 +450,19 @@ async function createOwnedTenant(
     throw new Error("Provisioning intent must precede tenant creation");
   return runTenantLifecycleOperation(tenantId, async () => {
     await beginWorkspaceCreation(tenantId);
-    await GetModel(TenantModel).insert([
-      {
-        _id: tenantId,
-        name: input.payload.workspaceName,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      },
-    ]);
+    const tenantModel = GetModel(TenantModel);
+    try {
+      await tenantModel.insert([
+        {
+          _id: tenantId,
+          name: input.payload.workspaceName,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+      ]);
+    } catch (error) {
+      if (!(await tenantModel.get(tenantId))) throw error;
+    }
     await applyTenantOwnership(GetModel(UserModel), userId, tenantId, {
       roleIds: [],
       isTenantOwner: true,

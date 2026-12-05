@@ -5,6 +5,10 @@ import type {
 } from '../composables/useTenantPlan'
 import { computed, onMounted, ref } from 'vue'
 import { LABEL_DAY_FORMAT, SENTENCE_DAY_FORMAT } from './day-formats'
+import {
+	planChangeFindingText,
+	type TranslatableFinding,
+} from './plan-change-finding-text'
 import { planChangeHeadingCase, targetPlanEyebrow } from './plan-change-heading'
 
 interface SummaryRow {
@@ -28,7 +32,8 @@ const emit = defineEmits<{ back: []; done: [] }>()
 
 const KEY_PREFIX = 'saas.tenant_billing.plan_change.review'
 
-const { t, locale } = useI18n()
+const i18n = useI18n()
+const { t, locale } = i18n
 const toast = useToast()
 const errors = useApiErrorPresenter()
 const { previewChange, changePlan } = useTenantPlanChanges()
@@ -61,6 +66,13 @@ function day(value: string | null | undefined): string {
 
 function sentenceDay(value: string | null | undefined): string {
 	return formatDate(value, locale.value, SENTENCE_DAY_FORMAT) ?? ''
+}
+
+function findingText(finding: TranslatableFinding): string {
+	return planChangeFindingText(finding, {
+		te: (key) => i18n.te(key),
+		t: (key, params) => t(key, params),
+	})
 }
 
 function money(minorUnits: number | null | undefined): string {
@@ -357,7 +369,7 @@ onMounted(() => void loadPreview())
 						v-for="(issue, index) in incompatibilities"
 						:key="`${issue.code}-${issue.resource ?? index}`"
 					>
-						{{ issue.message }}
+						{{ findingText(issue) }}
 					</li>
 				</ul>
 			</template>
@@ -457,7 +469,7 @@ onMounted(() => void loadPreview())
 						v-for="(notice, index) in preview.notices"
 						:key="`${notice.code}-${notice.resource ?? index}`"
 					>
-						{{ notice.message }}
+						{{ findingText(notice) }}
 					</li>
 				</ul>
 			</template>
