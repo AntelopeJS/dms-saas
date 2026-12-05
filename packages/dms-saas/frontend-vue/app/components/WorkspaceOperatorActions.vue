@@ -85,7 +85,7 @@ const rows = computed<OperatorRow[]>(() => {
 
 <template>
 	<DmsCardPanel :title="$t(`${D}.title`)" :padded="false">
-		<div v-if="isLoading && !overview" class="flex flex-col gap-3 p-[18px]">
+		<div v-if="isLoading && !overview" class="flex flex-col gap-3 p-4.5">
 			<USkeleton v-for="index in 3" :key="index" class="h-10 w-full" />
 		</div>
 		<DmsEmptyState

@@ -34,7 +34,7 @@ function initialOf(name: string): string {
 <template>
 	<span
 		v-if="logoUrl && !hasFailed"
-		class="ring-default inline-flex shrink-0 items-center justify-center overflow-hidden bg-white ring-1"
+		class="ring-default bg-on-media-overlay inline-flex shrink-0 items-center justify-center overflow-hidden ring-1"
 	>
 		<img
 			ref="logo"
@@ -46,7 +46,7 @@ function initialOf(name: string): string {
 	</span>
 	<span
 		v-else
-		class="from-primary-500 to-primary-600 inline-flex shrink-0 items-center justify-center bg-linear-to-br font-bold text-white"
+		class="inline-flex shrink-0 items-center justify-center bg-(--dms-accent-fill) font-bold text-(--dms-accent-on-fill)"
 	>
 		{{ initialOf(name) }}
 	</span>

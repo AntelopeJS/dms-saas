@@ -56,9 +56,10 @@ const status = computed(() =>
 </script>
 
 <template>
-	<button
-		type="button"
-		class="hover:bg-elevated text-md flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left transition-colors"
+	<UButton
+		color="neutral"
+		variant="ghost"
+		class="text-md flex w-full gap-2.5 px-2 py-1.5 text-left font-normal"
 		:class="[
 			workspace.isCurrent ? 'bg-primary/10' : 'bg-transparent',
 			{ 'cursor-default': workspace.isCurrent || isDisabled },
@@ -110,5 +111,5 @@ const status = computed(() =>
 			class="text-primary size-4 shrink-0"
 			:aria-label="$t(`${KEYS}.current`)"
 		/>
-	</button>
+	</UButton>
 </template>

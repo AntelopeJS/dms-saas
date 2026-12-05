@@ -217,13 +217,15 @@ function toggleSale(): void {
 	>
 		<div class="flex h-full flex-col gap-4">
 			<div class="flex items-start gap-2">
-				<button
+				<UButton
 					v-if="reorder"
 					v-bind="reorder.handle"
-					class="text-dimmed hover:text-highlighted focus-visible:outline-primary -ml-1 inline-flex size-6 shrink-0 cursor-grab items-center justify-center rounded focus-visible:outline-2 disabled:cursor-not-allowed disabled:opacity-40"
-				>
-					<UIcon name="i-ph-dots-six-vertical" class="size-4" />
-				</button>
+					color="neutral"
+					variant="ghost"
+					size="xs"
+					icon="i-ph-dots-six-vertical"
+					class="text-dimmed hover:text-highlighted -ml-1 size-6 shrink-0 cursor-grab justify-center rounded p-0 disabled:opacity-40"
+				/>
 				<UCheckbox
 					v-if="selectable"
 					class="pt-1"
@@ -239,13 +241,14 @@ function toggleSale(): void {
 							:id="titleId"
 							class="text-highlighted truncate text-base font-semibold"
 						>
-							<button
-								type="button"
-								class="hover:underline focus-visible:underline"
+							<UButton
+								color="neutral"
+								variant="link"
+								class="text-highlighted hover:text-highlighted p-0 text-base font-semibold hover:underline focus-visible:underline"
 								@click="open()"
 							>
 								{{ plan.name }}
-							</button>
+							</UButton>
 						</h3>
 						<UBadge
 							v-if="isLegacy"

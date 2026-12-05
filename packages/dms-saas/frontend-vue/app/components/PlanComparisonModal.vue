@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { TableColumn } from '@nuxt/ui'
 import type {
 	OfferedPlanView,
 	SeatsInUse,
@@ -205,6 +206,44 @@ watch(open, (isOpen) => {
 			currentPlan.value?.interval ?? intervals.value[0] ?? 'month'
 	else reviewPlanId.value = null
 })
+
+interface ComparisonRow {
+	id: string
+	label: string
+	tooltip: string | null
+	value: (plan: OfferedPlanView) => string
+}
+
+const rows = computed<ComparisonRow[]>(() => [
+	{
+		id: 'seats',
+		label: t(`${KEY_PREFIX}.seats_row`),
+		tooltip: null,
+		value: seatsCell,
+	},
+	...visibleFeatures.value.map((feature) => ({
+		id: feature.featureId,
+		label: feature.displayName,
+		tooltip: feature.tooltip,
+		value: (plan: OfferedPlanView) =>
+			formatFeatureValue(
+				feature,
+				ownFeatureValue(plan.featureValues, feature.featureId),
+				plan.currency,
+			),
+	})),
+])
+
+const CURRENT_COLUMN_CLASS = 'bg-primary/5'
+const tableColumns = computed<TableColumn<ComparisonRow>[]>(() => [
+	{ id: 'label', meta: { class: { th: 'w-48 align-bottom' } } },
+	...columns.value.map((plan) => ({
+		id: plan._id,
+		meta: isCurrent(plan)
+			? { class: { th: CURRENT_COLUMN_CLASS, td: CURRENT_COLUMN_CLASS } }
+			: undefined,
+	})),
+])
 </script>
 
 <template>
@@ -254,133 +293,107 @@ watch(open, (isOpen) => {
 					:description="$t(`${KEY_PREFIX}.none_description`)"
 				/>
 
-				<div v-else class="overflow-x-auto">
-					<table class="w-full min-w-3xl border-collapse text-sm">
-						<thead>
-							<tr>
-								<th class="w-48 p-3 text-left align-bottom">
-									<span class="text-muted text-xs font-normal">
-										{{
-											$t(
-												`${KEY_PREFIX}.for_seats`,
-												{ seats: seats.occupied },
-												seats.occupied,
-											)
-										}}
-									</span>
-								</th>
-								<th
-									v-for="plan in columns"
-									:key="plan._id"
-									scope="col"
-									class="border-default border-b p-3 text-left align-top"
-									:class="isCurrent(plan) ? 'bg-primary/5' : ''"
-								>
-									<div class="flex flex-col gap-1">
-										<span class="flex items-center gap-2 font-semibold">
-											{{ plan.name }}
-											<DmsStatusPill
-												v-if="isCurrent(plan)"
-												tone="primary"
-												size="sm"
-												:label="$t(`${KEY_PREFIX}.current`)"
-											/>
-										</span>
-										<span class="tabular-nums">{{ priceLine(plan) }}</span>
-										<span v-if="seatTotal(plan)" class="text-muted text-xs">
-											{{ seatTotal(plan) }}
-										</span>
-										<UBadge
-											v-if="plan.isTrialOffered && !isCurrent(plan)"
-											color="info"
-											variant="subtle"
-											size="sm"
-											class="self-start"
-										>
-											{{
-												$t(`${KEY_PREFIX}.trial_days`, { days: plan.trialDays })
-											}}
-										</UBadge>
-										<UButton
-											v-if="isCurrent(plan)"
-											size="xs"
-											color="neutral"
-											variant="subtle"
-											disabled
-											class="mt-1 self-start"
-										>
-											{{ $t(`${KEY_PREFIX}.your_plan`) }}
-										</UButton>
-										<UButton
-											v-else-if="plan._id === pendingPlanId"
-											size="xs"
-											color="warning"
-											variant="subtle"
-											disabled
-											class="mt-1 self-start"
-										>
-											{{ $t(`${KEY_PREFIX}.scheduled`) }}
-										</UButton>
-										<UButton
-											v-else
-											size="xs"
-											:color="isDowngradeTarget(plan) ? 'neutral' : 'primary'"
-											:variant="isDowngradeTarget(plan) ? 'subtle' : 'solid'"
-											:disabled="isRecovery && !plan.checkoutAvailable"
-											class="mt-1 self-start"
-											@click="select(plan)"
-										>
-											{{ actionLabel(plan) }}
-										</UButton>
-									</div>
-								</th>
-							</tr>
-						</thead>
-						<tbody>
-							<tr class="border-default border-b">
-								<th scope="row" class="p-3 text-left font-normal">
-									{{ $t(`${KEY_PREFIX}.seats_row`) }}
-								</th>
-								<td
-									v-for="plan in columns"
-									:key="plan._id"
-									class="p-3 tabular-nums"
-									:class="isCurrent(plan) ? 'bg-primary/5' : ''"
-								>
-									{{ seatsCell(plan) }}
-								</td>
-							</tr>
-							<tr
-								v-for="feature in visibleFeatures"
-								:key="feature.featureId"
-								class="border-default border-b last:border-0"
+				<UTable
+					v-else
+					:data="rows"
+					:columns="tableColumns"
+					:ui="{
+						base: 'min-w-3xl',
+						th: 'h-auto p-3 align-top font-sans text-sm tracking-normal normal-case',
+						td: 'text-default h-auto p-3 text-sm whitespace-normal tabular-nums',
+					}"
+				>
+					<template #label-header>
+						<span class="text-muted text-xs font-normal">
+							{{
+								$t(
+									`${KEY_PREFIX}.for_seats`,
+									{ seats: seats.occupied },
+									seats.occupied,
+								)
+							}}
+						</span>
+					</template>
+					<template
+						v-for="plan in columns"
+						:key="plan._id"
+						#[`${plan._id}-header`]
+					>
+						<div class="flex flex-col gap-1">
+							<span class="flex items-center gap-2 font-semibold">
+								{{ plan.name }}
+								<DmsStatusPill
+									v-if="isCurrent(plan)"
+									tone="primary"
+									size="sm"
+									:label="$t(`${KEY_PREFIX}.current`)"
+								/>
+							</span>
+							<span class="tabular-nums">{{ priceLine(plan) }}</span>
+							<span v-if="seatTotal(plan)" class="text-muted text-xs">
+								{{ seatTotal(plan) }}
+							</span>
+							<UBadge
+								v-if="plan.isTrialOffered && !isCurrent(plan)"
+								color="info"
+								variant="subtle"
+								size="sm"
+								class="self-start"
 							>
-								<th scope="row" class="p-3 text-left font-normal">
-									<span class="inline-flex items-center gap-1">
-										{{ feature.displayName }}
-										<UTooltip v-if="feature.tooltip" :text="feature.tooltip">
-											<UIcon name="i-ph-info" class="text-muted size-3.5" />
-										</UTooltip>
-									</span>
-								</th>
-								<td
-									v-for="plan in columns"
-									:key="plan._id"
-									class="p-3 tabular-nums"
-									:class="isCurrent(plan) ? 'bg-primary/5' : ''"
-								>
-									{{
-										formatFeatureValue(
-											feature,
-											ownFeatureValue(plan.featureValues, feature.featureId),
-											plan.currency,
-										)
-									}}
-								</td>
-							</tr>
-						</tbody>
-					</table>
-				</div>
+								{{ $t(`${KEY_PREFIX}.trial_days`, { days: plan.trialDays }) }}
+							</UBadge>
+							<UButton
+								v-if="isCurrent(plan)"
+								size="xs"
+								color="neutral"
+								variant="subtle"
+								disabled
+								class="mt-1 self-start"
+							>
+								{{ $t(`${KEY_PREFIX}.your_plan`) }}
+							</UButton>
+							<UButton
+								v-else-if="plan._id === pendingPlanId"
+								size="xs"
+								color="warning"
+								variant="subtle"
+								disabled
+								class="mt-1 self-start"
+							>
+								{{ $t(`${KEY_PREFIX}.scheduled`) }}
+							</UButton>
+							<UButton
+								v-else
+								size="xs"
+								:color="isDowngradeTarget(plan) ? 'neutral' : 'primary'"
+								:variant="isDowngradeTarget(plan) ? 'subtle' : 'solid'"
+								:disabled="isRecovery && !plan.checkoutAvailable"
+								class="mt-1 self-start"
+								@click="select(plan)"
+							>
+								{{ actionLabel(plan) }}
+							</UButton>
+						</div>
+					</template>
+					<template #label-cell="{ row }">
+						<span class="inline-flex items-center gap-1">
+							{{ row.original.label }}
+							<UTooltip
+								v-if="row.original.tooltip"
+								:text="row.original.tooltip"
+							>
+								<UIcon name="i-ph-info" class="text-muted size-3.5" />
+							</UTooltip>
+						</span>
+					</template>
+					<template
+						v-for="plan in columns"
+						:key="plan._id"
+						#[`${plan._id}-cell`]="{ row }"
+					>
+						{{ row.original.value(plan) }}
+					</template>
+				</UTable>
 
 				<UButton
 					v-if="hiddenDetailCount"

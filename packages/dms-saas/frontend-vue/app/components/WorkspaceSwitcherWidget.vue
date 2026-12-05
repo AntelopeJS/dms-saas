@@ -148,11 +148,12 @@ async function onWorkspaceCreated(
 			:disabled="!collapsed"
 			:content="{ side: 'right' }"
 		>
-			<button
-				type="button"
-				class="border-default bg-elevated text-highlighted hover:border-accented relative flex items-center gap-2.5 rounded-md border text-left transition-colors duration-150"
+			<UButton
+				color="neutral"
+				variant="ghost"
+				class="border-default bg-elevated text-highlighted hover:border-accented hover:bg-elevated relative flex gap-2.5 border text-left font-normal duration-150"
 				:class="
-					collapsed ? 'size-9 justify-center p-1' : 'w-full px-2.5 py-[9px]'
+					collapsed ? 'size-9 justify-center p-1' : 'w-full px-2.5 py-2.25'
 				"
 				:aria-label="$t(`${KEYS}.title`)"
 			>
@@ -165,7 +166,7 @@ async function onWorkspaceCreated(
 					/>
 					<span
 						v-else
-						class="from-primary-500 to-primary-600 inline-flex size-[26px] items-center justify-center rounded-md bg-linear-to-br text-white"
+						class="inline-flex size-[26px] items-center justify-center rounded-md bg-(--dms-accent-fill) text-(--dms-accent-on-fill)"
 					>
 						<UIcon name="i-ph-buildings" class="size-4" />
 					</span>
@@ -179,12 +180,12 @@ async function onWorkspaceCreated(
 				<template v-if="!collapsed">
 					<span class="flex min-w-0 flex-1 flex-col leading-tight">
 						<span
-							class="text-primary text-3xs font-mono tracking-[0.08em] uppercase"
+							class="text-primary text-3xs font-mono tracking-widest uppercase"
 						>
 							{{ triggerCaption }}
 						</span>
 						<span
-							class="text-highlighted truncate text-sm font-semibold tracking-[-0.01em]"
+							class="text-highlighted truncate text-sm font-semibold tracking-normal"
 						>
 							{{ triggerLabel }}
 						</span>
@@ -194,7 +195,7 @@ async function onWorkspaceCreated(
 						class="text-dimmed ml-auto size-4 shrink-0"
 					/>
 				</template>
-			</button>
+			</UButton>
 		</UTooltip>
 
 		<template #content>
