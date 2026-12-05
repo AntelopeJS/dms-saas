@@ -1,4 +1,4 @@
-import { HTTPResult } from "@antelopejs/interface-api";
+import { IsHTTPResult } from "@antelopejs/interface-api";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { TenantModel } from "@antelopejs/interface-dms/db";
 import type { z } from "zod";
@@ -18,7 +18,7 @@ export async function asStep<T>(
   try {
     return await run();
   } catch (error) {
-    if (error instanceof HTTPResult)
+    if (IsHTTPResult(error))
       throw new Error(
         `${actionId}: ${error.getBody()} (HTTP ${error.getStatus()})`,
       );
