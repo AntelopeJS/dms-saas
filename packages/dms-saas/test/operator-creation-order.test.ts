@@ -4,9 +4,11 @@ import { GetModel } from "@antelopejs/interface-database-decorators";
 import * as auth from "@antelopejs/interface-dms/auth";
 import {
   RoleModel,
+  TenantMemberModel,
   TenantModel,
   UserInviteModel,
 } from "@antelopejs/interface-dms/db";
+import { IsTenantProvisioningCommitted } from "@antelopejs/interface-dms-saas/tenant-lifecycle";
 import {
   Hook,
   type HookHandler,
@@ -16,7 +18,7 @@ import {
 import * as permissions from "@antelopejs/interface-dms/permissions";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { Schema } from "@antelopejs/interface-database";
+import { CROSS_INSTANCE, Schema } from "@antelopejs/interface-database";
 import { TENANT_SCHEMA_NAME } from "@antelopejs/interface-dms/constants";
 import { registerSaasHookListeners } from "../src/hooks/register";
 import {
@@ -25,12 +27,21 @@ import {
   TenantSubscriptionModel,
 } from "../src/db";
 import { OperatorActionModel } from "../src/operator-actions/db/operator-action.model";
+import { scheduleHardDeleteCancelled } from "../src/crons/hard-delete-cancelled";
+import { LifecycleDeliveryModel } from "../src/operator-actions/db/lifecycle-delivery.model";
+import { reconcileWorkspaceLifecycleDeliveries } from "../src/operator-actions/lifecycle-outbox";
 import { createWorkspaceForOwner } from "../src/workspaces/operator-creation";
 import { createUser, dmsImplementation } from "./helpers/dms";
 import { ANY_DATE } from "./helpers/asymmetric-matchers";
+import { useMemoryFileStorage } from "./helpers/file-storage";
+import { useLifecycleConsumer } from "./helpers/lifecycle-consumer";
+import { captureLogs } from "./helpers/logging";
 import { useMongoDatabase } from "./helpers/mongo";
 
 useMongoDatabase();
+useMemoryFileStorage();
+const logs = captureLogs();
+const consumeCreated = useLifecycleConsumer("operator.created", ["created"]);
 
 /** What the workspace holds so far, in the order the creation writes it. */
 async function writtenSoFar(tenantId: string): Promise<string[]> {
@@ -194,13 +205,22 @@ function complimentaryWorkspace(planId: string, ownerEmail: string) {
 
 const coreCleanup = z.object({ registerTenantDeletedCleanup: z.function() });
 
-describe("operator workspace provisioning", () => {
+let areDeletionListenersRegistered = false;
+
+/** Registers the DMS and SaaS tenant deletion cleanup once for the file, before the describe block that calls it. */
+function useDeletionCleanup(): void {
   beforeAll(() => {
+    if (areDeletionListenersRegistered) return;
+    areDeletionListenersRegistered = true;
     coreCleanup
       .parse(dmsImplementation("hooks/tenant-deleted.js"))
       .registerTenantDeletedCleanup();
     registerSaasHookListeners();
   });
+}
+
+describe("operator workspace provisioning", () => {
+  useDeletionCleanup();
 
   it("registers the workspace's tenant-schema instance", async () => {
     const operator = await createUser();
@@ -230,32 +250,86 @@ describe("operator workspace provisioning", () => {
     expect(userIds).toEqual([owner._id]);
   });
 
-  it("unwinds the workspace when a provisioning listener refuses it", async () => {
+  it("commits the creation gate and delivers created only once its listeners succeeded", async () => {
     const operator = await createUser();
+    const owner = await createUser();
+    const committedDuringListeners: boolean[] = [];
+    listenToProvisioning(async (payload) => {
+      committedDuringListeners.push(
+        await IsTenantProvisioningCommitted(payload.tenantId),
+      );
+      expect(consumeCreated).not.toHaveBeenCalled();
+    });
+
+    const { tenantId } = await createWorkspaceForOwner(
+      complimentaryWorkspace(await insertPlanRow(), owner.email),
+      operator,
+    );
+
+    expect(committedDuringListeners).toEqual([false]);
+    expect(await IsTenantProvisioningCommitted(tenantId)).toBe(true);
+    expect(consumeCreated).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        tenantId,
+        operationId: `workspace-created:${tenantId}`,
+        transition: "created",
+      }),
+    );
+  });
+});
+
+/** The workspace a refusing provisioning listener last saw. */
+interface RefusedWorkspace {
+  tenantId: string;
+}
+
+/** Refuses every provisioning; the returned object names the workspace refused. */
+function refuseProvisioning(): RefusedWorkspace {
+  const refused: RefusedWorkspace = { tenantId: "" };
+  listenToProvisioning(async (payload) => {
+    refused.tenantId = payload.tenantId;
+    throw new Error("listener refused");
+  });
+  return refused;
+}
+
+/** Has a new operator create a complimentary workspace for `ownerEmail`, which fails with `body`. */
+async function expectCreationFailure(
+  ownerEmail: string,
+  body: string,
+): Promise<void> {
+  const operator = await createUser();
+  await expect(
+    createWorkspaceForOwner(
+      complimentaryWorkspace(await insertPlanRow(), ownerEmail),
+      operator,
+    ),
+  ).rejects.toMatchObject({ body });
+}
+
+const NOT_CREATED = "saas.errors.workspace_create.provisioning_failed";
+const STILL_LISTED =
+  "saas.errors.workspace_create.provisioning_failed_still_listed";
+
+describe("an operator workspace a provisioning listener refuses", () => {
+  useDeletionCleanup();
+
+  it("is unwound, its gate cancelled and no created delivered", async () => {
     const sendEmail = vi.fn(async () => undefined);
     ImplementInterface(auth, {
       ...dmsImplementation("implementations/dms-auth/index.js"),
       sendAdminInviteEmail: sendEmail,
     });
-    let tenantId = "";
-    listenToProvisioning(async (payload) => {
-      tenantId = payload.tenantId;
-      throw new Error("listener refused");
-    });
+    const refused = refuseProvisioning();
     const deletions: (string | undefined)[] = [];
     listenToDeletion(async (deleted, context) => {
-      if (deleted === tenantId) deletions.push(context?.operationId);
+      if (deleted === refused.tenantId) deletions.push(context?.operationId);
     });
 
-    await expect(
-      createWorkspaceForOwner(
-        complimentaryWorkspace(await insertPlanRow(), "new-owner@example.com"),
-        operator,
-      ),
-    ).rejects.toMatchObject({
-      body: "saas.errors.workspace_create.provisioning_failed",
-    });
+    await expectCreationFailure("new-owner@example.com", NOT_CREATED);
+    await reconcileWorkspaceLifecycleDeliveries();
 
+    const { tenantId } = refused;
     expect(await GetModel(TenantModel).get(tenantId)).toBeUndefined();
     expect(
       await GetModel(TenantSubscriptionModel, tenantId).findOne(),
@@ -267,30 +341,78 @@ describe("operator workspace provisioning", () => {
     expect(
       await GetModel(TenantBillingStateModel).findByTenant(tenantId),
     ).toMatchObject({ deletedAt: ANY_DATE });
+    expect(await IsTenantProvisioningCommitted(tenantId)).toBe(false);
+    expect(
+      await GetModel(LifecycleDeliveryModel).findByOperation(
+        `workspace-created:${tenantId}`,
+      ),
+    ).toEqual([expect.objectContaining({ provisioningState: "cancelled" })]);
+    expect(consumeCreated).not.toHaveBeenCalled();
   });
 
-  it("leaves a deletion the retention cron resumes when the unwinding fails", async () => {
-    const operator = await createUser();
-    let tenantId = "";
-    listenToProvisioning(async (payload) => {
-      tenantId = payload.tenantId;
-      throw new Error("listener refused");
-    });
+  it("loses an owner who already had an account", async () => {
+    const owner = await createUser();
+    const refused = refuseProvisioning();
+
+    await expectCreationFailure(owner.email, NOT_CREATED);
+
+    expect(refused.tenantId).not.toBe("");
+    expect(
+      await GetModel(TenantMemberModel, CROSS_INSTANCE).listByUserWithTenantIds(
+        owner._id,
+      ),
+    ).toEqual([]);
+  });
+
+  it("is reported still listed when the unwinding fails before its deletion starts", async () => {
+    const refused = refuseProvisioning();
+    vi.spyOn(
+      TenantSubscriptionModel.prototype,
+      "beginTransition",
+    ).mockRejectedValueOnce(new Error("subscription unavailable"));
+
+    await expectCreationFailure("stuck@example.com", STILL_LISTED);
+
+    const { tenantId } = refused;
+    const subscription = await GetModel(
+      TenantSubscriptionModel,
+      tenantId,
+    ).findOne();
+    expect(await GetModel(TenantModel).get(tenantId)).toBeDefined();
+    expect(subscription).toBeDefined();
+    expect(subscription?.deletionStartedAt ?? null).toBeNull();
+    expect(await IsTenantProvisioningCommitted(tenantId)).toBe(false);
+    expect(logs.at("ERROR")).toContainEqual([
+      `[dms-saas:provisioning-rollback] operator-created workspace ${tenantId} requires reconciliation`,
+      expect.objectContaining({ message: "subscription unavailable" }),
+    ]);
+  });
+
+  it("is reported still listed, and the retention cron finishes its deletion", async () => {
+    const refused = refuseProvisioning();
+    let deletionFailures = 1;
     listenToDeletion(async () => {
+      if (deletionFailures === 0) return;
+      deletionFailures -= 1;
       throw new Error("deletion unavailable");
     });
 
-    await expect(
-      createWorkspaceForOwner(
-        complimentaryWorkspace(await insertPlanRow(), "late-owner@example.com"),
-        operator,
-      ),
-    ).rejects.toMatchObject({
-      body: "saas.errors.workspace_create.provisioning_failed",
-    });
+    await expectCreationFailure("late-owner@example.com", STILL_LISTED);
 
-    expect(
-      await GetModel(TenantSubscriptionModel, tenantId).findOne(),
-    ).toMatchObject({ deletionStartedAt: ANY_DATE });
+    const { tenantId } = refused;
+    const subscriptions = GetModel(TenantSubscriptionModel, tenantId);
+    expect(await subscriptions.findOne()).toMatchObject({
+      deletionStartedAt: ANY_DATE,
+    });
+    expect(await IsTenantProvisioningCommitted(tenantId)).toBe(false);
+    const task = scheduleHardDeleteCancelled();
+    await task.stop();
+    await task.execute();
+    await vi.waitFor(async () =>
+      expect(await subscriptions.findOne()).toBeUndefined(),
+    );
+    await task.destroy();
+    expect(await GetModel(TenantModel).get(tenantId)).toBeUndefined();
+    expect(await IsTenantProvisioningCommitted(tenantId)).toBe(false);
   });
 });

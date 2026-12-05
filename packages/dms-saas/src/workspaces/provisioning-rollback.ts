@@ -91,23 +91,28 @@ export async function deleteTenantRecords(
 
 /**
  * Unwinds a workspace an operator created whose provisioning listeners
- * refused it. The operator path creates no Stripe object, no creation intent
- * and no provisioning attempt, so only the lifecycle closure, the cancellation
- * and the records are undone. A failure is logged: after the cancellation is
- * admitted, the retention cron finishes the deletion.
+ * refused it. The operator path creates no Stripe object and no provisioning
+ * attempt, so the creation gate is cancelled first, then the lifecycle
+ * closure, the cancellation and the records are undone. Resolves `false` when
+ * a step failed, which is logged: the workspace may still exist, and once the
+ * cancellation recorded `deletionStartedAt` the retention cron finishes the
+ * deletion.
  */
 export async function rollbackOperatorCreatedWorkspace(
   tenantId: string,
-): Promise<void> {
+): Promise<boolean> {
   try {
+    await cancelWorkspaceCreated(tenantId);
     await closeTenantLifecycleAdmission(tenantId);
     const finishCancellation = await admitRollbackCancellation(tenantId);
     const deletionOperationId = await finishCancellation();
     await deleteTenantRecords(tenantId, deletionOperationId);
+    return true;
   } catch (error) {
     Logging.Error(
       `[dms-saas:provisioning-rollback] operator-created workspace ${tenantId} requires reconciliation`,
       error,
     );
+    return false;
   }
 }
