@@ -24,9 +24,9 @@ The module's typecheck and oxlint's type-aware rules resolve the interface throu
 
 `pnpm lint` ends with `node packages/dms-saas/scripts/checks/index.mts`, the rules over many files: the locale catalogs (each key declared in one file, every locale with the reference keys and placeholders, no empty message, the keys screens read, both forms of a seat count), locale keys nothing reads, components drawing several roots without `inheritAttrs: false`, which frontend reads may hold a server render, and the feature map of `e2e/feature-map/` (every tracked user-facing file in a feature's globs, every feature with its journeys file). It prints only what failed. Add a rule there, not a test that reads sources.
 
-## Design-system budget
+## Design-system lint
 
-`packages/dms-saas/frontend-vue/eslint-suppressions.json` records the `dms/*` findings the Vue layer had when the rules came in, as a budget that only shrinks. A new finding fails `pnpm lint`. A fixed finding fails it too, until you run `pnpm --dir packages/dms-saas/frontend-vue exec eslint . --prune-suppressions` and commit the file.
+The Vue layer has no suppressions budget: its `lint` script starts with `dms-no-suppressions`, which fails while an `eslint-suppressions.json` exists in the layer. Fix each `dms/*` finding with the class, role or atom its message names (`UButton`, `DmsRowButton`, `DmsRadioRow`, `UTable`).
 
 ## What `pnpm run checks` does not run
 

@@ -23,7 +23,6 @@ export const userFacing = [
 /** The user-facing globs whose files no feature needs to cover. */
 export const notUserFacing = [
   "packages/dms-saas/frontend-vue/.*",
-  "packages/dms-saas/frontend-vue/eslint-suppressions.json",
   "packages/dms-saas/frontend-vue/eslint.config.mjs",
   "packages/dms-saas/frontend-vue/pnpm-lock.yaml",
   "packages/dms-saas/frontend-vue/pnpm-workspace.yaml",

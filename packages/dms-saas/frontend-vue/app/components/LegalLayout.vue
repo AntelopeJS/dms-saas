@@ -278,12 +278,14 @@ onMounted(() => {
 								:key="heading.id"
 								:class="heading.level > 2 ? 'ps-3' : ''"
 							>
-								<a
-									:href="`#${heading.id}`"
+								<ULink
+									:to="`#${heading.id}`"
+									external
+									raw
 									class="text-muted hover:text-highlighted"
 								>
 									{{ heading.text }}
-								</a>
+								</ULink>
 							</li>
 						</ol>
 					</nav>

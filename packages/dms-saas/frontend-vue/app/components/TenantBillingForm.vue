@@ -130,13 +130,13 @@ if (info.data.value) apply(info.data.value)
 				</span>
 			</template>
 
-			<div v-if="isLoading" class="flex flex-col gap-3 p-[18px]">
+			<div v-if="isLoading" class="flex flex-col gap-3 p-4.5">
 				<USkeleton class="h-16 w-full" />
 				<USkeleton class="h-10 w-full" />
 				<USkeleton class="h-10 w-full" />
 			</div>
 
-			<div v-else-if="loadFailed" class="p-[18px]">
+			<div v-else-if="loadFailed" class="p-4.5">
 				<DmsSaasLoadFailure
 					:title="$t(`${KEY_PREFIX}.load_failed`)"
 					@retry="load"

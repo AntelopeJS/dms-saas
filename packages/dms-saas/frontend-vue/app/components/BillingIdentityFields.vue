@@ -175,10 +175,7 @@ function cluster(className: string): ClusterBindings {
 </script>
 
 <template>
-	<FormRows
-		has-required
-		:legend-class="sectioned ? 'px-[18px] pb-4' : undefined"
-	>
+	<FormRows has-required :legend-class="sectioned ? 'px-4.5 pb-4' : undefined">
 		<component :is="groupWrapper" v-bind="group('customer_type')">
 			<FormFieldRow
 				:label="sectioned ? undefined : $t(`${KEY_PREFIX}.customer_type`)"
