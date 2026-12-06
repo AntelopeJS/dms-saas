@@ -9,6 +9,7 @@ import {
   internal,
   type JsonObject,
   type JsonValue,
+  type ProcedureOrigin,
   type TriggerType,
 } from "@antelopejs/interface-dms-automation";
 
@@ -60,6 +61,30 @@ export function registeredTrigger(
 
 /**
  * Arms the trigger registered under `id` with `config`, as a procedure
+ * would, until the test finishes; resolves with the payloads it emits, and
+ * with the origin each one was handed, in the same order.
+ */
+export async function armTriggerWithOrigins(
+  catalog: AutomationCatalog,
+  id: string,
+  config: JsonObject = {},
+): Promise<{
+  payloads: JsonValue[];
+  origins: (ProcedureOrigin | undefined)[];
+}> {
+  const trigger = registeredTrigger(catalog, id);
+  const payloads: JsonValue[] = [];
+  const origins: (ProcedureOrigin | undefined)[] = [];
+  const handle = await trigger.activate(config, (payload, origin) => {
+    payloads.push(payload);
+    origins.push(origin);
+  });
+  onTestFinished(() => trigger.deactivate(handle));
+  return { payloads, origins };
+}
+
+/**
+ * Arms the trigger registered under `id` with `config`, as a procedure
  * would, until the test finishes; resolves with the payloads it emits.
  */
 export async function armTrigger(
@@ -67,13 +92,16 @@ export async function armTrigger(
   id: string,
   config: JsonObject = {},
 ): Promise<JsonValue[]> {
-  const trigger = registeredTrigger(catalog, id);
-  const payloads: JsonValue[] = [];
-  const handle = await trigger.activate(config, (payload) => {
-    payloads.push(payload);
-  });
-  onTestFinished(() => trigger.deactivate(handle));
-  return payloads;
+  return (await armTriggerWithOrigins(catalog, id, config)).payloads;
+}
+
+/** Runs `execute` as a step of the run `origin` names, as the automation module does. */
+export function runAsProcedure<T>(
+  origin: Pick<ProcedureOrigin, "procedureId" | "runId"> &
+    Partial<ProcedureOrigin>,
+  execute: () => T,
+): T {
+  return internal.RunAsProcedureOrigin({ chain: [], ...origin }, execute);
 }
 
 /** The action type registered under `id`; throws when none is. */

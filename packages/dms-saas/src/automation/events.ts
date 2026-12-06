@@ -1,6 +1,14 @@
 import type { BillingState, CreditNoteType, RefundStatus } from "../db";
-import { type AutomationOriginFields, currentAutomationOrigin } from "./origin";
-import { admitOriginatedEvent } from "./loop-guard";
+import { GetProcedureOrigin } from "@antelopejs/interface-dms-automation";
+
+/**
+ * Ports of an event a procedure's write caused; absent on an event a person,
+ * Stripe, a cron or another module caused.
+ */
+export type AutomationOriginFields = {
+  originProcedureId?: string;
+  originRunId?: string;
+};
 
 /** Ports every saas trigger carries. */
 export type SaasEventBase = AutomationOriginFields & {
@@ -209,17 +217,22 @@ export function emitAutomationEvent<E extends AutomationEventName>(
 
 /**
  * Broadcasts an event a procedure's write may have caused: it then carries
- * the procedure and its run, and passes the loop guard on its workspace first.
+ * the procedure and its run. The automation module stops a loop between
+ * procedures from the origin the armed trigger hands it.
  */
 export function emitOriginatedAutomationEvent<E extends AutomationEventName>(
   event: E,
   payload: AutomationEventPayloads[E],
 ): void {
-  const origin = currentAutomationOrigin();
-  if (
-    origin.originProcedureId !== undefined &&
-    !admitOriginatedEvent(event, payload.tenantId)
-  )
-    return;
-  emitAutomationEvent(event, { ...payload, ...origin });
+  const origin = GetProcedureOrigin();
+  emitAutomationEvent(
+    event,
+    origin
+      ? {
+          ...payload,
+          originProcedureId: origin.procedureId,
+          originRunId: origin.runId,
+        }
+      : payload,
+  );
 }

@@ -101,7 +101,7 @@
     "vue": "^3.5.18"
   },
   "optionalDependencies": {
-    "@antelopejs/interface-dms-automation": "~0.7.0"
+    "@antelopejs/interface-dms-automation": "0.7.5-next.261.gf56645a"
   },
   "packageManager": "pnpm@10.34.9",
   "antelopeJs": {
