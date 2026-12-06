@@ -70,7 +70,7 @@ const status = computed(() =>
 		<WorkspaceMark
 			:name="workspace.name"
 			:logo-url="workspace.logoUrl"
-			class="text-2xs size-[22px] rounded-sm"
+			class="text-2xs size-5.5 rounded-sm"
 			aria-hidden="true"
 		/>
 		<span class="flex min-w-0 flex-1 flex-col">

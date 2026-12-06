@@ -205,7 +205,7 @@ onMounted(enterWhenUnblocked)
 </script>
 
 <template>
-	<div class="mx-auto flex w-full max-w-[640px] flex-col gap-4 py-2">
+	<div class="mx-auto flex w-full max-w-160 flex-col gap-4 py-2">
 		<div
 			v-if="isLoading && !access"
 			class="flex flex-col gap-3"

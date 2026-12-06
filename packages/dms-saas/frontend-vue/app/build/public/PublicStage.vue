@@ -25,9 +25,9 @@ const props = withDefaults(defineProps<PublicStageProps>(), {
 })
 
 const WIDTH_CLASSES: Record<PublicStageWidth, string> = {
-	default: 'max-w-[440px]',
-	wide: 'max-w-[560px]',
-	xwide: 'max-w-[720px]',
+	default: 'max-w-110',
+	wide: 'max-w-140',
+	xwide: 'max-w-180',
 }
 </script>
 
