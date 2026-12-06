@@ -101,6 +101,7 @@ function createEventTrigger<E extends AutomationEventName, C = never>(
       const listener: AutomationEventListener<E> = (payload) => {
         const origin = currentProcedureOrigin();
         if (
+          spec.automationWrites &&
           (origin !== undefined || payload.originProcedureId !== undefined) &&
           !includesAutomationWrites
         )
