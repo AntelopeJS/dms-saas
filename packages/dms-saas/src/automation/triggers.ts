@@ -1,7 +1,6 @@
-import {
-  GetProcedureOrigin,
-  type JsonSchema,
-  type TriggerType,
+import type {
+  JsonSchema,
+  TriggerType,
 } from "@antelopejs/interface-dms-automation";
 import { Logging } from "@antelopejs/interface-core/logging";
 import { z } from "zod";
@@ -12,6 +11,7 @@ import {
   listenersFor,
 } from "./events";
 import { BILLING_STATES, CREDIT_NOTE_TYPES, REFUND_STATUSES } from "../db";
+import { currentProcedureOrigin } from "./interface";
 import { automationNodeLabels } from "./labels";
 
 const STRING: JsonSchema = { type: "string" };
@@ -99,8 +99,9 @@ function createEventTrigger<E extends AutomationEventName, C = never>(
         automationWritesSetting.parse(config ?? {}).includeAutomationWrites ===
         true;
       const listener: AutomationEventListener<E> = (payload) => {
+        const origin = currentProcedureOrigin();
         if (
-          payload.originProcedureId !== undefined &&
+          (origin !== undefined || payload.originProcedureId !== undefined) &&
           !includesAutomationWrites
         )
           return undefined;
@@ -110,7 +111,6 @@ function createEventTrigger<E extends AutomationEventName, C = never>(
           !filter.matches(settings, payload)
         )
           return undefined;
-        const origin = GetProcedureOrigin();
         return origin ? emit(payload, origin) : emit(payload);
       };
       listenersFor(spec.event).add(listener);

@@ -3,6 +3,7 @@ import { GetModel } from "@antelopejs/interface-database-decorators";
 import { fromPartial } from "@total-typescript/shoehorn";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { registerAutomationNodes } from "../src/automation";
+import { emitAutomationEvent } from "../src/automation/events";
 import { recomputeTenantBillingState } from "../src/billing-state";
 import { type TenantSubscription, TenantSubscriptionModel } from "../src/db";
 import {
@@ -204,6 +205,40 @@ describe("saas.billing-state-changed and procedure writes", () => {
     await runAsProcedure(origin, () => recomputeTenantBillingState(tenantId));
 
     expect(origins).toEqual([origin]);
+  });
+});
+
+describe("an event emitted inside a step's chain without an origin of its own", () => {
+  it("is ignored unless the trigger opts in, and then carries the step's origin", async () => {
+    const origin = { procedureId: "plain", runId: "run-2", chain: [] };
+    const ignoring = await armTriggerWithOrigins(
+      automation,
+      "saas.billing-state-changed",
+    );
+    const opted = await armTriggerWithOrigins(
+      automation,
+      "saas.billing-state-changed",
+      { includeAutomationWrites: true },
+    );
+
+    runAsProcedure(origin, () =>
+      emitAutomationEvent("saas.billing-state-changed", {
+        tenantId: "t",
+        deliveryId: "d",
+        at: "2026-01-01T00:00:00.000Z",
+        fromState: "active",
+        toState: "suspended",
+        planId: SMALL_PLAN,
+        planName: SMALL_PLAN,
+        mrrMinor: 0,
+        previousMrrMinor: 0,
+        currency: null,
+      }),
+    );
+    await Promise.resolve();
+
+    expect(ignoring.payloads).toEqual([]);
+    expect(opted.origins).toEqual([origin]);
   });
 });
 
