@@ -110,7 +110,8 @@ function createEventTrigger<E extends AutomationEventName, C = never>(
           !filter.matches(settings, payload)
         )
           return undefined;
-        return emit(payload, GetProcedureOrigin());
+        const origin = GetProcedureOrigin();
+        return origin ? emit(payload, origin) : emit(payload);
       };
       listenersFor(spec.event).add(listener);
       return listener;
