@@ -1,5 +1,5 @@
 import type { BillingState, CreditNoteType, RefundStatus } from "../db";
-import { GetProcedureOrigin } from "@antelopejs/interface-dms-automation";
+import { currentProcedureOrigin } from "./interface";
 
 /**
  * Ports of an event a procedure's write caused; absent on an event a person,
@@ -224,7 +224,7 @@ export function emitOriginatedAutomationEvent<E extends AutomationEventName>(
   event: E,
   payload: AutomationEventPayloads[E],
 ): void {
-  const origin = GetProcedureOrigin();
+  const origin = currentProcedureOrigin();
   emitAutomationEvent(
     event,
     origin
