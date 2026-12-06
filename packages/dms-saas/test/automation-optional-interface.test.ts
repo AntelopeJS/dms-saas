@@ -1,8 +1,10 @@
 import { execFileSync } from "node:child_process";
+import { mkdtempSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-const distEntry = fileURLToPath(new URL("../dist/index.js", import.meta.url));
+const packageRoot = fileURLToPath(new URL("..", import.meta.url));
 
 /** Makes the optional package unresolvable, as in a project that did not install it. */
 const HIDE_AUTOMATION_INTERFACE = `
@@ -19,13 +21,29 @@ Module._resolveFilename = function (request, ...rest) {
 require(process.argv[1]);
 `;
 
-describe("the built module without the optional automation interface package", () => {
+describe("the compiled module without the optional automation interface package", () => {
   it("loads", () => {
+    const outDir = mkdtempSync(join(packageRoot, "node_modules", ".optional-"));
+    execFileSync(
+      process.execPath,
+      [
+        join(packageRoot, "node_modules/typescript/bin/tsc"),
+        "-p",
+        join(packageRoot, "tsconfig.json"),
+        "--noCheck",
+        "--incremental",
+        "false",
+        "--outDir",
+        outDir,
+      ],
+      { cwd: packageRoot, stdio: "pipe" },
+    );
+
     expect(() =>
       execFileSync(
         process.execPath,
-        ["-e", HIDE_AUTOMATION_INTERFACE, distEntry],
-        { stdio: "pipe" },
+        ["-e", HIDE_AUTOMATION_INTERFACE, join(outDir, "index.js")],
+        { cwd: packageRoot, stdio: "pipe" },
       ),
     ).not.toThrow();
   });
