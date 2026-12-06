@@ -135,7 +135,7 @@ async function onWorkspaceCreated(
 	<USkeleton
 		v-if="!isLoaded && !hasFailed"
 		:class="
-			collapsed ? 'mx-auto size-9 rounded-md' : 'h-[46px] w-full rounded-md'
+			collapsed ? 'mx-auto size-9 rounded-md' : 'h-11.5 w-full rounded-md'
 		"
 	/>
 	<UPopover
@@ -164,11 +164,11 @@ async function onWorkspaceCreated(
 						v-if="current"
 						:name="current.name"
 						:logo-url="current.logoUrl"
-						class="text-md size-[26px] rounded-md"
+						class="text-md size-6.5 rounded-md"
 					/>
 					<span
 						v-else
-						class="inline-flex size-[26px] items-center justify-center rounded-md bg-(--dms-accent-fill) text-(--dms-accent-on-fill)"
+						class="inline-flex size-6.5 items-center justify-center rounded-md bg-(--dms-accent-fill) text-(--dms-accent-on-fill)"
 					>
 						<UIcon name="i-ph-buildings" class="size-4" />
 					</span>
