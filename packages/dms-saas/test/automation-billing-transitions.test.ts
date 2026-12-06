@@ -242,6 +242,28 @@ describe("an event emitted inside a step's chain without an origin of its own", 
   });
 });
 
+describe("a trigger without the automation-writes option", () => {
+  it("fires for an event emitted inside a step's chain and hands the step's origin to emit", async () => {
+    const origin = { procedureId: "plain", runId: "run-3", chain: [] };
+    const { payloads, origins } = await armTriggerWithOrigins(
+      automation,
+      "saas.tenant-deleted",
+    );
+
+    runAsProcedure(origin, () =>
+      emitAutomationEvent("saas.tenant-deleted", {
+        tenantId: "t",
+        deliveryId: "d",
+        at: "2026-01-01T00:00:00.000Z",
+      }),
+    );
+    await Promise.resolve();
+
+    expect(payloads).toHaveLength(1);
+    expect(origins).toEqual([origin]);
+  });
+});
+
 describe("saas.plan-changed", () => {
   it("fires an upgrade when a workspace moves to a dearer plan", async () => {
     const tenantId = await publishedWorkspace();

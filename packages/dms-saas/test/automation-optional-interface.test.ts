@@ -65,7 +65,7 @@ describe("the compiled module without the optional automation interface package"
         [
           "-e",
           HIDE_AUTOMATION_INTERFACE,
-          join(outDir, "module", "automation", "index.js"),
+          join(outDir, "module", "index.js"),
           join(outDir, "interface"),
         ],
         { cwd: packageRoot, stdio: "pipe" },
