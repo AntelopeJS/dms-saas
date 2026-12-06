@@ -35,7 +35,6 @@ import {
   requireWorkspace,
 } from "./action-support";
 import { automationNodeLabels } from "./labels";
-import { runAsAutomation } from "./origin";
 import { READ_ACTIONS } from "./read-actions";
 
 type SuspendWorkspaceOutput = {
@@ -132,11 +131,9 @@ async function runSuspension(
     "info",
     `${request.suspended ? "suspending" : "reactivating"} workspace ${request.tenantId}`,
   );
-  const result = await runAsAutomation(ctx, () =>
-    setWorkspaceSuspendedCommand(
-      { tenantId: request.tenantId, operationId, actor: automationActor(ctx) },
-      request.suspended,
-    ),
+  const result = await setWorkspaceSuspendedCommand(
+    { tenantId: request.tenantId, operationId, actor: automationActor(ctx) },
+    request.suspended,
   );
   return {
     tenantId: request.tenantId,
@@ -389,15 +386,13 @@ async function writeAutomationNote(
   ctx: ExecutionCtx,
 ): Promise<AddPlatformNoteOutput> {
   const note = await parseAutomationNote(input);
-  const { note: stored, created } = await runAsAutomation(ctx, () =>
-    addPlatformNote({
-      targetType: note.targetType,
-      targetId: note.targetId,
-      authorId: `${AUTOMATION_AUTHOR_PREFIX}${ctx.procedureId}`,
-      content: note.content,
-      noteId: automationNoteId(note, ctx),
-    }),
-  );
+  const { note: stored, created } = await addPlatformNote({
+    targetType: note.targetType,
+    targetId: note.targetId,
+    authorId: `${AUTOMATION_AUTHOR_PREFIX}${ctx.procedureId}`,
+    content: note.content,
+    noteId: automationNoteId(note, ctx),
+  });
   return { noteId: stored._id, created };
 }
 

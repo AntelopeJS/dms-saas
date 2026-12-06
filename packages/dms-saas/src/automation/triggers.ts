@@ -1,6 +1,7 @@
-import type {
-  JsonSchema,
-  TriggerType,
+import {
+  GetProcedureOrigin,
+  type JsonSchema,
+  type TriggerType,
 } from "@antelopejs/interface-dms-automation";
 import { Logging } from "@antelopejs/interface-core/logging";
 import { z } from "zod";
@@ -109,7 +110,7 @@ function createEventTrigger<E extends AutomationEventName, C = never>(
           !filter.matches(settings, payload)
         )
           return undefined;
-        return emit(payload);
+        return emit(payload, GetProcedureOrigin());
       };
       listenersFor(spec.event).add(listener);
       return listener;

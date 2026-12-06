@@ -1,18 +1,18 @@
 import { randomUUID } from "node:crypto";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { fromPartial } from "@total-typescript/shoehorn";
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { registerAutomationNodes } from "../src/automation";
-import { automationLoopGuard } from "../src/automation/loop-guard";
-import { runAsAutomation } from "../src/automation/origin";
 import { recomputeTenantBillingState } from "../src/billing-state";
 import { type TenantSubscription, TenantSubscriptionModel } from "../src/db";
 import {
   armTrigger,
+  armTriggerWithOrigins,
   deliveryIds,
   executionCtx,
   implementAutomationCatalog,
   registeredAction,
+  runAsProcedure,
 } from "./helpers/automation";
 import { addTenantMember, createUser } from "./helpers/dms";
 import { useLifecycleConsumer } from "./helpers/lifecycle-consumer";
@@ -38,10 +38,6 @@ const LARGE_PLAN = "large-plan";
 beforeAll(async () => {
   await insertPlan({ _id: SMALL_PLAN, price: 10 });
   await insertPlan({ _id: LARGE_PLAN, price: 50 });
-});
-
-beforeEach(() => {
-  automationLoopGuard.reset();
 });
 
 /** A workspace billed on Stripe, its billing state already published once. */
@@ -159,9 +155,9 @@ describe("saas.billing-state-changed and procedure writes", () => {
     consume.mockImplementation(async (message) => ({
       receiptId: message.operationId,
     }));
-    await suspendWorkspace.execute(
-      { tenantId },
-      executionCtx({ procedureId: "procedure-suspends" }),
+    const ctx = executionCtx({ procedureId: "procedure-suspends" });
+    await runAsProcedure(ctx, () =>
+      suspendWorkspace.execute({ tenantId }, ctx),
     );
   }
 
@@ -195,27 +191,19 @@ describe("saas.billing-state-changed and procedure writes", () => {
     ]);
   });
 
-  it("stops a workspace's procedure-made transitions past the loop guard's limit", async () => {
+  it("hands the procedure's origin to emit so the automation module can stop a loop", async () => {
     const tenantId = await publishedWorkspace();
-    const payloads = await armTrigger(
+    const { origins } = await armTriggerWithOrigins(
       automation,
       "saas.billing-state-changed",
-      {
-        includeAutomationWrites: true,
-      },
+      { includeAutomationWrites: true },
     );
+    const origin = { procedureId: "looping", runId: "run-1", chain: ["other"] };
 
-    for (let flip = 0; flip < 8; flip += 1) {
-      await updateSubscription(tenantId, {
-        status: flip % 2 === 0 ? "past_due" : "active",
-      });
-      await runAsAutomation(
-        { procedureId: "looping", runId: `run-${flip}` },
-        () => recomputeTenantBillingState(tenantId),
-      );
-    }
+    await updateSubscription(tenantId, { status: "past_due" });
+    await runAsProcedure(origin, () => recomputeTenantBillingState(tenantId));
 
-    expect(payloads).toHaveLength(5);
+    expect(origins).toEqual([origin]);
   });
 });
 
@@ -288,7 +276,7 @@ describe("saas.plan-changed", () => {
     });
 
     await updateSubscription(tenantId, { planId: LARGE_PLAN });
-    await runAsAutomation({ procedureId: "upgrader", runId: "run-1" }, () =>
+    await runAsProcedure({ procedureId: "upgrader", runId: "run-1" }, () =>
       recomputeTenantBillingState(tenantId),
     );
 
