@@ -4,7 +4,10 @@ import type {
   TableViewOptionsSerialized,
 } from "@antelopejs/interface-dms/base";
 import { CustomComponent } from "@antelopejs/interface-dms/base/custom";
-import type { ComponentBuilder } from "@antelopejs/interface-dms/component";
+import type {
+  ComponentBuilder,
+  ComponentFilter,
+} from "@antelopejs/interface-dms/component";
 import { getReportingCurrency } from "../../../config";
 import { type BlockPermissionMeta, blockMeta } from "../../block-meta";
 
@@ -22,6 +25,36 @@ interface CurrencyOptions {
   currencyCode?: string;
 }
 
+function isComponentFilter<T>(value: unknown): value is ComponentFilter<T> {
+  return typeof value === "function";
+}
+
+/**
+ * Adds a per-request transform after the filter the builder already carries:
+ * `onFilter` replaces the builder's filter, and a table's own filter holds its
+ * grant checks on row actions, forms, buttons, tabs and views. The builder's
+ * filter chain reads its filter lazily, so the filter to run first is read off
+ * the builder before it is replaced; the workspace list test fails when
+ * a DMS release moves it.
+ */
+function chainOnFilter<T extends object>(
+  builder: ComponentBuilder<T>,
+  transform: ComponentFilter<T>,
+): ComponentBuilder<T> {
+  const stored: unknown = builder["_userOnFilter"];
+  const previous = isComponentFilter<T>(stored) ? stored : undefined;
+  return builder.onFilter(async (permissions, options, permissionId, context) =>
+    transform(
+      permissions,
+      previous
+        ? await previous(permissions, options, permissionId, context)
+        : options,
+      permissionId,
+      context,
+    ),
+  );
+}
+
 /**
  * Money cards report in the deployment's reporting currency, read per request
  * since the configuration is only known once the module is constructed.
@@ -29,7 +62,7 @@ interface CurrencyOptions {
 export function inReportingCurrency<T extends CurrencyOptions>(
   builder: ComponentBuilder<T>,
 ): ComponentBuilder<T> {
-  return builder.onFilter((_permissions, options) => ({
+  return chainOnFilter(builder, (_permissions, options) => ({
     ...options,
     currencyCode: getReportingCurrency(),
   }));
@@ -52,7 +85,7 @@ function inReportingCurrencyFormat(
 export function withReportingCurrencyTotals(
   builder: ComponentBuilder<TableViewOptionsSerialized>,
 ): ComponentBuilder<TableViewOptionsSerialized> {
-  return builder.onFilter((_permissions, options) =>
+  return chainOnFilter(builder, (_permissions, options) =>
     options.footer?.summary
       ? {
           ...options,
