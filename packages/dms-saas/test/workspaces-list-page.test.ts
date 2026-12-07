@@ -1,10 +1,21 @@
 import { fromPartial } from "@total-typescript/shoehorn";
 import { GetDataControllerMeta } from "@antelopejs/interface-data-api";
 import type { ComponentFilterContext } from "@antelopejs/interface-dms/component";
-import { describe, expect, it } from "vitest";
+import * as permissions from "@antelopejs/interface-dms/permissions";
+import * as permissionsResolver from "@antelopejs/interface-dms/permissions-resolver";
+import { beforeAll, describe, expect, it } from "vitest";
 import { workspacesDataAPI } from "../src/data-api/platformOwner/workspaces";
 import { SaasWorkspacesListController } from "../src/pages/platform/workspaces";
 import { WORKSPACE_STATUS_ORDER } from "../src/utils/status-vocabulary";
+import { implementWithDms } from "./helpers/dms";
+
+beforeAll(() => {
+  implementWithDms(permissions, "implementations/dms/permissions.js");
+  implementWithDms(
+    permissionsResolver,
+    "implementations/dms/permissions-resolver.js",
+  );
+});
 
 const DIRECTORY_COLUMNS = [
   "billingState",
@@ -75,6 +86,24 @@ describe("workspace list", () => {
         format: { style: "currency", currency: "EUR" },
       }),
     ]);
+  });
+
+  it("keeps the table's own grant checks next to the reporting currency footer", async () => {
+    const served: unknown =
+      await SaasWorkspacesListController.table.onFilterCallback?.(
+        new Set(),
+        table.options,
+        "table",
+        fromPartial<ComponentFilterContext>({}),
+      );
+
+    expect(served).toMatchObject({
+      rowActions: { edit: false, delete: false, details: false },
+      footer: {
+        summary: [{ format: { style: "currency", currency: "EUR" } }],
+      },
+      formComponents: { new: undefined, edit: undefined, view: undefined },
+    });
   });
 
   it("reads the directory fields as joins the database sorts and filters", () => {

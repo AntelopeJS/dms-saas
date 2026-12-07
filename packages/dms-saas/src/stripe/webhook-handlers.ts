@@ -1,6 +1,6 @@
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import type Stripe from "stripe";
-import { emitAutomationEvent } from "../automation";
+import { emitAutomationEvent } from "../automation/events";
 import type {
   RefundStatus,
   TenantBillingAddress,
@@ -11,7 +11,6 @@ import type {
   VatVerificationStatus,
 } from "../db";
 import {
-  InvoiceModel,
   REFUND_STATUSES,
   RefundModel,
   TenantBillingInfoModel,
@@ -27,7 +26,6 @@ import {
   subscriptionCancelledSubject,
   trialEndedBlockedSubject,
   trialEndingSoonSubject,
-  workspaceReactivatedSubject,
 } from "../notifications";
 import {
   applyPendingFreePlanOnCancellation,
@@ -68,10 +66,6 @@ import { loadBillingSettings } from "../operator-billing/billing-settings-store"
 const BUSINESS_CUSTOMER_TYPE: TenantCustomerType = "business";
 const SUSPENDED_STATUS: TenantSubscriptionStatus = "suspended";
 const CANCELLED_STATUS: TenantSubscriptionStatus = "cancelled";
-const REACTIVATABLE_STATUSES = new Set<TenantSubscriptionStatus>([
-  PAST_DUE_STATUS,
-  SUSPENDED_STATUS,
-]);
 /**
  * States a failed charge must not move back to past_due: only a payment
  * reopens a suspended workspace, and nothing reopens a cancelled one.
@@ -85,7 +79,6 @@ const REFUND_ICON = "i-ph-arrow-counter-clockwise";
 const SUBSCRIPTION_CANCELLED_ICON = "i-ph-x";
 const TRIAL_ENDING_ICON = "i-ph-hourglass";
 const TRIAL_ENDED_BLOCKED_ICON = "i-ph-prohibit";
-const PAYMENT_REACTIVATED_ICON = "i-ph-check-circle";
 
 const SINGLE_INVOICE_FETCH_LIMIT = 1;
 /** Marks the credit note a cancellation's prorated refund issued, by subscription. */
@@ -115,45 +108,6 @@ export async function handleInvoiceFinalized(
   event: Stripe.InvoiceFinalizedEvent,
 ): Promise<void> {
   await mirrorInvoiceFromEvent(event);
-}
-
-/**
- * Only the payment that clears the last open invoice lifts the block: a small
- * proration or one-off paid while the renewal invoice stays open must not
- * reactivate, as each lift would also restamp pastDueSince on the next
- * failure, pushing the suspension deadline out forever.
- */
-export async function handleInvoicePaid(
-  event: Stripe.InvoicePaidEvent,
-): Promise<void> {
-  const invoice = event.data.object;
-  const customerId = asCustomerId(invoice.customer);
-  if (!customerId) return;
-  const tenant = await findTenantByCustomerId(customerId);
-  if (!tenant) return;
-  await upsertInvoice(invoice, tenant._id);
-  const tenantSubscriptionModel = GetModel(TenantSubscriptionModel, tenant._id);
-  const subscription = await tenantSubscriptionModel.findOne();
-  if (subscription && REACTIVATABLE_STATUSES.has(subscription.status)) {
-    const invoiceModel = GetModel(InvoiceModel, tenant._id);
-    const stillOpen = await invoiceModel.findLatestOpen();
-    if (!stillOpen) {
-      await updateSubscriptionStatus(tenant._id, ACTIVE_STATUS);
-      await deliverBestEffort(
-        notifyTenantOwners(tenant._id, workspaceReactivatedSubject, {
-          eventId: `saas:payment-reactivated:${event.id}`,
-          icon: PAYMENT_REACTIVATED_ICON,
-          title: "$saas.notifications.payload.payment_reactivated.title",
-          description:
-            "$saas.notifications.payload.payment_reactivated.description",
-          params: {
-            invoice: invoice.number ?? requireInvoiceId(invoice),
-            amount: formatAmount(invoice.amount_paid, invoice.currency),
-          },
-        }),
-      );
-    }
-  }
 }
 
 export async function handleInvoiceVoided(
@@ -198,6 +152,7 @@ export async function handleInvoicePaymentFailed(
   const invoiceId = requireInvoiceId(invoice);
   emitAutomationEvent("saas.payment-failed", {
     tenantId: tenant._id,
+    deliveryId: event.id,
     invoiceId,
     invoiceNumber: invoice.number ?? null,
     amountDue: invoice.amount_due,
@@ -304,6 +259,12 @@ async function isSubscriptionAlreadyLeft(
   return !!local && local.stripeSubscriptionId !== stripeSubscriptionId;
 }
 
+/** The deletion path already handed the cancellation to automation. */
+async function wasDeletionRequested(tenantId: string): Promise<boolean> {
+  const local = await GetModel(TenantSubscriptionModel, tenantId).findOne();
+  return !!local?.deletionRequestedAt;
+}
+
 /**
  * A cycle-end cancellation parked behind a free plan is a completed downgrade,
  * not a churn: no cancellation status, no prorata, no notice. The cancellation
@@ -322,11 +283,14 @@ export async function handleSubscriptionDeleted(
   if (await applyPendingFreePlanOnCancellation(tenant._id)) return;
   if (!(await cancelSubscriptionBilledOn(tenant._id, subscription.id))) return;
   await applyAutoProrataIfEnabled(customerId, tenant._id, subscription);
-  emitAutomationEvent("saas.subscription-cancelled", {
-    tenantId: tenant._id,
-    stripeSubscriptionId: subscription.id,
-    at: new Date().toISOString(),
-  });
+  if (!(await wasDeletionRequested(tenant._id)))
+    emitAutomationEvent("saas.subscription-cancelled", {
+      tenantId: tenant._id,
+      deliveryId: event.id,
+      source: "stripe",
+      stripeSubscriptionId: subscription.id,
+      at: new Date().toISOString(),
+    });
   await deliverBestEffort(
     notifyTenantOwners(tenant._id, subscriptionCancelledSubject, {
       eventId: `saas:subscription-cancelled:${event.id}`,
@@ -356,6 +320,7 @@ export async function handleTrialWillEnd(
   );
   emitAutomationEvent("saas.trial-ending", {
     tenantId: tenant._id,
+    deliveryId: event.id,
     trialEndsAt: subscription.trial_end
       ? (optionalStripeDate(subscription.trial_end)?.toISOString() ?? null)
       : null,
@@ -511,11 +476,13 @@ function refundStatusOf(status: string | null): RefundStatus {
  * Every status change of a refund is its own event: keying the row by the
  * Stripe id keeps concurrent deliveries to one row. Legacy rows keep their
  * random key and the lookup by Stripe id.
+ *
+ * @returns The credit note the stored refund settles, if any.
  */
 async function upsertRefund(
   refund: Stripe.Refund,
   tenantId: string,
-): Promise<void> {
+): Promise<string | null> {
   const refundModel = GetModel(RefundModel, tenantId);
   const existing = await refundModel.findOneByStripeRefund(refund.id);
   const payload = {
@@ -529,7 +496,7 @@ async function upsertRefund(
   };
   if (existing) {
     await refundModel.update(existing._id, payload);
-    return;
+    return payload.creditNoteId || null;
   }
   await insertOrUpdateById(
     refundModel,
@@ -537,6 +504,7 @@ async function upsertRefund(
     { ...payload, _id: refund.id, createdAt: new Date() },
     payload,
   );
+  return payload.creditNoteId || null;
 }
 
 export async function handleChargeRefundUpdated(
@@ -551,7 +519,19 @@ export async function handleChargeRefundUpdated(
   if (!customerId) return;
   const tenant = await findTenantByCustomerId(customerId);
   if (!tenant) return;
-  await upsertRefund(refund, tenant._id);
+  const creditNoteId = await upsertRefund(refund, tenant._id);
+  emitAutomationEvent("saas.refund-updated", {
+    tenantId: tenant._id,
+    deliveryId: event.id,
+    at: (optionalStripeDate(event.created) ?? new Date()).toISOString(),
+    refundId: refund.id,
+    status: refundStatusOf(refund.status),
+    amount: refund.amount,
+    currency: refund.currency,
+    failureReason: refund.failure_reason ?? null,
+    creditNoteId,
+    chargeId,
+  });
   if (refund.status === "succeeded") {
     await deliverBestEffort(
       notifyTenantOwners(tenant._id, refundProcessedSubject, {

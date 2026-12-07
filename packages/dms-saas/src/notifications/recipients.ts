@@ -84,16 +84,19 @@ type RecipientResolver = () => Promise<string[]>;
 /**
  * A keyed send about a workspace is also handed to the billing e-mails, which
  * mail the subjects they cover once per event, whoever received it in-app.
+ *
+ * @returns How many recipients the notification was addressed to.
  */
 async function deliverNotification(
   resolveRecipients: RecipientResolver,
   subject: NotificationSubjectInfo,
   payload: SaasNotificationPayload,
   scope: SendScope = {},
-): Promise<void> {
+): Promise<number> {
   if (payload.eventId !== undefined) {
+    const recipients = await resolveRecipients();
     await sendIdempotently(
-      await resolveRecipients(),
+      recipients,
       subject,
       payload,
       payload.eventId,
@@ -110,15 +113,18 @@ async function deliverNotification(
         linkTo: payload.linkTo,
       });
     }
-    return;
+    return recipients.length;
   }
   try {
-    await sendAll(await resolveRecipients(), subject, payload, scope);
+    const recipients = await resolveRecipients();
+    await sendAll(recipients, subject, payload, scope);
+    return recipients.length;
   } catch (error) {
     Logging.Error(
       "[dms-saas:notifications] recipient resolution failed",
       error,
     );
+    return 0;
   }
 }
 
@@ -154,13 +160,18 @@ export async function notifyTenantMembers(
   );
 }
 
-/** Delivers to owners with the same durable-event contract as notifyTenantMembers. */
+/**
+ * Delivers to owners with the same durable-event contract as
+ * notifyTenantMembers.
+ *
+ * @returns How many owners the notification was addressed to
+ */
 export async function notifyTenantOwners(
   tenantId: string,
   subject: NotificationSubjectInfo,
   payload: SaasNotificationPayload,
-): Promise<void> {
-  await deliverNotification(
+): Promise<number> {
+  return deliverNotification(
     () => resolveTenantOwners(tenantId),
     subject,
     payload,
@@ -211,7 +222,7 @@ export async function notifyUser(
  * one an operator has to look at.
  */
 export async function deliverBestEffort(
-  delivery: Promise<void>,
+  delivery: Promise<unknown>,
 ): Promise<void> {
   try {
     await delivery;

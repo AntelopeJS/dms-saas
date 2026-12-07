@@ -90,8 +90,8 @@ Insert ==
                  everCommitted, everCancelled>>
 
 \* Either every provisioning step succeeds and the gate is prepared
-\* (provisioning.ts:354), or a step before it fails and the rollback cancels
-\* (provisioning-rollback.ts:22-29).
+\* (provisioning.ts:354, operator-creation.ts:262), or a step before it fails
+\* and the rollback cancels (provisioning-rollback.ts:22-29, 101-118).
 Choose ==
   /\ pc[Registration] = "choose"
   /\ \/ /\ tx' = [tx EXCEPT ![Registration] =
