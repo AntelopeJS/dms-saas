@@ -11,6 +11,7 @@ import {
   listenersFor,
 } from "./events";
 import { BILLING_STATES, CREDIT_NOTE_TYPES, REFUND_STATUSES } from "../db";
+import { currentProcedureOrigin } from "./interface";
 import { automationNodeLabels } from "./labels";
 
 const STRING: JsonSchema = { type: "string" };
@@ -98,8 +99,10 @@ function createEventTrigger<E extends AutomationEventName, C = never>(
         automationWritesSetting.parse(config ?? {}).includeAutomationWrites ===
         true;
       const listener: AutomationEventListener<E> = (payload) => {
+        const origin = currentProcedureOrigin();
         if (
-          payload.originProcedureId !== undefined &&
+          spec.automationWrites &&
+          (origin !== undefined || payload.originProcedureId !== undefined) &&
           !includesAutomationWrites
         )
           return undefined;
@@ -109,7 +112,7 @@ function createEventTrigger<E extends AutomationEventName, C = never>(
           !filter.matches(settings, payload)
         )
           return undefined;
-        return emit(payload);
+        return origin ? emit(payload, origin) : emit(payload);
       };
       listenersFor(spec.event).add(listener);
       return listener;

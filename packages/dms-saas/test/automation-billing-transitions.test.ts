@@ -1,18 +1,19 @@
 import { randomUUID } from "node:crypto";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { fromPartial } from "@total-typescript/shoehorn";
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { registerAutomationNodes } from "../src/automation";
-import { automationLoopGuard } from "../src/automation/loop-guard";
-import { runAsAutomation } from "../src/automation/origin";
+import { emitAutomationEvent } from "../src/automation/events";
 import { recomputeTenantBillingState } from "../src/billing-state";
 import { type TenantSubscription, TenantSubscriptionModel } from "../src/db";
 import {
   armTrigger,
+  armTriggerWithOrigins,
   deliveryIds,
   executionCtx,
   implementAutomationCatalog,
   registeredAction,
+  runAsProcedure,
 } from "./helpers/automation";
 import { addTenantMember, createUser } from "./helpers/dms";
 import { useLifecycleConsumer } from "./helpers/lifecycle-consumer";
@@ -38,10 +39,6 @@ const LARGE_PLAN = "large-plan";
 beforeAll(async () => {
   await insertPlan({ _id: SMALL_PLAN, price: 10 });
   await insertPlan({ _id: LARGE_PLAN, price: 50 });
-});
-
-beforeEach(() => {
-  automationLoopGuard.reset();
 });
 
 /** A workspace billed on Stripe, its billing state already published once. */
@@ -159,9 +156,9 @@ describe("saas.billing-state-changed and procedure writes", () => {
     consume.mockImplementation(async (message) => ({
       receiptId: message.operationId,
     }));
-    await suspendWorkspace.execute(
-      { tenantId },
-      executionCtx({ procedureId: "procedure-suspends" }),
+    const ctx = executionCtx({ procedureId: "procedure-suspends" });
+    await runAsProcedure(ctx, () =>
+      suspendWorkspace.execute({ tenantId }, ctx),
     );
   }
 
@@ -195,27 +192,75 @@ describe("saas.billing-state-changed and procedure writes", () => {
     ]);
   });
 
-  it("stops a workspace's procedure-made transitions past the loop guard's limit", async () => {
+  it("hands the procedure's origin to emit so the automation module can stop a loop", async () => {
     const tenantId = await publishedWorkspace();
-    const payloads = await armTrigger(
+    const { origins } = await armTriggerWithOrigins(
       automation,
       "saas.billing-state-changed",
-      {
-        includeAutomationWrites: true,
-      },
+      { includeAutomationWrites: true },
+    );
+    const origin = { procedureId: "looping", runId: "run-1", chain: ["other"] };
+
+    await updateSubscription(tenantId, { status: "past_due" });
+    await runAsProcedure(origin, () => recomputeTenantBillingState(tenantId));
+
+    expect(origins).toEqual([origin]);
+  });
+});
+
+describe("an event emitted inside a step's chain without an origin of its own", () => {
+  it("is ignored unless the trigger opts in, and then carries the step's origin", async () => {
+    const origin = { procedureId: "plain", runId: "run-2", chain: [] };
+    const ignoring = await armTriggerWithOrigins(
+      automation,
+      "saas.billing-state-changed",
+    );
+    const opted = await armTriggerWithOrigins(
+      automation,
+      "saas.billing-state-changed",
+      { includeAutomationWrites: true },
     );
 
-    for (let flip = 0; flip < 8; flip += 1) {
-      await updateSubscription(tenantId, {
-        status: flip % 2 === 0 ? "past_due" : "active",
-      });
-      await runAsAutomation(
-        { procedureId: "looping", runId: `run-${flip}` },
-        () => recomputeTenantBillingState(tenantId),
-      );
-    }
+    runAsProcedure(origin, () =>
+      emitAutomationEvent("saas.billing-state-changed", {
+        tenantId: "t",
+        deliveryId: "d",
+        at: "2026-01-01T00:00:00.000Z",
+        fromState: "active",
+        toState: "suspended",
+        planId: SMALL_PLAN,
+        planName: SMALL_PLAN,
+        mrrMinor: 0,
+        previousMrrMinor: 0,
+        currency: null,
+      }),
+    );
+    await Promise.resolve();
 
-    expect(payloads).toHaveLength(5);
+    expect(ignoring.payloads).toEqual([]);
+    expect(opted.origins).toEqual([origin]);
+  });
+});
+
+describe("a trigger without the automation-writes option", () => {
+  it("fires for an event emitted inside a step's chain and hands the step's origin to emit", async () => {
+    const origin = { procedureId: "plain", runId: "run-3", chain: [] };
+    const { payloads, origins } = await armTriggerWithOrigins(
+      automation,
+      "saas.tenant-deleted",
+    );
+
+    runAsProcedure(origin, () =>
+      emitAutomationEvent("saas.tenant-deleted", {
+        tenantId: "t",
+        deliveryId: "d",
+        at: "2026-01-01T00:00:00.000Z",
+      }),
+    );
+    await Promise.resolve();
+
+    expect(payloads).toHaveLength(1);
+    expect(origins).toEqual([origin]);
   });
 });
 
@@ -288,7 +333,7 @@ describe("saas.plan-changed", () => {
     });
 
     await updateSubscription(tenantId, { planId: LARGE_PLAN });
-    await runAsAutomation({ procedureId: "upgrader", runId: "run-1" }, () =>
+    await runAsProcedure({ procedureId: "upgrader", runId: "run-1" }, () =>
       recomputeTenantBillingState(tenantId),
     );
 
