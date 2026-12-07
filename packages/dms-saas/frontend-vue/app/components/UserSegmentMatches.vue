@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { TableColumn } from '@nuxt/ui'
 import { computed } from 'vue'
 import type { SegmentConditionGroup } from '../build/segments/types'
 
@@ -21,7 +22,16 @@ const DAY_FORMAT: Intl.DateTimeFormatOptions = {
 }
 const SKELETON_ROWS = 2
 
-const { locale } = useI18n()
+const { t, locale } = useI18n()
+const columns = computed<TableColumn<SegmentMatch>[]>(() => [
+	{ id: 'segment', header: t('saas.users.segments.column.segment') },
+	{ id: 'why', header: t('saas.users.segments.column.why') },
+	{
+		id: 'evaluated',
+		header: t('saas.users.segments.column.evaluated'),
+		meta: { class: { td: 'text-muted whitespace-nowrap' } },
+	},
+])
 const userId = computed(() => props.routeParams?.id ?? '')
 const segments = useApiData<{ items: SegmentMatch[] }>(() =>
 	userId.value ? `/api/saas/users/${userId.value}/segments` : null,
@@ -59,57 +69,39 @@ function load(): Promise<void> {
 				},
 			]"
 		/>
-		<table v-else class="w-full text-sm">
-			<thead>
-				<tr
-					class="border-default text-dimmed border-b text-left font-mono text-[10.5px] tracking-wider uppercase"
+		<UTable
+			v-else
+			:data="matches"
+			:columns="columns"
+			:ui="{ td: 'h-auto py-3 whitespace-normal align-top' }"
+		>
+			<template #segment-cell="{ row }">
+				<DmsLink
+					:to="`${SEGMENTS_PAGE_URL}/${row.original._id}/edit`"
+					class="text-highlighted font-semibold hover:underline"
 				>
-					<th class="px-4 py-2 font-semibold">
-						{{ $t('saas.users.segments.column.segment') }}
-					</th>
-					<th class="px-4 py-2 font-semibold">
-						{{ $t('saas.users.segments.column.why') }}
-					</th>
-					<th class="px-4 py-2 font-semibold">
-						{{ $t('saas.users.segments.column.evaluated') }}
-					</th>
-				</tr>
-			</thead>
-			<tbody>
-				<tr
-					v-for="match in matches"
-					:key="match._id"
-					class="border-default border-b align-top last:border-b-0"
-				>
-					<td class="px-4 py-3">
-						<DmsLink
-							:to="`${SEGMENTS_PAGE_URL}/${match._id}/edit`"
-							class="text-highlighted font-semibold hover:underline"
-						>
-							{{ match.name }}
-						</DmsLink>
-						<p v-if="match.description" class="text-dimmed text-xs">
-							{{ match.description }}
-						</p>
-					</td>
-					<td class="px-4 py-3">
-						<DmsSaasSegmentRulesText
-							:conditions="match.explanation"
-							mode="full"
-						/>
-						<DmsStatusPill
-							v-if="!match.matchesNow"
-							class="mt-1"
-							tone="warning"
-							size="sm"
-							:label="$t('saas.users.segments.no_longer_matches')"
-						/>
-					</td>
-					<td class="text-muted px-4 py-3 whitespace-nowrap">
-						{{ formatDate(match.evaluatedAt, locale, DAY_FORMAT) }}
-					</td>
-				</tr>
-			</tbody>
-		</table>
+					{{ row.original.name }}
+				</DmsLink>
+				<p v-if="row.original.description" class="text-dimmed text-xs">
+					{{ row.original.description }}
+				</p>
+			</template>
+			<template #why-cell="{ row }">
+				<DmsSaasSegmentRulesText
+					:conditions="row.original.explanation"
+					mode="full"
+				/>
+				<DmsStatusPill
+					v-if="!row.original.matchesNow"
+					class="mt-1"
+					tone="warning"
+					size="sm"
+					:label="$t('saas.users.segments.no_longer_matches')"
+				/>
+			</template>
+			<template #evaluated-cell="{ row }">
+				{{ formatDate(row.original.evaluatedAt, locale, DAY_FORMAT) }}
+			</template>
+		</UTable>
 	</DmsCardPanel>
 </template>

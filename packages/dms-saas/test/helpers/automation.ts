@@ -101,7 +101,10 @@ export function runAsProcedure<T>(
     Partial<ProcedureOrigin>,
   execute: () => T,
 ): T {
-  return internal.RunAsProcedureOrigin({ chain: [], ...origin }, execute);
+  return internal.RunAsProcedureOrigin(
+    { chain: [], procedureName: origin.procedureId, ...origin },
+    execute,
+  );
 }
 
 /** The action type registered under `id`; throws when none is. */

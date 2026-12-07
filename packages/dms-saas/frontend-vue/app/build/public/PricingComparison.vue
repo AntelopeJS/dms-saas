@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { TableColumn } from '@nuxt/ui'
 import type { TenantPlanFeature } from '../../composables/useTenantPlan'
 import { computed, ref } from 'vue'
 import {
@@ -127,6 +128,23 @@ const visibleRows = computed(() =>
 		? [...mainRows.value, ...detailRows.value]
 		: mainRows.value,
 )
+
+const columns = computed<TableColumn<ComparisonRow>[]>(() => [
+	{
+		id: 'feature',
+		header: t('saas.public.pricing.compare.features'),
+		meta: {
+			class: {
+				th: 'text-muted w-1/4 align-middle font-medium',
+				td: 'font-medium',
+			},
+		},
+	},
+	...props.plans.map((plan) => ({
+		id: plan._id,
+		meta: { class: { td: 'text-highlighted tabular-nums' } },
+	})),
+])
 </script>
 
 <template>
@@ -138,70 +156,61 @@ const visibleRows = computed(() =>
 			>
 				{{ $t('saas.public.pricing.compare.title') }}
 			</h2>
-			<p class="text-muted mt-1 text-[13px]">
+			<p class="text-muted text-md mt-1">
 				{{ $t('saas.public.pricing.compare.description') }}
 			</p>
 		</header>
 
 		<DmsCardPanel :padded="false" class="overflow-x-auto">
-			<table class="w-full min-w-[640px] text-left text-[13px]">
-				<thead>
-					<tr class="border-default border-b">
-						<th scope="col" class="text-muted w-1/4 px-4 py-3 font-medium">
-							{{ $t('saas.public.pricing.compare.features') }}
-						</th>
-						<th
-							v-for="plan in plans"
-							:key="plan._id"
-							scope="col"
-							class="px-4 py-3 align-top"
-						>
-							<p class="text-highlighted font-semibold">{{ plan.name }}</p>
-							<p class="text-muted text-xs font-normal">
-								{{ priceLabel(plan) }}
-							</p>
-							<UButton
-								:to="registerPathFor(planReference(plan))"
-								:label="$t('saas.public.pricing.compare.choose')"
-								size="xs"
-								color="neutral"
-								variant="outline"
-								class="mt-2"
+			<UTable
+				:data="visibleRows"
+				:columns="columns"
+				:ui="{
+					base: 'w-full min-w-160',
+					th: 'text-md h-auto py-3 align-top font-sans tracking-normal normal-case',
+					td: 'h-auto py-2.5 whitespace-normal',
+				}"
+			>
+				<template v-for="plan in plans" :key="plan._id" #[`${plan._id}-header`]>
+					<p class="text-highlighted font-semibold">{{ plan.name }}</p>
+					<p class="text-muted text-xs font-normal">
+						{{ priceLabel(plan) }}
+					</p>
+					<UButton
+						:to="registerPathFor(planReference(plan))"
+						:label="$t('saas.public.pricing.compare.choose')"
+						size="xs"
+						color="neutral"
+						variant="outline"
+						class="mt-2"
+					/>
+				</template>
+				<template #feature-cell="{ row }">
+					<span class="inline-flex items-center gap-1.5">
+						{{ row.original.label }}
+						<UTooltip v-if="row.original.tooltip" :text="row.original.tooltip">
+							<UIcon
+								name="i-ph-info"
+								class="text-dimmed size-3.5"
+								:aria-label="row.original.tooltip"
 							/>
-						</th>
-					</tr>
-				</thead>
-				<tbody>
-					<tr
-						v-for="row in visibleRows"
-						:key="row.id"
-						class="border-default border-b last:border-b-0"
+						</UTooltip>
+					</span>
+				</template>
+				<template
+					v-for="(plan, index) in plans"
+					:key="plan._id"
+					#[`${plan._id}-cell`]="{ row }"
+				>
+					{{ row.original.cells[index]?.value }}
+					<span
+						v-if="row.original.cells[index]?.note"
+						class="text-muted block text-xs"
 					>
-						<th scope="row" class="text-toned px-4 py-2.5 font-medium">
-							<span class="inline-flex items-center gap-1.5">
-								{{ row.label }}
-								<UTooltip v-if="row.tooltip" :text="row.tooltip">
-									<UIcon
-										name="i-ph-info"
-										class="text-dimmed size-3.5"
-										:aria-label="row.tooltip"
-									/>
-								</UTooltip>
-							</span>
-						</th>
-						<td
-							v-for="(entry, index) in row.cells"
-							:key="plans[index]?._id"
-							class="text-highlighted px-4 py-2.5 tabular-nums"
-						>
-							{{ entry.value }}
-							<span v-if="entry.note" class="text-muted block text-xs">
-								{{ entry.note }}
-							</span>
-						</td>
-					</tr>
-				</tbody>
-			</table>
+						{{ row.original.cells[index]?.note }}
+					</span>
+				</template>
+			</UTable>
 		</DmsCardPanel>
 
 		<div class="flex flex-wrap items-center justify-between gap-2">

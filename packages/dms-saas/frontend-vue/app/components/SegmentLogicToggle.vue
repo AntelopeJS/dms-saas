@@ -17,7 +17,7 @@ const CHOICES: readonly SegmentLogical[] = ['and', 'or']
 			:variant="modelValue === choice ? 'soft' : 'outline'"
 			:aria-pressed="modelValue === choice"
 			:disabled="disabled"
-			class="font-mono text-[11px] font-semibold"
+			class="text-2xs font-mono font-semibold"
 			@click="emit('update:modelValue', choice)"
 		/>
 	</UFieldGroup>

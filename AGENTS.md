@@ -7,7 +7,7 @@ A pnpm workspace with two published packages. The root holds the tool configs, t
 | Path                             | What it is                                                                                                                  |
 | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | `packages/dms-saas`              | `@antelopejs/dms-saas`, the module: sources, Vitest suite (`test/`), skills, docs                                         |
-| `packages/dms-saas/frontend-vue` | The Vue layer, shipped as source. oxlint lints it like the rest, ESLint (`antelopeNuxtConfig`) adds the Vue rules and the type-aware rules on `.vue` script blocks, and Prettier formats it. Its `tsconfig.json` extends the types `pnpm --filter @antelopejs/dms-saas types:prepare` writes to `packages/dms-saas/.dms-types`. It keeps a lockfile for standalone consumers |
+| `packages/dms-saas/frontend-vue` | The Vue layer, shipped as source. oxlint lints it like the rest, ESLint (`antelopeNuxtConfig`) adds the Vue rules and the type-aware rules on `.vue` script blocks, `@antelopejs/dms-eslint-plugin` adds the design-system rules (`dms/*`), and Prettier formats it. Its `tsconfig.json` extends the types `pnpm --filter @antelopejs/dms-saas types:prepare` writes to `packages/dms-saas/.dms-types`. It keeps a lockfile for standalone consumers |
 | `packages/dms-saas/playground`   | An AntelopeJS project that runs the module against MongoDB. Not a workspace package: it has its own lockfile and a hoisted linker, so install it with `--ignore-workspace` |
 | `packages/interface-dms-saas`    | `@antelopejs/interface-dms-saas`, the extension points other modules import                                                |
 | `e2e`                            | The journeys as a Playwright suite, through the kit of `@antelopejs/dms/e2e`: `journeys.config.ts` declares the run, `playground/` is the project it starts, `feature-map/` maps each feature to the source it covers |
@@ -23,6 +23,10 @@ The module's typecheck and oxlint's type-aware rules resolve the interface throu
 ## Invariant checks
 
 `pnpm lint` ends with `node packages/dms-saas/scripts/checks/index.mts`, the rules over many files: the locale catalogs (each key declared in one file, every locale with the reference keys and placeholders, no empty message, the keys screens read, both forms of a seat count), locale keys nothing reads, components drawing several roots without `inheritAttrs: false`, which frontend reads may hold a server render, and the feature map of `e2e/feature-map/` (every tracked user-facing file in a feature's globs, every feature with its journeys file). It prints only what failed. Add a rule there, not a test that reads sources.
+
+## Design-system lint
+
+A design-lint finding is fixed, never recorded: no `eslint-suppressions.json` exists in this repository, and the Vue layer's `lint` script starts with `dms-no-suppressions`, which fails when one exists anywhere in the repository. Never run `eslint --suppress-all` or `--prune-suppressions`, and never add an `eslint-disable` for a `dms/*` rule. Each message names the atom or token to use instead, such as `UButton`, `DmsRowButton`, `DmsRadioRow` or `UTable`.
 
 ## What `pnpm run checks` does not run
 

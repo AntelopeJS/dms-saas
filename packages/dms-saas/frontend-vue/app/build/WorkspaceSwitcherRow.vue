@@ -16,7 +16,7 @@ const emit = defineEmits<{ select: [workspace: MyWorkspace] }>()
 const KEYS = 'saas.workspace.switcher'
 /** States that need no word in the list: the workspace simply works. */
 const QUIET_STATUSES = new Set(['active', 'trialing', 'free'])
-const MATCH_CLASS = 'bg-primary/20 text-highlighted rounded-[2px]'
+const MATCH_CLASS = 'bg-primary/20 text-highlighted rounded-xs'
 
 const { t } = useI18n()
 const { statusView } = useSaasStatus()
@@ -56,9 +56,8 @@ const status = computed(() =>
 </script>
 
 <template>
-	<button
-		type="button"
-		class="hover:bg-elevated flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-[13px] transition-colors"
+	<DmsRowButton
+		class="text-md gap-2.5 rounded-md px-2 py-1.5"
 		:class="[
 			workspace.isCurrent ? 'bg-primary/10' : 'bg-transparent',
 			{ 'cursor-default': workspace.isCurrent || isDisabled },
@@ -71,7 +70,7 @@ const status = computed(() =>
 		<WorkspaceMark
 			:name="workspace.name"
 			:logo-url="workspace.logoUrl"
-			class="size-[22px] rounded-[5px] text-[11px]"
+			class="text-2xs size-5.5 rounded-sm"
 			aria-hidden="true"
 		/>
 		<span class="flex min-w-0 flex-1 flex-col">
@@ -82,7 +81,7 @@ const status = computed(() =>
 					<span v-else v-text="part.text" />
 				</template>
 			</span>
-			<span class="text-muted truncate text-[11.5px]">
+			<span class="text-muted truncate text-xs">
 				{{ leadMeta }}
 				<template v-if="showsOwner">
 					<template v-for="(part, index) in ownerParts" :key="index">
@@ -110,5 +109,5 @@ const status = computed(() =>
 			class="text-primary size-4 shrink-0"
 			:aria-label="$t(`${KEYS}.current`)"
 		/>
-	</button>
+	</DmsRowButton>
 </template>

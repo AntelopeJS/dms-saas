@@ -85,13 +85,13 @@ const accentStyle = computed(() =>
 
 		<header class="pr-16">
 			<h2 class="text-highlighted text-base font-semibold">{{ plan.name }}</h2>
-			<p v-if="plan.description" class="text-muted mt-1 text-[13px]">
+			<p v-if="plan.description" class="text-muted text-md mt-1">
 				{{ plan.description }}
 			</p>
 		</header>
 
 		<div>
-			<p class="text-highlighted text-2xl font-[650] tabular-nums">
+			<p class="text-highlighted text-2xl font-semibold tabular-nums">
 				{{ priceLabel(plan) }}
 			</p>
 			<p v-if="seatExampleLabel(plan)" class="text-muted mt-1 text-xs">
@@ -113,7 +113,7 @@ const accentStyle = computed(() =>
 
 		<div v-if="highlights.length" class="border-default border-t pt-4">
 			<DmsEyebrowLabel as="h3" :label="includesLabel" class="mb-2.5" />
-			<ul class="flex flex-col gap-1.5 text-[13px]">
+			<ul class="text-md flex flex-col gap-1.5">
 				<li v-for="item in highlights" :key="item.id" class="flex gap-2">
 					<UIcon
 						name="i-ph-check"

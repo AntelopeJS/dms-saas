@@ -56,7 +56,7 @@ function stepNote(entry: AccessTimelineEntry): string | null {
 				"
 				size="sm"
 			/>
-			<div class="min-w-0 text-[13px]">
+			<div class="text-md min-w-0">
 				<p class="text-muted font-mono text-xs">{{ formatDate(entry.at) }}</p>
 				<p class="text-highlighted font-medium">{{ stepTitle(entry) }}</p>
 				<p v-if="stepNote(entry)" class="text-warning text-xs">

@@ -268,7 +268,7 @@ onMounted(loadImpact)
 					:aria-current="item.isCurrent ? 'step' : undefined"
 				>
 					<span
-						class="grid size-5 place-items-center rounded-full border text-[11px]"
+						class="text-2xs grid size-5 place-items-center rounded-full border"
 						:class="
 							item.isDone || item.isCurrent
 								? 'border-primary bg-primary text-inverted'

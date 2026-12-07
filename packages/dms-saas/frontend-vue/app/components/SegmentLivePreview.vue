@@ -249,7 +249,7 @@ const savedEvaluatedText = computed(() => {
 						:label="$t('saas.segments.preview.sample')"
 						tone="muted"
 					/>
-					<span class="text-dimmed font-mono text-[11px]">
+					<span class="text-dimmed text-2xs font-mono">
 						{{
 							$t('saas.segments.preview.sample_count', {
 								shown: preview.sample.length,
@@ -292,7 +292,7 @@ const savedEvaluatedText = computed(() => {
 		</div>
 
 		<template v-if="savedEvaluatedText" #footer>
-			<p class="text-dimmed px-[18px] py-2.5 text-xs">
+			<p class="text-dimmed px-4.5 py-2.5 text-xs">
 				{{
 					$t('saas.segments.preview.saved_evaluated', {
 						date: savedEvaluatedText,

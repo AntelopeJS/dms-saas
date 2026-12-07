@@ -389,7 +389,6 @@ describe("dashboard page", () => {
       rangeLabel: "relative",
       rememberKey: "saas",
       comparisons: ["previous-period", "previous-year", "none"],
-      defaultComparison: "previous-period",
       comparisonControl: "menu",
     });
   });

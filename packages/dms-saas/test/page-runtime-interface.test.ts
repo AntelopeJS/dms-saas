@@ -24,7 +24,7 @@ describe("page runtime interface", () => {
     ]);
     expect(
       registered(registry.categories).map((category) => category.fullId),
-    ).toEqual(["pages", "settings.workspace", "modules.saas"]);
+    ).toEqual(["pages", "settings.workspace", "settings.user", "modules.saas"]);
   });
 
   it("returns the canonical registered objects", async () => {

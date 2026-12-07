@@ -60,16 +60,17 @@
     "release": "pnpm --filter @antelopejs/interface-dms-saas build && pnpm --dir frontend-vue install --frozen-lockfile && pnpm run verify:interface && release-it",
     "prepack": "pnpm run build",
     "knip": "knip --dependencies",
-    "knip:all": "knip"
+    "knip:all": "knip",
+    "lint:design": "pnpm --dir frontend-vue run lint"
   },
   "dependencies": {
-    "@antelopejs/interface-api": "~0.3.3",
+    "@antelopejs/interface-api": "0.3.6-next.144.gd69ab66",
     "@antelopejs/interface-api-util": "~0.3.2",
     "@antelopejs/interface-core": "~0.5.1",
-    "@antelopejs/interface-data-api": "~0.8.0",
-    "@antelopejs/interface-database": "~0.4.3",
-    "@antelopejs/interface-database-decorators": "~0.5.4",
-    "@antelopejs/interface-dms": "~0.17.3",
+    "@antelopejs/interface-data-api": "0.8.4-next.178.g31382f5",
+    "@antelopejs/interface-database": "0.4.6-next.160.ge6d2fb7",
+    "@antelopejs/interface-database-decorators": "0.5.5-next.166.gb31e846",
+    "@antelopejs/interface-dms": "0.17.8-next.1323.gb7fb007",
     "@antelopejs/interface-dms-saas": "workspace:~",
     "@antelopejs/interface-email": "~0.2.2",
     "@antelopejs/interface-file-storage": "~0.1.8",
@@ -79,10 +80,10 @@
   },
   "devDependencies": {
     "@antelopejs/core": "~1.25.3",
-    "@antelopejs/dms": "~0.25.10",
-    "@antelopejs/dms-frontend": "~0.11.18",
+    "@antelopejs/dms": "0.25.11-next.1323.gb7fb007",
+    "@antelopejs/dms-frontend": "0.11.19-next.381.geffe3bd",
     "@antelopejs/interface-mongodb": "~0.0.8",
-    "@antelopejs/mongodb": "~1.8.10",
+    "@antelopejs/mongodb": "1.8.16-next.266.gd45e3b5",
     "@total-typescript/shoehorn": "^0.1.2",
     "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^24.19.4",
@@ -101,7 +102,7 @@
     "vue": "^3.5.18"
   },
   "optionalDependencies": {
-    "@antelopejs/interface-dms-automation": "0.7.5-next.261.gf56645a"
+    "@antelopejs/interface-dms-automation": "0.7.5-next.265.gf36c2eb"
   },
   "packageManager": "pnpm@10.34.9",
   "antelopeJs": {

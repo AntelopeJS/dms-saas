@@ -48,6 +48,7 @@ const OPTIONS_ENDPOINT = '/api/saas/workspaces/create-options'
 const SETUP_INTENT_ENDPOINT = '/api/saas/workspaces/setup-intent'
 const CREATE_ENDPOINT = '/api/saas/workspaces'
 const PAYMENT_ELEMENT_ID = 'dms-saas-workspace-create-payment-element'
+const PLAN_GROUP_NAME = 'dms-saas-workspace-create-plan'
 const NAME_MAX_LENGTH = 60
 const KEYS = 'saas.workspace.create'
 const MS_PER_DAY = 86_400_000
@@ -359,30 +360,26 @@ onMounted(load)
 					:aria-label="$t(`${KEYS}.plan`)"
 					class="flex flex-col gap-1.5"
 				>
-					<button
+					<DmsRadioRow
 						v-for="plan in plans"
 						:key="plan._id"
-						type="button"
-						role="radio"
-						:aria-checked="selectedPlanId === plan._id"
-						class="border-default hover:border-accented flex items-center gap-3 rounded-md border px-3 py-2.5 text-left transition-colors"
-						:class="
-							selectedPlanId === plan._id ? 'border-primary bg-primary/5' : ''
-						"
-						@click="selectPlan(plan)"
+						:model-value="selectedPlanId ?? undefined"
+						:value="plan._id"
+						:name="PLAN_GROUP_NAME"
+						@update:model-value="selectPlan(plan)"
 					>
-						<span class="flex min-w-0 flex-1 flex-col gap-0.5">
-							<span class="text-highlighted text-sm font-medium">
-								{{ plan.name }}
+						<template #label>
+							<span class="flex items-baseline justify-between gap-3">
+								<span class="min-w-0">{{ plan.name }}</span>
+								<span class="shrink-0 tabular-nums">
+									{{ planPriceLabel(plan) }}
+								</span>
 							</span>
-							<span class="text-muted truncate text-xs">
-								{{ planMeta(plan) }}
-							</span>
-						</span>
-						<span class="text-highlighted shrink-0 text-sm tabular-nums">
-							{{ planPriceLabel(plan) }}
-						</span>
-					</button>
+						</template>
+						<template #description>
+							<span class="block truncate">{{ planMeta(plan) }}</span>
+						</template>
+					</DmsRadioRow>
 				</div>
 			</FormFieldRow>
 
