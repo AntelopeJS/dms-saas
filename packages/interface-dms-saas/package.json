@@ -67,15 +67,15 @@
     "prepack": "pnpm run build"
   },
   "dependencies": {
-    "@antelopejs/interface-data-api": "~0.8.0",
-    "@antelopejs/interface-dms": "~0.17.3"
+    "@antelopejs/interface-data-api": "0.8.4-next.178.g31382f5",
+    "@antelopejs/interface-dms": "0.17.8-next.1323.gb7fb007"
   },
   "devDependencies": {
-    "@antelopejs/interface-api": "~0.3.3",
+    "@antelopejs/interface-api": "0.3.6-next.144.gd69ab66",
     "@antelopejs/interface-api-util": "~0.3.2",
     "@antelopejs/interface-core": "~0.5.1",
-    "@antelopejs/interface-database": "~0.4.3",
-    "@antelopejs/interface-database-decorators": "~0.5.4",
+    "@antelopejs/interface-database": "0.4.6-next.160.ge6d2fb7",
+    "@antelopejs/interface-database-decorators": "0.5.5-next.166.gb31e846",
     "@types/node": "^24.19.4",
     "knip": "^6.34.0",
     "release-it": "^19.2.4",
