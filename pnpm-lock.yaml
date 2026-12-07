@@ -32,6 +32,9 @@ importers:
       '@antelopejs/interface-dms':
         specifier: 0.17.8-next.1323.gb7fb007
         version: 0.17.8-next.1323.gb7fb007(de6d9b1eab92222e9cdfe843f0c6aa61)
+      '@antelopejs/interface-dms-automation':
+        specifier: 0.7.5-next.265.gf36c2eb
+        version: 0.7.5-next.265.gf36c2eb(@antelopejs/interface-core@0.5.4)
       '@antelopejs/mongodb':
         specifier: 1.8.16-next.266.gd45e3b5
         version: 1.8.16-next.266.gd45e3b5(socks@2.8.10)
@@ -185,8 +188,8 @@ importers:
         version: 3.5.47(typescript@6.0.3)
     optionalDependencies:
       '@antelopejs/interface-dms-automation':
-        specifier: 0.7.5-next.261.gf56645a
-        version: 0.7.5-next.261.gf56645a(@antelopejs/interface-core@0.5.4)
+        specifier: 0.7.5-next.265.gf36c2eb
+        version: 0.7.5-next.265.gf36c2eb(@antelopejs/interface-core@0.5.4)
 
   packages/dms-saas/frontend-vue:
     dependencies:
@@ -355,11 +358,6 @@ packages:
 
   '@antelopejs/interface-database@0.4.6-next.160.ge6d2fb7':
     resolution: {integrity: sha512-/yrwUEd8UEFOBSzXkd6cgKUzlh+HKALCxrz3fNd9JF6E+Zl2xq0tS/4OZN5/1cBE0eVZj9PeFQmvcbNHsOdbkw==}
-    peerDependencies:
-      '@antelopejs/interface-core': ~0.5.1
-
-  '@antelopejs/interface-dms-automation@0.7.5-next.261.gf56645a':
-    resolution: {integrity: sha512-aS3JffmI94z6xt/vN9oLs17at8dPbwKSd27Al48zW8bb+O4IiRBe1H5Zw4/KgZrP4YD4PLwcwiviLdJNx1vN5g==}
     peerDependencies:
       '@antelopejs/interface-core': ~0.5.1
 
@@ -6319,15 +6317,9 @@ snapshots:
     dependencies:
       '@antelopejs/interface-core': 0.5.4
 
-  '@antelopejs/interface-dms-automation@0.7.5-next.261.gf56645a(@antelopejs/interface-core@0.5.4)':
-    dependencies:
-      '@antelopejs/interface-core': 0.5.4
-    optional: true
-
   '@antelopejs/interface-dms-automation@0.7.5-next.265.gf36c2eb(@antelopejs/interface-core@0.5.4)':
     dependencies:
       '@antelopejs/interface-core': 0.5.4
-    optional: true
 
   '@antelopejs/interface-dms-builder@0.6.7-next.1323.gb7fb007(@antelopejs/interface-core@0.5.4)':
     dependencies:

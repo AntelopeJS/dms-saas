@@ -367,6 +367,7 @@ describe("creating a plan", () => {
       "pages",
       "settings",
       "settings.workspace",
+      "settings.user",
       "settings.billing",
     ]);
   });

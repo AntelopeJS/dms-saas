@@ -30,6 +30,7 @@
     "@antelopejs/interface-database": "0.4.6-next.160.ge6d2fb7",
     "@antelopejs/interface-database-decorators": "0.5.5-next.166.gb31e846",
     "@antelopejs/interface-dms": "0.17.8-next.1323.gb7fb007",
+    "@antelopejs/interface-dms-automation": "0.7.5-next.265.gf36c2eb",
     "@antelopejs/mongodb": "1.8.16-next.266.gd45e3b5",
     "@antelopejs/tooling-configs": "~0.10.22",
     "@playwright/test": "~1.65.0",
