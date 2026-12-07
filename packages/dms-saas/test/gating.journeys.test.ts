@@ -27,6 +27,21 @@ import {
 const SEAT_LIMIT = "saas.errors.plan.seat_limit_reached";
 const createdRole = z.object({ id: z.string() });
 
+/** The workspace settings DMS grants every workspace owner on top of the plan. */
+const OWNER_SETTINGS = [
+  "settings.workspace.agent-actions",
+  "settings.workspace.agent-actions.settings",
+  "settings.workspace.ai-exclusions",
+  "settings.workspace.ai-exclusions.entries",
+  "settings.workspace.ai-exclusions.entries.list",
+  "settings.workspace.ai-exclusions.strict",
+];
+
+/** What a workspace owner holds: the plan's permissions and the owner settings, sorted. */
+function ownerHolds(plan: string[]): string[] {
+  return [...new Set([...plan, ...OWNER_SETTINGS])].toSorted();
+}
+
 test("the-plan-caps-members-and-gives-the-owner-all-of-it", async ({
   journey,
 }) => {
@@ -79,14 +94,14 @@ test("the-plan-caps-members-and-gives-the-owner-all-of-it", async ({
   expect.soft(before, "the plan holds the child's permissions").toContain(b);
   expect.soft(before, "the plan holds nothing of c").not.toContain(c);
   expect
-    .soft(ownerSet, "owner: exactly the plan's permissions")
-    .toEqual(before);
+    .soft(ownerSet, "owner: the plan's permissions and the owner settings")
+    .toEqual(ownerHolds(before));
   expect
     .soft(
       ownerWithoutRole,
       "owner with a role holding nothing still gets the plan",
     )
-    .toEqual(before);
+    .toEqual(ownerHolds(before));
   expect
     .soft(memberSet, "member with a, b and c: the ones the plan grants")
     .toEqual([a, b, c].filter((id) => before.includes(id)).toSorted());
@@ -119,8 +134,8 @@ test("the-plan-caps-members-and-gives-the-owner-all-of-it", async ({
   expect.soft(after, "the plan now holds c").toContain(c);
   expect.soft(after, "the plan no longer holds b").not.toContain(b);
   expect
-    .soft(afterEdit, "owner has exactly the new plan permissions")
-    .toEqual(after);
+    .soft(afterEdit, "owner: the new plan and the owner settings")
+    .toEqual(ownerHolds(after));
 
   const star = await saas(
     journey,
