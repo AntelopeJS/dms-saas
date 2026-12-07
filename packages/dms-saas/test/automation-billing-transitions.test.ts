@@ -199,7 +199,12 @@ describe("saas.billing-state-changed and procedure writes", () => {
       "saas.billing-state-changed",
       { includeAutomationWrites: true },
     );
-    const origin = { procedureId: "looping", runId: "run-1", chain: ["other"] };
+    const origin = {
+      procedureId: "looping",
+      procedureName: "Looping",
+      runId: "run-1",
+      chain: ["other"],
+    };
 
     await updateSubscription(tenantId, { status: "past_due" });
     await runAsProcedure(origin, () => recomputeTenantBillingState(tenantId));
@@ -210,7 +215,12 @@ describe("saas.billing-state-changed and procedure writes", () => {
 
 describe("an event emitted inside a step's chain without an origin of its own", () => {
   it("is ignored unless the trigger opts in, and then carries the step's origin", async () => {
-    const origin = { procedureId: "plain", runId: "run-2", chain: [] };
+    const origin = {
+      procedureId: "plain",
+      procedureName: "Plain",
+      runId: "run-2",
+      chain: [],
+    };
     const ignoring = await armTriggerWithOrigins(
       automation,
       "saas.billing-state-changed",
@@ -244,7 +254,12 @@ describe("an event emitted inside a step's chain without an origin of its own", 
 
 describe("a trigger without the automation-writes option", () => {
   it("fires for an event emitted inside a step's chain and hands the step's origin to emit", async () => {
-    const origin = { procedureId: "plain", runId: "run-3", chain: [] };
+    const origin = {
+      procedureId: "plain",
+      procedureName: "Plain",
+      runId: "run-3",
+      chain: [],
+    };
     const { payloads, origins } = await armTriggerWithOrigins(
       automation,
       "saas.tenant-deleted",
@@ -333,8 +348,9 @@ describe("saas.plan-changed", () => {
     });
 
     await updateSubscription(tenantId, { planId: LARGE_PLAN });
-    await runAsProcedure({ procedureId: "upgrader", runId: "run-1" }, () =>
-      recomputeTenantBillingState(tenantId),
+    await runAsProcedure(
+      { procedureId: "upgrader", procedureName: "Upgrader", runId: "run-1" },
+      () => recomputeTenantBillingState(tenantId),
     );
 
     expect(byDefault).toEqual([]);
