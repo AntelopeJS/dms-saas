@@ -27,14 +27,13 @@ import {
 const SEAT_LIMIT = "saas.errors.plan.seat_limit_reached";
 const createdRole = z.object({ id: z.string() });
 
-/** The workspace settings DMS grants every workspace owner on top of the plan. */
+/** The permissions and workspace settings DMS grants every workspace owner on top of the plan. */
 const OWNER_SETTINGS = [
-  "settings.workspace.agent-actions",
-  "settings.workspace.agent-actions.settings",
+  "mcp.act",
+  "mcp.read",
   "settings.workspace.ai-exclusions",
   "settings.workspace.ai-exclusions.entries",
   "settings.workspace.ai-exclusions.entries.list",
-  "settings.workspace.ai-exclusions.strict",
 ];
 
 /** What a workspace owner holds: the plan's permissions and the owner settings, sorted. */
