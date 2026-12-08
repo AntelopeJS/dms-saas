@@ -1,5 +1,47 @@
 # Changelog
 
+## v0.17.0
+
+[compare changes](https://github.com/AntelopeJS/dms-saas/compare/v0.16.2...v0.17.0)
+
+### 🚀 Enhancements
+
+- Require interface-database 0.4.5, move tooling-configs to 0.10.20 and sync ([#373](https://github.com/AntelopeJS/dms-saas/pull/373))
+- **deps:** State the raised dms-frontend engines floor ([#375](https://github.com/AntelopeJS/dms-saas/pull/375))
+- **automation:** Saas billing triggers, workspace reads and lifecycle fixes ([#329](https://github.com/AntelopeJS/dms-saas/pull/329))
+
+### 🩹 Fixes
+
+- **billing:** Answer the pending-downgrade refusal with a translation key ([#370](https://github.com/AntelopeJS/dms-saas/pull/370))
+- **deps:** Restore the interface floors the sync raised and move tooling-configs to 0.10.22 ([#378](https://github.com/AntelopeJS/dms-saas/pull/378))
+- **workspaces:** Run the provisioning listeners for operator-created workspaces and publish migrated workspaces right away ([#383](https://github.com/AntelopeJS/dms-saas/pull/383))
+- Promote work/2026-12-06-fix-the-bugs-and-gaps-found-in-the-2026-93556d1c to main ([#390](https://github.com/AntelopeJS/dms-saas/pull/390))
+- **workspaces:** Keep the workspace table's grant checks next to its reporting currency totals ([#391](https://github.com/AntelopeJS/dms-saas/pull/391))
+- **deps:** Depend on the stable @antelopejs/interface-dms-automation, @antelopejs/dms, @antelopejs/dms-frontend and @antelopejs/mongodb
+
+### 📦 Build
+
+- **deps:** Move to @antelopejs/core 1.25 and dms-frontend 0.11.18 ([#371](https://github.com/AntelopeJS/dms-saas/pull/371))
+- **deps:** Move tooling-configs to 0.10.21 and sync ([#376](https://github.com/AntelopeJS/dms-saas/pull/376))
+
+### 🏡 Chore
+
+- **deps:** Update antelopejs tooling configs ([#379](https://github.com/AntelopeJS/dms-saas/pull/379))
+- **deps:** Update antelopejs packages ([#361](https://github.com/AntelopeJS/dms-saas/pull/361))
+- **deps:** Update non-major dependencies ([#389](https://github.com/AntelopeJS/dms-saas/pull/389))
+- Promote work/2026-12-04-design-system-rollout-land-alessaloisio-63196624 to main ([#380](https://github.com/AntelopeJS/dms-saas/pull/380))
+
+#### ⚠️ Breaking Changes
+
+- **deps:** State the raised dms-frontend engines floor ([#375](https://github.com/AntelopeJS/dms-saas/pull/375))
+- **automation:** Saas billing triggers, workspace reads and lifecycle fixes ([#329](https://github.com/AntelopeJS/dms-saas/pull/329))
+- **workspaces:** Run the provisioning listeners for operator-created workspaces and publish migrated workspaces right away ([#383](https://github.com/AntelopeJS/dms-saas/pull/383))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+- Thomas
+
 ## v0.16.2
 
 [compare changes](https://github.com/AntelopeJS/dms-saas/compare/v0.16.1...v0.16.2)

@@ -1,6 +1,6 @@
 {
   "name": "@antelopejs/dms-saas",
-  "version": "0.16.2",
+  "version": "0.17.0",
   "description": "SaaS module for the AntelopeJS DMS: self-service sign-up and pricing, plans that gate features, Stripe billing, workspace settings and a back office.",
   "keywords": [
     "antelopejs",
@@ -80,10 +80,10 @@
   },
   "devDependencies": {
     "@antelopejs/core": "~1.25.3",
-    "@antelopejs/dms": "0.25.11-next.1323.gb7fb007",
-    "@antelopejs/dms-frontend": "0.11.19-next.381.geffe3bd",
+    "@antelopejs/dms": "~0.26.0",
+    "@antelopejs/dms-frontend": "~0.11.19",
     "@antelopejs/interface-mongodb": "~0.0.8",
-    "@antelopejs/mongodb": "1.8.16-next.266.gd45e3b5",
+    "@antelopejs/mongodb": "~1.9.0",
     "@total-typescript/shoehorn": "^0.1.2",
     "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^24.19.4",
@@ -102,7 +102,7 @@
     "vue": "^3.5.18"
   },
   "optionalDependencies": {
-    "@antelopejs/interface-dms-automation": "0.7.5-next.265.gf36c2eb"
+    "@antelopejs/interface-dms-automation": "~0.7.5"
   },
   "packageManager": "pnpm@10.34.9",
   "antelopeJs": {
