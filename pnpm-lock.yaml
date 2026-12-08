@@ -12,8 +12,8 @@ importers:
         specifier: ~0.26.0
         version: 0.26.0(@antelopejs/core@1.25.3(mocha@12.0.3))(@playwright/test@1.65.2)(bare-buffer@3.7.3)(eslint@10.15.0(jiti@2.7.0))(typescript@6.0.3)
       '@antelopejs/dms-eslint-plugin':
-        specifier: 0.0.1-next.1323.gb7fb007
-        version: 0.0.1-next.1323.gb7fb007(eslint@10.15.0(jiti@2.7.0))
+        specifier: ~0.0.1
+        version: 0.0.1(eslint@10.15.0(jiti@2.7.0))
       '@antelopejs/dms-frontend':
         specifier: ~0.11.19
         version: 0.11.19(@antelopejs/core@1.25.3(mocha@12.0.3))
@@ -201,8 +201,8 @@ importers:
         version: 3.5.47(typescript@5.9.3)
     devDependencies:
       '@antelopejs/dms-eslint-plugin':
-        specifier: 0.0.1-next.1323.gb7fb007
-        version: 0.0.1-next.1323.gb7fb007(eslint@10.15.0(jiti@2.7.0))
+        specifier: ~0.0.1
+        version: 0.0.1(eslint@10.15.0(jiti@2.7.0))
       '@antelopejs/tooling-configs':
         specifier: ~0.10.22
         version: 0.10.22(@nuxt/eslint-config@1.17.0(@typescript-eslint/utils@8.73.0(eslint@10.15.0(jiti@2.7.0))(typescript@5.9.3))(@vue/compiler-sfc@3.5.47)(eslint@10.15.0(jiti@2.7.0))(typescript@5.9.3))(knip@6.51.0(@clack/prompts@1.9.0))(mongodb-memory-server@11.4.0(socks@2.8.10))(oxfmt@0.81.0)(oxlint@1.96.0(oxlint-tsgolint@7.0.2009))(pixelmatch@8.0.0)(playwright-core@1.65.2)(sharp@0.35.6(@types/node@25.6.2))
@@ -292,15 +292,6 @@ packages:
 
   '@antelopejs/dms-eslint-plugin@0.0.1':
     resolution: {integrity: sha512-96Y3PQBeSOhQTAVwQFHid4pLf5vcrTKPO9ipIU4Izu/Hn80iskW4DO+Tu4oEyd4t7mI4CLEyo8+F/RC2gTNIcQ==}
-    hasBin: true
-    peerDependencies:
-      eslint: ^9.24.0 || ^10.0.0
-    peerDependenciesMeta:
-      eslint:
-        optional: true
-
-  '@antelopejs/dms-eslint-plugin@0.0.1-next.1323.gb7fb007':
-    resolution: {integrity: sha512-cB09iep0hgUnVjducdqZn18ICpoSttRXyv37uduHLhhF+2PA9lwyuJqzqFicPv6cnwS6/j37EGaTUs9nO7mvJA==}
     hasBin: true
     peerDependencies:
       eslint: ^9.24.0 || ^10.0.0
@@ -6213,10 +6204,6 @@ snapshots:
       zod: 4.6.7
 
   '@antelopejs/dms-eslint-plugin@0.0.1(eslint@10.15.0(jiti@2.7.0))':
-    optionalDependencies:
-      eslint: 10.15.0(jiti@2.7.0)
-
-  '@antelopejs/dms-eslint-plugin@0.0.1-next.1323.gb7fb007(eslint@10.15.0(jiti@2.7.0))':
     optionalDependencies:
       eslint: 10.15.0(jiti@2.7.0)
 

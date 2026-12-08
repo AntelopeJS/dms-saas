@@ -23,7 +23,7 @@
   },
   "devDependencies": {
     "@antelopejs/dms": "~0.26.0",
-    "@antelopejs/dms-eslint-plugin": "0.0.1-next.1323.gb7fb007",
+    "@antelopejs/dms-eslint-plugin": "~0.0.1",
     "@antelopejs/dms-frontend": "~0.11.19",
     "@antelopejs/interface-api": "~0.3.6",
     "@antelopejs/interface-data-api": "~0.8.4",
