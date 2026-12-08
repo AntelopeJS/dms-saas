@@ -1,6 +1,6 @@
 {
   "name": "@antelopejs/interface-dms-saas",
-  "version": "0.12.4",
+  "version": "0.13.0",
   "description": "AntelopeJS interface for the DMS SaaS module: billing, plans, registration, workspace pages and lifecycle extension points.",
   "keywords": [
     "antelopejs",
@@ -67,15 +67,15 @@
     "prepack": "pnpm run build"
   },
   "dependencies": {
-    "@antelopejs/interface-data-api": "0.8.4-next.178.g31382f5",
-    "@antelopejs/interface-dms": "0.17.8-next.1323.gb7fb007"
+    "@antelopejs/interface-data-api": "~0.8.4",
+    "@antelopejs/interface-dms": "~0.18.0"
   },
   "devDependencies": {
-    "@antelopejs/interface-api": "0.3.6-next.144.gd69ab66",
+    "@antelopejs/interface-api": "~0.3.6",
     "@antelopejs/interface-api-util": "~0.3.2",
     "@antelopejs/interface-core": "~0.5.1",
-    "@antelopejs/interface-database": "0.4.6-next.160.ge6d2fb7",
-    "@antelopejs/interface-database-decorators": "0.5.5-next.166.gb31e846",
+    "@antelopejs/interface-database": "~0.4.6",
+    "@antelopejs/interface-database-decorators": "~0.5.5",
     "@types/node": "^24.19.4",
     "knip": "^6.34.0",
     "release-it": "^19.2.4",

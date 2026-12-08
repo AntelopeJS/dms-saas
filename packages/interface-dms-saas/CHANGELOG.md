@@ -1,5 +1,39 @@
 # Changelog
 
+## v0.13.0
+
+[compare changes](https://github.com/AntelopeJS/dms-saas/compare/interface-v0.12.4...interface-v0.13.0)
+
+### 🚀 Enhancements
+
+- Require interface-database 0.4.5, move tooling-configs to 0.10.20 and sync ([#373](https://github.com/AntelopeJS/dms-saas/pull/373))
+- **deps:** State the raised interface-database peer floors ([#374](https://github.com/AntelopeJS/dms-saas/pull/374))
+
+### 🩹 Fixes
+
+- **deps:** Restore the interface floors the sync raised and move tooling-configs to 0.10.22 ([#378](https://github.com/AntelopeJS/dms-saas/pull/378))
+- **workspaces:** Run the provisioning listeners for operator-created workspaces and publish migrated workspaces right away ([#383](https://github.com/AntelopeJS/dms-saas/pull/383))
+- **deps:** Depend on the stable @antelopejs/interface-data-api, @antelopejs/interface-dms, @antelopejs/interface-api, @antelopejs/interface-database and @antelopejs/interface-database-decorators
+
+### 📦 Build
+
+- **deps:** Move to @antelopejs/core 1.25 and dms-frontend 0.11.18 ([#371](https://github.com/AntelopeJS/dms-saas/pull/371))
+
+### 🏡 Chore
+
+- **deps:** Update node.js types ([#359](https://github.com/AntelopeJS/dms-saas/pull/359))
+- **deps:** Update antelopejs packages ([#361](https://github.com/AntelopeJS/dms-saas/pull/361))
+- Promote work/2026-12-04-design-system-rollout-land-alessaloisio-63196624 to main ([#380](https://github.com/AntelopeJS/dms-saas/pull/380))
+
+#### ⚠️ Breaking Changes
+
+- **deps:** State the raised interface-database peer floors ([#374](https://github.com/AntelopeJS/dms-saas/pull/374))
+- **workspaces:** Run the provisioning listeners for operator-created workspaces and publish migrated workspaces right away ([#383](https://github.com/AntelopeJS/dms-saas/pull/383))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.12.4
 
 [compare changes](https://github.com/AntelopeJS/dms-saas/compare/interface-v0.12.3...interface-v0.12.4)
