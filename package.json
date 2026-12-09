@@ -19,7 +19,8 @@
     "knip": "pnpm --filter @antelopejs/interface-dms-saas knip && pnpm --filter @antelopejs/dms-saas knip",
     "lint:fix": "pnpm --filter @antelopejs/dms-saas run -s types:prepare && oxlint --fix --max-warnings=1000000 && pnpm --dir packages/dms-saas/frontend-vue lint:fix",
     "suppressions": "antelopejs-suppressions",
-    "suppressions:update": "antelopejs-suppressions --update"
+    "suppressions:update": "antelopejs-suppressions --update",
+    "ci:gates": "npx -y --loglevel=error github:AntelopeJS/.github#v2 docs skills extra module-locks secrets"
   },
   "devDependencies": {
     "@antelopejs/dms": "~0.26.0",
@@ -32,7 +33,7 @@
     "@antelopejs/interface-dms": "~0.18.0",
     "@antelopejs/interface-dms-automation": "~0.7.5",
     "@antelopejs/mongodb": "~1.9.0",
-    "@antelopejs/tooling-configs": "~0.10.22",
+    "@antelopejs/tooling-configs": "0.11.1-next.573.ge594638",
     "@playwright/test": "~1.65.0",
     "@types/node": "^24.19.4",
     "dotenv": "^17.4.2",

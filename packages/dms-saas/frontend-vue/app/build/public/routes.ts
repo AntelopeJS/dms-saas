@@ -17,7 +17,7 @@ export const BILLING_PATH = '/settings/workspace/billing'
  * Query parameter of the Billing page naming the plan a new workspace owner
  * chose on Pricing: the page opens its upgrade review on it.
  */
-export const BILLING_UPGRADE_PARAM = 'upgrade'
+const BILLING_UPGRADE_PARAM = 'upgrade'
 
 /**
  * Query parameter of the Billing page asking it to open the plan comparison:

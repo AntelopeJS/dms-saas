@@ -11,7 +11,7 @@ export interface RetirePlanSummary {
 }
 
 /** One workspace on the plan being retired. */
-export interface RetireWorkspace {
+interface RetireWorkspace {
 	tenantId: string
 	name: string
 	members: number

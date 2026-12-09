@@ -2,19 +2,19 @@ import { computed, type ComputedRef } from 'vue'
 import type { DmsAsyncData } from '#dms/frontend-module'
 
 /** A workspace of the user, with their place in it. */
-export interface UserWorkspace {
+interface UserWorkspace {
 	tenantId: string
 	name: string
 	isTenantOwner: boolean
 	joinedAt: string | null
 }
 
-export interface MoneyTotal {
+interface MoneyTotal {
 	currency: string
 	amount: number
 }
 
-export interface UserSecurity {
+interface UserSecurity {
 	signInMethods: string[]
 	twoFactorMethods: string[]
 	backupCodesLeft: number | null
@@ -25,7 +25,7 @@ export interface UserSecurity {
 }
 
 /** A stored image, as the DMS image type writes it. */
-export interface UserAvatar {
+interface UserAvatar {
 	key: string
 }
 

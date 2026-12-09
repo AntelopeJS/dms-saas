@@ -22,14 +22,14 @@ export interface WorkspaceOverview {
 }
 
 /** The next invoice of a workspace, as Stripe previews it. */
-export interface NextInvoiceRef {
+interface NextInvoiceRef {
 	amountMinor: number
 	currency: string
 	date: string
 }
 
 /** A plan an immediate upgrade may move to. */
-export interface EligibleUpgradePlan {
+interface EligibleUpgradePlan {
 	id: string
 	name: string
 	price: number
@@ -52,7 +52,7 @@ export interface OperatorOptions {
 }
 
 /** The workspace owner as an operator dialog names them. */
-export interface OwnerRef {
+interface OwnerRef {
 	name: string | null
 	email: string | null
 }
@@ -70,7 +70,7 @@ export interface SuspensionImpact {
 }
 
 /** A plan complimentary access can be granted on. */
-export interface ComplimentaryPlanOption {
+interface ComplimentaryPlanOption {
 	id: string
 	name: string
 	unitAmountMinor: number
@@ -97,7 +97,7 @@ export interface ComplimentaryImpact {
 }
 
 /** A plan as the upgrade preview shows it. */
-export interface UpgradePlanTerms {
+interface UpgradePlanTerms {
 	id: string
 	name: string
 	unitAmountMinor: number
@@ -107,7 +107,7 @@ export interface UpgradePlanTerms {
 }
 
 /** One line of the invoice Stripe previews for an upgrade. */
-export interface UpgradePreviewLine {
+interface UpgradePreviewLine {
 	description: string | null
 	amountMinor: number
 	isProration: boolean

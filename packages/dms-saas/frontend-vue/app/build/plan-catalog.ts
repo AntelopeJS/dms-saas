@@ -53,7 +53,7 @@ export interface CatalogFeature {
 }
 
 /** A plan another can build on, as `/api/saas/plans/catalog` lists it. */
-export interface CatalogParentPlan {
+interface CatalogParentPlan {
 	_id: string
 	name: string
 	inheritsFromPlanId: string | null
@@ -70,7 +70,6 @@ export interface PlanCatalog {
 }
 
 export const PLANS_ENDPOINT = '/api/saas/plans'
-export const PLANS_PAGE_URL = '/modules/saas/catalog/plans'
 const MONTHS_PER_YEAR = 12
 /** A member cap or feature limit no workspace reaches. */
 export const PLAN_UNLIMITED = -1
