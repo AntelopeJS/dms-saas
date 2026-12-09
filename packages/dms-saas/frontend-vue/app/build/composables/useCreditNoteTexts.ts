@@ -21,7 +21,7 @@ export interface CreditNoteTextInput {
 }
 
 /** "Visa •••• 4242". */
-export function cardLabel(card: PaymentCard): string {
+function cardLabel(card: PaymentCard): string {
 	const brand = card.brand.charAt(0).toUpperCase() + card.brand.slice(1)
 	return `${brand} •••• ${card.last4}`
 }

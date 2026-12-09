@@ -4,7 +4,7 @@ import { isInAppPath, LOGIN_PATH, type LegalDocumentField } from './routes'
  * Version of one document, as Billing rules & legal publishes it: version 0
  * and no date while it was never published.
  */
-export interface LegalDocumentVersion {
+interface LegalDocumentVersion {
 	version: number
 	publishedAt: string | null
 }

@@ -5,13 +5,13 @@ import { fromMinorUnits, toMinorUnits } from '../../composables/useMoneyFormat'
 export type CreditMode = 'credit_to_balance' | 'refund' | 'reduce_amount_due'
 
 /** Why an invoice cannot be credited. */
-export type CreditBlockReason =
+type CreditBlockReason =
 	| 'draft'
 	| 'void'
 	| 'uncollectible'
 	| 'fully_credited'
 
-export interface PreviewLine {
+interface PreviewLine {
 	description: string
 	quantity: number | null
 	amount: number
@@ -20,7 +20,7 @@ export interface PreviewLine {
 	periodEnd: string | null
 }
 
-export interface PriorCredit {
+interface PriorCredit {
 	number: string
 	amount: number
 	currency: string
@@ -35,7 +35,7 @@ export interface PaymentCard {
 }
 
 /** The invoice a credit note is written against. */
-export interface PreviewInvoice {
+interface PreviewInvoice {
 	_id: string
 	number: string | null
 	status: string

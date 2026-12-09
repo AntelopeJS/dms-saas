@@ -21,7 +21,7 @@ export interface AccessTimelineEntry {
 	isUpcoming: boolean
 }
 
-export interface WorkspaceOwnerContact {
+interface WorkspaceOwnerContact {
 	name: string | null
 	email: string
 }
@@ -41,7 +41,7 @@ export interface UnpaidInvoiceRef {
 	hostedInvoiceUrl: string | null
 }
 
-export interface BlockedWorkspaceSummary {
+interface BlockedWorkspaceSummary {
 	_id: string
 	name: string
 	planId: string | null
@@ -65,7 +65,7 @@ export interface WorkspaceAccessDetails {
 	otherWorkspaces: OtherWorkspace[]
 }
 
-export interface WorkspaceDeletionView {
+interface WorkspaceDeletionView {
 	at: string
 	isByCaller: boolean
 	byName: string | null

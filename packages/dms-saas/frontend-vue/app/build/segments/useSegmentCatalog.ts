@@ -5,7 +5,7 @@ import type {
 	SegmentScope,
 } from './types'
 
-export const SEGMENT_FIELDS_URL = '/api/saas/segments/fields'
+const SEGMENT_FIELDS_URL = '/api/saas/segments/fields'
 
 const EMPTY_CATALOG: SegmentFieldsCatalog = {
 	fields: [],
