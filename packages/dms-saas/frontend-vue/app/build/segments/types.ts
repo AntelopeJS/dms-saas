@@ -26,7 +26,7 @@ export type SegmentFieldType =
 export type SegmentFieldUnit = 'currency' | 'days' | 'count'
 
 /** One value of an enum field, as the server names it. */
-export interface SegmentEnumOption {
+interface SegmentEnumOption {
 	value: string
 	labelKey: string
 	tone?: string
@@ -101,7 +101,7 @@ export type StoredSegmentRules =
 	| undefined
 
 /** A user a preview names among its matches. */
-export interface SegmentPreviewUser {
+interface SegmentPreviewUser {
 	_id: string
 	name: string
 	email: string

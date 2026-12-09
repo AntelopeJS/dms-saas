@@ -210,7 +210,7 @@ const DEFAULT_VALUE_BY_KIND: Record<SegmentValueKind, () => SegmentScalar> = {
 }
 
 /** The value a rule starts with for a field and an operator. */
-export function defaultSegmentValue(
+function defaultSegmentValue(
 	field: SegmentFieldDefinition | undefined,
 	operator: SegmentOperator,
 ): SegmentValue {

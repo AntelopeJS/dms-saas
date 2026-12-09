@@ -8,7 +8,7 @@ export type LiveFormScalar = boolean | number | string
 export type LiveFormValues = ReadonlyMap<string, LiveFormScalar>
 
 /** A value of a form field as a change reports it: scalars, lists, nested fields. */
-export type LiveFormField =
+type LiveFormField =
 	| LiveFormScalar
 	| null
 	| LiveFormField[]

@@ -7,7 +7,7 @@ import {
 } from '../plan-catalog'
 import type { RegistrationPaymentMethodPolicy } from '../../types/runtime-config'
 
-export type PlanBillingMode = 'flat' | 'seat'
+type PlanBillingMode = 'flat' | 'seat'
 export type RefundMode = 'full' | 'prorated'
 
 /** A public plan, as `/api/saas/pricing` and `/api/saas/register/plan` send it. */
@@ -31,7 +31,7 @@ export interface PublicPlan {
 	featureValues: Record<string, PlanFeatureValue>
 }
 
-export interface PublicMoneyBackGuarantee {
+interface PublicMoneyBackGuarantee {
 	windowDays: number
 	mode: RefundMode
 }
