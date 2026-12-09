@@ -7,11 +7,12 @@ import { antelopeKnipConfig } from "../../knip.config.ts";
  * package. The suite imports the Vue the frontend layer's composables run on
  * by path (`test/helpers/frontend-vue.ts`): the layer's own `package.json`
  * declares it. The DMS declarations the suite's typecheck reads import
- * `jsonwebtoken`, whose types the DMS does not depend on.
+ * `jsonwebtoken`, whose types the DMS does not depend on. The frontend layer's
+ * e-mail templates import `vue-i18n`, which the DMS frontend provides.
  */
 export default antelopeKnipConfig({
   entry: ["test/**/*.test.ts"],
   project: ["test/**/*.ts"],
   ignoreBinaries: ["stripe"],
-  ignoreDependencies: ["vue", "@types/jsonwebtoken"],
+  ignoreDependencies: ["vue", "vue-i18n", "@types/jsonwebtoken"],
 });
