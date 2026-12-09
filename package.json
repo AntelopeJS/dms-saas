@@ -32,7 +32,7 @@
     "@antelopejs/interface-dms": "~0.18.0",
     "@antelopejs/interface-dms-automation": "~0.7.5",
     "@antelopejs/mongodb": "~1.9.0",
-    "@antelopejs/tooling-configs": "~0.10.22",
+    "@antelopejs/tooling-configs": "0.10.24-next.571.g9cbc319",
     "@playwright/test": "~1.65.0",
     "@types/node": "^24.19.4",
     "dotenv": "^17.4.2",
