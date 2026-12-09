@@ -153,9 +153,7 @@ async function onWorkspaceCreated(
 				variant="ghost"
 				class="border-default bg-elevated text-highlighted hover:border-accented hover:bg-elevated relative flex gap-2.5 border text-left font-normal duration-150"
 				:class="
-					collapsed
-						? 'size-9 justify-center p-1'
-						: 'w-full px-2.5 py-2.25'
+					collapsed ? 'size-9 justify-center p-1' : 'w-full px-2.5 py-2.25'
 				"
 				:aria-label="$t(`${KEYS}.title`)"
 			>
