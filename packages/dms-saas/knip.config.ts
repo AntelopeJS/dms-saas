@@ -17,8 +17,8 @@ const config = antelopeKnipConfig({
 const frontend = config.workspaces?.["frontend-vue"];
 
 /**
- * dms-frontend loads `dms.server.ts` and `dms.email.ts` from the layer by
- * name, as it loads `dms.frontend.ts`, and the preset lists only the latter.
+ * dms-frontend loads `dms.server.ts` from the layer by name, as it loads
+ * `dms.frontend.ts`, and the preset does not list it.
  */
 export default {
   ...config,
@@ -26,11 +26,7 @@ export default {
     ...config.workspaces,
     "frontend-vue": {
       ...frontend,
-      entry: [
-        ...[frontend?.entry ?? []].flat(),
-        "dms.server.ts",
-        "dms.email.ts",
-      ],
+      entry: [...[frontend?.entry ?? []].flat(), "dms.server.ts"],
     },
   },
 };
