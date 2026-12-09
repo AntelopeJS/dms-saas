@@ -15,7 +15,8 @@
 	},
 	"dependencies": {
 		"@stripe/stripe-js": "^4.10.0",
-		"vue": "^3.5.18"
+		"vue": "^3.5.18",
+		"vue-i18n": "^11.4.15"
 	},
 	"devDependencies": {
 		"@antelopejs/dms-eslint-plugin": "~0.0.1",
