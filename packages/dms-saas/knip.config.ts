@@ -7,26 +7,9 @@ import { antelopeKnipConfig } from "../../knip.config.ts";
  * package. The DMS declarations the suite's typecheck reads import
  * `jsonwebtoken`, whose types the DMS does not depend on.
  */
-const config = antelopeKnipConfig({
+export default antelopeKnipConfig({
   entry: ["test/**/*.test.ts"],
   project: ["test/**/*.ts"],
   ignoreBinaries: ["stripe"],
   ignoreDependencies: ["@types/jsonwebtoken"],
 });
-
-const frontend = config.workspaces?.["frontend-vue"];
-
-/**
- * dms-frontend loads `dms.server.ts` from the layer by name, as it loads
- * `dms.frontend.ts`, and the preset does not list it.
- */
-export default {
-  ...config,
-  workspaces: {
-    ...config.workspaces,
-    "frontend-vue": {
-      ...frontend,
-      entry: [...[frontend?.entry ?? []].flat(), "dms.server.ts"],
-    },
-  },
-};
