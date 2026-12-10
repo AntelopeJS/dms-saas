@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.13.1
+
+[compare changes](https://github.com/AntelopeJS/dms-saas/compare/interface-v0.13.0...interface-v0.13.1)
+
+### 💅 Refactors
+
+- Run Knip in full and remove the dead code it reports ([#400](https://github.com/AntelopeJS/dms-saas/pull/400))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.13.0
 
 [compare changes](https://github.com/AntelopeJS/dms-saas/compare/interface-v0.12.4...interface-v0.13.0)

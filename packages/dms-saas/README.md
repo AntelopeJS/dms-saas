@@ -76,7 +76,7 @@ Then point a Stripe webhook at `https://<api>/api/saas/webhooks/stripe`, and pub
 | `@antelopejs/interface-database-decorators` | `~0.5.5`  | `0.5.5`     |
 | `@antelopejs/interface-dms`                 | `~0.18.0` | `0.18.0`    |
 | `@antelopejs/interface-dms-automation`      | `~0.7.5`  | `0.7.5`     |
-| `@antelopejs/interface-dms-saas`            | `~0.13.0` | `0.13.0`    |
+| `@antelopejs/interface-dms-saas`            | `~0.13.1` | `0.13.1`    |
 | `@antelopejs/interface-email`               | `~0.2.2`  | `0.2.2`     |
 | `@antelopejs/interface-file-storage`        | `~0.1.8`  | `0.1.10`    |
 
