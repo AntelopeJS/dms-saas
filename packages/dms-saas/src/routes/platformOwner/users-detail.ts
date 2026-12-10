@@ -22,7 +22,7 @@ import {
 import type { ItemsPayload } from "./block-payloads";
 
 /** The segments a user belongs to, for the user page's Segments tab. */
-export interface UserSegmentMatches {
+interface UserSegmentMatches {
   items: UserSegmentMatch[];
 }
 

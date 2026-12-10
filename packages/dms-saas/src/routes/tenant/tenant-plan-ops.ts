@@ -83,7 +83,7 @@ export interface ChangePlanBody {
 }
 
 /** How an immediate change bills the difference with the plan it leaves. */
-export interface ImmediateChangeBilling {
+interface ImmediateChangeBilling {
   /**
    * `create_prorations` adds the difference to the next invoice (operator
    * changes); `always_invoice` charges it at once (an owner's upgrade).
@@ -105,7 +105,7 @@ interface StripePlanChange {
 }
 
 /** The payment the owner must authenticate before an upgrade applies. */
-export interface UpgradeAuthentication {
+interface UpgradeAuthentication {
   clientSecret: string;
 }
 
@@ -140,7 +140,7 @@ export interface OfferedPlanView extends TenantPlanView {
 }
 
 /** Seats the workspace holds: members and pending invitations each take one. */
-export interface SeatsInUse {
+interface SeatsInUse {
   members: number;
   pendingInvites: number;
   occupied: number;

@@ -34,7 +34,7 @@ const INVOICE_DOCUMENT_TYPE = "invoice";
 const PAYMENT_INTENT_EXPANSION = "payments.data.payment.payment_intent";
 
 /** A credit note already issued against the invoice, as the dialog lists it. */
-export interface PriorCredit {
+interface PriorCredit {
   number: string;
   amount: number;
   currency: string;

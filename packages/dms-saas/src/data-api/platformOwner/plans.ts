@@ -67,7 +67,7 @@ const BILLING_MODE_ITEMS = PLAN_BILLING_MODES.map((value) => ({
 }));
 
 /** Whether a plan is sold (`on_sale`) or kept for its customers (`legacy`). */
-export const PLAN_SALE_STATUSES = ["on_sale", "legacy"] as const;
+const PLAN_SALE_STATUSES = ["on_sale", "legacy"] as const;
 export type PlanSaleStatus = (typeof PLAN_SALE_STATUSES)[number];
 
 const SALE_STATUS_ITEMS = PLAN_SALE_STATUSES.map((value) => ({

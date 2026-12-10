@@ -27,7 +27,7 @@ export function canRecoverComplimentarySubscription(
   );
 }
 
-export function paidUsagePeriods(
+function paidUsagePeriods(
   subscription: TenantSubscription | null | undefined,
 ): PaidUsagePeriod[] {
   return subscription?.paidUsagePeriods ?? [];

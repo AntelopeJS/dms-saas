@@ -30,7 +30,7 @@ export interface NextInvoiceRef {
 }
 
 /** The workspace owner as an operator dialog names them. */
-export interface OwnerRef {
+interface OwnerRef {
   name: string | null;
   email: string | null;
 }
@@ -48,7 +48,7 @@ export interface SuspensionImpact {
 }
 
 /** A plan an operator can grant complimentary access on. */
-export interface ComplimentaryPlanOption {
+interface ComplimentaryPlanOption {
   id: string;
   name: string;
   unitAmountMinor: number;

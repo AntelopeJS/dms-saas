@@ -355,7 +355,7 @@ export async function listWorkspaceDirectory(
 }
 
 /** One member of a segment, with the contact data campaign mail needs. */
-export type SegmentUserItem = {
+type SegmentUserItem = {
   userId: string;
   email: string;
   name: string | null;

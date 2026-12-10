@@ -25,7 +25,7 @@
 export const SESSION_ESTABLISH_ENDPOINT = '/auth/establish'
 
 /** DMS API route that provisions the workspace and mints that token pair. */
-export const WORKSPACE_FINALIZE_ENDPOINT = '/api/saas/register/finalize'
+const WORKSPACE_FINALIZE_ENDPOINT = '/api/saas/register/finalize'
 
 /** The completion form as the visitor left it, plus the card if one was taken. */
 export interface WorkspaceFinalization {
@@ -36,7 +36,7 @@ export interface WorkspaceFinalization {
 	requestedPlanId?: string
 }
 
-export interface WorkspaceFinalizationPayload {
+interface WorkspaceFinalizationPayload {
 	tenant_assignment_token: string
 	workspaceName: string
 	paymentMethodId?: string

@@ -8,7 +8,7 @@ import { STATUS_TONES, WORKSPACE_STATUS_ORDER } from "./status-vocabulary";
  */
 export type SegmentFieldCatalog = "workspace" | "user";
 
-export type SegmentFieldType =
+type SegmentFieldType =
   | "string"
   | "number"
   | "boolean"
@@ -19,7 +19,7 @@ export type SegmentFieldType =
 export type SegmentValueKind = "string" | "number" | "boolean" | "date";
 
 /** The heading a field is listed under in the builder's field picker. */
-export type SegmentFieldGroup =
+type SegmentFieldGroup =
   | "identity"
   | "activity"
   | "memberships"
@@ -27,7 +27,7 @@ export type SegmentFieldGroup =
   | "billing";
 
 /** One value of an enum field, named for people. */
-export interface SegmentEnumOption {
+interface SegmentEnumOption {
   value: string;
   /** i18n key of the label (no `$` prefix). */
   labelKey: string;
@@ -305,7 +305,7 @@ export const SEGMENT_FIELDS: readonly SegmentFieldDefinition[] =
 export const USER_SEGMENT_FIELDS: readonly SegmentFieldDefinition[] =
   USER_FIELD_SPECS.map(defineField);
 
-export function getSegmentFields(
+function getSegmentFields(
   catalog: SegmentFieldCatalog,
 ): readonly SegmentFieldDefinition[] {
   return catalog === "user" ? USER_SEGMENT_FIELDS : SEGMENT_FIELDS;

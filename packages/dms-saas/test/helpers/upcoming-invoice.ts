@@ -18,7 +18,7 @@ export const NOW = new Date("2026-09-15T12:00:00.000Z");
 export const CYCLE_START = new Date("2026-09-01T00:00:00.000Z");
 export const CYCLE_END = new Date("2026-10-01T00:00:00.000Z");
 export const NEXT_CYCLE_END = new Date("2026-11-01T00:00:00.000Z");
-export const PAID_PLAN_ID = "plan-pro";
+const PAID_PLAN_ID = "plan-pro";
 export const FREE_PLAN_ID = "plan-free";
 export const SUBSCRIPTION_ID = "sub_current";
 export const STRIPE_CONFIG = {
@@ -72,7 +72,7 @@ export async function seedPreviewWorkspace(
   return { tenantId, customerId };
 }
 
-export function frenchVat(): Stripe.TaxRate {
+function frenchVat(): Stripe.TaxRate {
   return fromPartial<Stripe.TaxRate>({
     id: FRENCH_VAT_ID,
     country: "fr",
@@ -84,7 +84,7 @@ export function frenchVat(): Stripe.TaxRate {
   });
 }
 
-export function germanReverseCharge(): Stripe.TaxRate {
+function germanReverseCharge(): Stripe.TaxRate {
   return fromPartial<Stripe.TaxRate>({
     ...frenchVat(),
     id: GERMAN_REVERSE_CHARGE_ID,

@@ -43,7 +43,7 @@ const MONTHS_PER_INTERVAL: Record<PlanInterval, number> = {
 export type PlanChangeKind = "upgrade" | "downgrade" | "checkout" | "free";
 
 /** The recurring charge once the change is in force. */
-export interface PlanChangeRenewal {
+interface PlanChangeRenewal {
   at: Date | null;
   amountExcludingTaxMinorUnits: number;
   interval: PlanInterval;

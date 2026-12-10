@@ -51,7 +51,7 @@ const NO_CARD: CardDetails = { fingerprint: null, billingAddress: undefined };
 export type CardRequirement = "none" | "payment" | "verification";
 
 /** One plan of the creation form, with what choosing it asks for. */
-export interface WorkspaceCreatePlanOption {
+interface WorkspaceCreatePlanOption {
   _id: string;
   name: string;
   description: string;
@@ -68,7 +68,7 @@ export interface WorkspaceCreatePlanOption {
 }
 
 /** The per-card rule of free workspaces, as the form explains it. */
-export interface FreePerCardRule {
+interface FreePerCardRule {
   limit: number;
   /** The caller's own free workspaces that already rest on a card. */
   usedBy: string[];

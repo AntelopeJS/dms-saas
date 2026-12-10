@@ -22,7 +22,7 @@ const BOOLEAN: JsonSchema = { type: "boolean" };
 const PLAN_DIRECTIONS = ["upgrade", "downgrade"] as const;
 
 /** Settings a trigger reads, and which events they let through. */
-export interface TriggerFilter<E extends AutomationEventName, C> {
+interface TriggerFilter<E extends AutomationEventName, C> {
   config: z.ZodType<C>;
   matches(config: C, payload: AutomationEventPayloads[E]): boolean;
 }

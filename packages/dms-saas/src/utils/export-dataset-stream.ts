@@ -2,7 +2,7 @@ import { Readable } from "node:stream";
 import type { TenantExportArchive } from "@antelopejs/interface-dms/hooks";
 
 /** Rows fetched per round-trip while streaming a dataset into an export. */
-export const EXPORT_DATASET_BATCH_SIZE = 200;
+const EXPORT_DATASET_BATCH_SIZE = 200;
 
 const NDJSON_LINE_SEPARATOR = "\n";
 const NDJSON_EXTENSION = "jsonl";

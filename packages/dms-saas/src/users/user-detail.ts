@@ -31,7 +31,7 @@ export interface MoneyTotal {
 }
 
 /** The device and place of the user's latest session. */
-export interface LastSession {
+interface LastSession {
   browser: string;
   os: string;
   location: string;

@@ -164,7 +164,7 @@ export function computePlanTaxSync(
 }
 
 /** A legal document's release as the page shows it beside its text. */
-export interface LegalDocumentRelease extends LegalDocumentVersion {
+interface LegalDocumentRelease extends LegalDocumentVersion {
   path: string;
 }
 

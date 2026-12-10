@@ -26,7 +26,7 @@ import { listMyWorkspaces } from "./my-workspaces";
 const HTTP_NOT_FOUND = 404;
 
 /** Seats as the members page counts them; `maxMembers` null when unlimited. */
-export interface WorkspaceSeatsOverview {
+interface WorkspaceSeatsOverview {
   members: number;
   pendingInvites: number;
   occupied: number;
@@ -46,7 +46,7 @@ export interface WorkspacePlanOverview {
   renewsAt: Date | null;
 }
 
-export interface WorkspaceOwnerOverview {
+interface WorkspaceOwnerOverview {
   userId: string;
   name: string;
   email: string;
@@ -54,7 +54,7 @@ export interface WorkspaceOwnerOverview {
 }
 
 /** Where the caller lands once the workspace is deleted. */
-export interface NextWorkspaceRef {
+interface NextWorkspaceRef {
   _id: string;
   name: string;
 }

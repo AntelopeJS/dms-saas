@@ -5,11 +5,7 @@ import { fromMinorUnits, toMinorUnits } from '../../composables/useMoneyFormat'
 export type CreditMode = 'credit_to_balance' | 'refund' | 'reduce_amount_due'
 
 /** Why an invoice cannot be credited. */
-type CreditBlockReason =
-	| 'draft'
-	| 'void'
-	| 'uncollectible'
-	| 'fully_credited'
+type CreditBlockReason = 'draft' | 'void' | 'uncollectible' | 'fully_credited'
 
 interface PreviewLine {
 	description: string

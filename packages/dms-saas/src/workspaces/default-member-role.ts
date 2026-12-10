@@ -33,7 +33,7 @@ const MEMBER_ROLE_TEXTS = new Map<string, RoleText>([
 ]);
 
 /** Tenant rows share one collection, so the role id carries the tenant. */
-export function defaultMemberRoleId(tenantId: string): string {
+function defaultMemberRoleId(tenantId: string): string {
   return `${tenantId}:${MEMBER_ROLE_SUFFIX}`;
 }
 

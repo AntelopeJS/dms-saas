@@ -3,7 +3,7 @@ import type { Tone } from '#dms-core/app/types/tone'
  * One colour per status across the module, mirrored from the backend's
  * `STATUS_TONES` (src/utils/status-vocabulary.ts); a test keeps them equal.
  */
-export const SAAS_STATUS_TONES = {
+const SAAS_STATUS_TONES = {
 	workspace: {
 		active: 'success',
 		trialing: 'info',

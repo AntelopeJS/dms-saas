@@ -17,7 +17,7 @@ const HTTP_BAD_REQUEST = 400;
 const MIN_BILLED_SEATS = 1;
 
 /** A plan as an upgrade dialog shows it: unit price, interval, mode. */
-export interface UpgradePlanTerms {
+interface UpgradePlanTerms {
   id: string;
   name: string;
   unitAmountMinor: number;
@@ -27,14 +27,14 @@ export interface UpgradePlanTerms {
 }
 
 /** One line of the prorated invoice Stripe previews for the upgrade. */
-export interface UpgradePreviewLine {
+interface UpgradePreviewLine {
   description: string | null;
   amountMinor: number;
   isProration: boolean;
 }
 
 /** The invoice figures Stripe priced, in minor units of `currency`. */
-export interface UpgradeInvoiceFigures {
+interface UpgradeInvoiceFigures {
   currency: string;
   lines: UpgradePreviewLine[];
   subtotalMinor: number;

@@ -13,7 +13,7 @@ export const CHECKOUT_OPERATION_PARAM = 'checkoutOperation'
 
 export type PlanBillingMode = 'flat' | 'seat'
 
-export type PlanAudience = 'any' | 'individual' | 'business'
+type PlanAudience = 'any' | 'individual' | 'business'
 
 export interface TenantPlanFeature {
 	featureId: string
@@ -25,7 +25,7 @@ export interface TenantPlanFeature {
 	order: number
 }
 
-export interface TenantPlanView {
+interface TenantPlanView {
 	_id: string
 	name: string
 	price: number
@@ -50,7 +50,7 @@ export interface OfferedPlanView extends TenantPlanView {
 	isOfferedToCustomerType: boolean
 }
 
-export interface CurrentPlan {
+interface CurrentPlan {
 	_id: string
 	name: string
 	description: string
@@ -62,7 +62,7 @@ export interface CurrentPlan {
 	trialDays: number
 }
 
-export interface PendingPlanChange {
+interface PendingPlanChange {
 	planId: string
 	planName: string
 	effectiveAt: string | null
@@ -113,7 +113,7 @@ export interface ChangePlanResult {
  */
 export type PlanChangeKind = 'upgrade' | 'downgrade' | 'checkout' | 'free'
 
-export interface PlanChangeLine {
+interface PlanChangeLine {
 	description: string | null
 	amountMinorUnits: number
 	quantity: number | null
@@ -122,7 +122,7 @@ export interface PlanChangeLine {
 	isProration: boolean
 }
 
-export interface PlanChangeTax {
+interface PlanChangeTax {
 	amountMinorUnits: number
 	ratePercentage: number | null
 	country: string | null
@@ -130,7 +130,7 @@ export interface PlanChangeTax {
 }
 
 /** The invoice Stripe issues for the change, priced before it applies. */
-export interface PlanChangeCharge {
+interface PlanChangeCharge {
 	currency: string
 	lines: PlanChangeLine[]
 	subtotalMinorUnits: number
@@ -141,7 +141,7 @@ export interface PlanChangeCharge {
 	amountDueMinorUnits: number
 }
 
-export interface PlanChangeRenewal {
+interface PlanChangeRenewal {
 	at: string | null
 	amountExcludingTaxMinorUnits: number
 	interval: PlanInterval

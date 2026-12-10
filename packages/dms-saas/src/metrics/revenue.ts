@@ -12,13 +12,13 @@ export interface PeriodRange {
 }
 
 /** One point of a chart series. */
-export interface SeriesPoint {
+interface SeriesPoint {
   x: string;
   y: number;
 }
 
 /** A named chart series; the name is an i18n key with `$`. */
-export interface ChartSeries {
+interface ChartSeries {
   name: string;
   data: SeriesPoint[];
 }

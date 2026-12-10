@@ -23,7 +23,7 @@ import { isBoolean, isNumber, isString } from "../utils/primitive-guards";
  * What a number feature holds: `0` turns it off, `-1` makes it
  * unlimited, and any whole number from 1 is a limit.
  */
-export const FEATURE_OFF_VALUE = 0;
+const FEATURE_OFF_VALUE = 0;
 
 const MIN_LIMIT = 1;
 const HTTP_BAD_REQUEST = 400;
@@ -61,7 +61,7 @@ const TRIMMED_FIELDS = [
   "borderLabel",
 ] as const satisfies readonly (keyof Plan)[];
 
-export const PLAN_WRITE_FIELDS = [
+const PLAN_WRITE_FIELDS = [
   "name",
   "slug",
   "description",

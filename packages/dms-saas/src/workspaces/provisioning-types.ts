@@ -36,7 +36,7 @@ export interface WorkspaceProvisioningPayload extends WorkspaceBillingProfile {
   extras?: TenantBeingProvisionedPayload["extras"];
 }
 
-export interface StripeCustomerProfile extends WorkspaceBillingProfile {
+interface StripeCustomerProfile extends WorkspaceBillingProfile {
   email: string;
   fallbackName: string;
 }

@@ -18,7 +18,7 @@ export interface UnpaidInvoiceRef {
 	hostedInvoiceUrl: string | null
 }
 
-export interface UnpaidInvoiceSummary extends UnpaidInvoiceRef {
+interface UnpaidInvoiceSummary extends UnpaidInvoiceRef {
 	/** Row the pay-invoice request names. */
 	invoiceId: string
 	failedAt: string | null

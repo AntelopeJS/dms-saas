@@ -8,7 +8,6 @@ import { createRenderer, defineComponent } from "./vue-runtime/index.mjs";
 export {
   type MaybeRefOrGetter,
   type Ref,
-  nextTick,
   ref,
   toValue,
 } from "./vue-runtime/index.mjs";

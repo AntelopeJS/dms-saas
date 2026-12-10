@@ -13,7 +13,7 @@ import { isString } from "../../src/utils/primitive-guards";
 export const mongoQueries = { RunQuery, ReadCursor, CloseCursor };
 
 /** A table's queries held back until the test lets them go or fail them. */
-export interface QueryHold {
+interface QueryHold {
   /** Lets the held queries through to the database. */
   release(): void;
   /** Fails the held queries with `error`, as a database that refuses them. */

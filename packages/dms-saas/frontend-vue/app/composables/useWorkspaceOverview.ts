@@ -4,14 +4,14 @@ import type { PlanBillingMode } from './useTenantPlan'
 const OVERVIEW_ENDPOINT = '/api/saas/workspaces/current/overview'
 
 /** Seats as the members page counts them; `maxMembers` null when unlimited. */
-export interface WorkspaceSeatsOverview {
+interface WorkspaceSeatsOverview {
 	members: number
 	pendingInvites: number
 	occupied: number
 	maxMembers: number | null
 }
 
-export interface WorkspacePlanOverview {
+interface WorkspacePlanOverview {
 	name: string
 	/** Billing state of the workspace. */
 	status: string
@@ -24,14 +24,14 @@ export interface WorkspacePlanOverview {
 	renewsAt: string | null
 }
 
-export interface WorkspaceOwnerOverview {
+interface WorkspaceOwnerOverview {
 	userId: string
 	name: string
 	email: string
 	isCaller: boolean
 }
 
-export interface NextWorkspaceRef {
+interface NextWorkspaceRef {
 	_id: string
 	name: string
 }

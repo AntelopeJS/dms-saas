@@ -69,7 +69,7 @@ async function reportUndelivered(
  *
  * @returns Whether the e-mail left
  */
-export async function sendOwnerInvitationEmail(
+async function sendOwnerInvitationEmail(
   invitation: OwnerInvitationEmail,
 ): Promise<InvitationEmailDelivery> {
   const delivery = await sendInvitationCommand({

@@ -24,7 +24,7 @@ type FieldKind = SegmentValueKind | "unknown";
 type Operand = Pick<SegmentCondition, "value">;
 
 /** A value a segment projection holds: a scalar, a date, or its workspaces. */
-export type ProjectionValue =
+type ProjectionValue =
   | string
   | number
   | boolean

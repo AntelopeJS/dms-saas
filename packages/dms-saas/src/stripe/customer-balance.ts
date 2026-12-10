@@ -1,14 +1,14 @@
 import { getStripeClient } from "./client";
 
 /** Stripe-owned balance fields for an active customer. */
-export interface AvailableStripeCustomerBalance {
+interface AvailableStripeCustomerBalance {
   status: "available";
   balanceMinorUnits: number;
   currency: string | null;
 }
 
 /** Balance marker returned when Stripe reports a deleted customer. */
-export interface DeletedStripeCustomerBalance {
+interface DeletedStripeCustomerBalance {
   status: "deleted";
   balanceMinorUnits: null;
   currency: null;

@@ -6,7 +6,7 @@ import type {
 } from "@antelopejs/interface-dms/base";
 import type { UpcomingInvoicePreview } from "@antelopejs/interface-dms-saas/billing";
 import type { PaymentMethodSummary } from "../billing-state/recovery";
-import type { Invoice, TenantBillingInfo } from "../db";
+import type { TenantBillingInfo } from "../db";
 import {
   composed,
   countParam,
@@ -38,7 +38,6 @@ export interface PaidInvoiceTotal {
 }
 
 const D = "saas.workspace_detail";
-const INVOICE_DOCUMENT = "invoice";
 const NO_VALUE = "—";
 
 function priceTimesSeats(view: WorkspaceOperatorView): ComposedText {
@@ -282,9 +281,4 @@ export function upcomingTimelineItems(
       time: valueText(dateParam(renewsAt, "day")),
     },
   ];
-}
-
-/** Whether a document is an invoice (the mirror also holds credit notes). */
-export function isInvoiceDocument(document: Invoice): boolean {
-  return document.documentType === INVOICE_DOCUMENT;
 }

@@ -16,7 +16,7 @@ export const SEGMENT_PREVIEW_SAMPLE_SIZE = 5;
 const PATH_SEPARATOR = ".";
 
 /** A user a preview names among its matches. */
-export interface SegmentPreviewUser {
+interface SegmentPreviewUser {
   _id: string;
   name: string;
   email: string;
@@ -27,7 +27,7 @@ export interface SegmentPreviewUser {
 }
 
 /** How many matching users one branch of an ANY group accounts for. */
-export interface SegmentPreviewSignal {
+interface SegmentPreviewSignal {
   path: string;
   count: number;
 }

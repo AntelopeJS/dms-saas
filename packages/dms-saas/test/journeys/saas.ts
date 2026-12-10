@@ -3,13 +3,10 @@ import { z } from "zod";
 import type { Answer, Journey, Json, JsonObject } from "./journey.ts";
 
 /** The module's HTTP API. */
-export const SAAS = "/api/saas";
+const SAAS = "/api/saas";
 
 /** The e2e playground's trusted backend calls (`e2e/playground/src/fixture.ts`). */
-export const FIXTURE = "/e2e-fixture";
-
-/** The tenant of a single-tenant DMS. */
-export const TENANT = "default";
+const FIXTURE = "/e2e-fixture";
 
 /** The signing secret the playground's webhook endpoint checks. */
 export const WEBHOOK_SECRET = "whsec_e2e_journeys";
@@ -91,7 +88,7 @@ export async function register(
 }
 
 /** The `Stripe-Signature` header Stripe sends for `payload`, signed with `secret` at `timestamp` (seconds). */
-export function stripeSignature(
+function stripeSignature(
   payload: string,
   secret: string,
   timestamp = Math.floor(Date.now() / 1000),

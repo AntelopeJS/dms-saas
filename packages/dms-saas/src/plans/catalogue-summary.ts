@@ -15,7 +15,7 @@ import {
 import { toMinorUnits } from "../utils/money";
 
 /** MRR of the plans billed in one currency. */
-export interface CurrencyMrr {
+interface CurrencyMrr {
   currency: string;
   mrr: number;
 }

@@ -29,14 +29,14 @@ export interface DatedWorkspace {
 }
 
 /** Past-due workspaces: how many, the MRR at risk, the first suspension. */
-export interface PastDueSummary {
+interface PastDueSummary {
   count: number;
   atRisk: ReportingTotal;
   firstSuspension: Date | null;
 }
 
 /** Trials ending soon, and what they bill once they convert. */
-export interface TrialsEndingSummary {
+interface TrialsEndingSummary {
   count: number;
   thenMrr: ReportingTotal;
 }

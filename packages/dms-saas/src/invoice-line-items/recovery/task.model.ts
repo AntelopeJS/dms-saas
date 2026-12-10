@@ -33,7 +33,7 @@ export type NewInvoiceLineInjection = Pick<
   | "providerIds"
 >;
 
-export function isInvoiceLineInjectionLeasable(
+function isInvoiceLineInjectionLeasable(
   task: InvoiceLineInjection,
   now: number,
 ): boolean {
