@@ -1,5 +1,36 @@
 # Changelog
 
+## v0.17.1
+
+[compare changes](https://github.com/AntelopeJS/dms-saas/compare/v0.17.0...v0.17.1)
+
+### 🩹 Fixes
+
+- Pin stable releases in place of -next previews ([#393](https://github.com/AntelopeJS/dms-saas/pull/393))
+
+### 💅 Refactors
+
+- **frontend:** Check frontend-vue with Knip and remove its dead code ([#397](https://github.com/AntelopeJS/dms-saas/pull/397))
+- Run Knip in full and remove the dead code it reports ([#400](https://github.com/AntelopeJS/dms-saas/pull/400))
+
+### 📖 Documentation
+
+- Drop AGENTS.md lines that restate a check or script ([#398](https://github.com/AntelopeJS/dms-saas/pull/398))
+
+### 📦 Build
+
+- **deps:** Depend on the stable tooling-configs 0.11.1 ([#399](https://github.com/AntelopeJS/dms-saas/pull/399))
+
+### 🏡 Chore
+
+- **playground:** Move auth-jwt to ~1.2.0 and mongodb to ~1.9.0 ([#394](https://github.com/AntelopeJS/dms-saas/pull/394))
+- **deps:** Update dependency @antelopejs/core to v1.25.4 ([#395](https://github.com/AntelopeJS/dms-saas/pull/395))
+- **deps:** Update dependency @antelopejs/tooling-configs to v0.10.23 ([#396](https://github.com/AntelopeJS/dms-saas/pull/396))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.17.0
 
 [compare changes](https://github.com/AntelopeJS/dms-saas/compare/v0.16.2...v0.17.0)
