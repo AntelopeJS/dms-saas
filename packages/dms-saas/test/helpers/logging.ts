@@ -5,7 +5,7 @@ import listener, {
 import { afterEach, beforeEach } from "vitest";
 
 /** A severity of {@link Logging.Level} by its name. */
-export type LogLevelName = keyof typeof Logging.Level;
+type LogLevelName = keyof typeof Logging.Level;
 
 /** The entries the module wrote to `Logging`, in order. */
 export interface LogCapture {

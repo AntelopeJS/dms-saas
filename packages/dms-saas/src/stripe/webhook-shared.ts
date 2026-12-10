@@ -26,7 +26,7 @@ import { isString } from "../utils/primitive-guards";
 export const ACTIVE_STATUS = "active" satisfies TenantSubscriptionStatus;
 export const TRIALING_STATUS = "trialing" satisfies TenantSubscriptionStatus;
 export const PAST_DUE_STATUS = "past_due" satisfies TenantSubscriptionStatus;
-export const CENTS_PER_UNIT = 100;
+const CENTS_PER_UNIT = 100;
 
 export interface TenantRef {
   _id: string;
@@ -139,7 +139,7 @@ export function asCustomerId(field: ExpandableReference): string | null {
 export const INVOICE_LINES_PAGE_SIZE = 100;
 const INVOICE_LINES_HARD_CAP = 1000;
 
-export function toInvoiceLine(line: Stripe.InvoiceLineItem): InvoiceLine {
+function toInvoiceLine(line: Stripe.InvoiceLineItem): InvoiceLine {
   return {
     description: line.description ?? "",
     quantity: line.quantity,
@@ -156,7 +156,7 @@ export function toInvoiceLine(line: Stripe.InvoiceLineItem): InvoiceLine {
  * show a breakdown that does not add up to the displayed total. A fetch
  * failure propagates so Stripe's redelivery replays the upsert.
  */
-export async function resolveInvoiceLines(
+async function resolveInvoiceLines(
   invoice: Stripe.Invoice,
 ): Promise<InvoiceLine[]> {
   if (!invoice.lines.has_more) return invoice.lines.data.map(toInvoiceLine);

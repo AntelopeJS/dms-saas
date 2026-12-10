@@ -179,7 +179,7 @@ export async function notifyTenantOwners(
   );
 }
 
-export async function resolvePlatformOwners(
+async function resolvePlatformOwners(
   excludeUserId?: string,
 ): Promise<string[]> {
   const userModel = GetModel(UserModel);

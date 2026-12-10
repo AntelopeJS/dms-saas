@@ -40,7 +40,7 @@ const HTTP_PAYMENT_REQUIRED = 402;
 const SETTLE_POLL_ATTEMPTS = 6;
 const SETTLE_POLL_INTERVAL_MS = 500;
 
-export interface ConfirmUpgradeBody {
+interface ConfirmUpgradeBody {
   planId: string;
 }
 

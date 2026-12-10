@@ -7,7 +7,7 @@ import { reconcileGuardedFreeChange } from "../plan-changes/guarded-landing";
 import { getRowInstance } from "../utils";
 
 /** Reconcile persisted deadlines even when Stripe webhooks are late or lost. */
-export async function reconcileGuardedDowngrades(): Promise<void> {
+async function reconcileGuardedDowngrades(): Promise<void> {
   const rows = await GetModel(TenantSubscriptionModel, CROSS_INSTANCE)
     .table.filter((row) => row.key("guardedPlanChange").ne(null))
     .run();

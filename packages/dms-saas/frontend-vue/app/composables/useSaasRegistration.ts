@@ -33,7 +33,7 @@ import {
 	snapshotRegistrationExtras,
 } from './registrationRules'
 
-export interface RegistrationForm {
+interface RegistrationForm {
 	email: string
 	password: string
 	name: string
@@ -42,7 +42,7 @@ export interface RegistrationForm {
 	skipsPaymentMethod: boolean
 }
 
-export type RegistrationTranslator = (
+type RegistrationTranslator = (
 	key: string,
 	params?: Record<string, string>,
 ) => string

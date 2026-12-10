@@ -48,7 +48,7 @@ export async function rollbackWorkspaceProvisioning(
 }
 
 /** Admits the rollback as a cancellation; the callback completes it with a deletion identity. */
-export async function admitRollbackCancellation(
+async function admitRollbackCancellation(
   tenantId?: string,
 ): Promise<() => Promise<string | undefined>> {
   if (!tenantId) return async () => undefined;
@@ -75,7 +75,7 @@ export async function admitRollbackCancellation(
 }
 
 /** Fires the tenant deletion hook, then deletes the tenant row, billing info and subscription. */
-export async function deleteTenantRecords(
+async function deleteTenantRecords(
   tenantId: string,
   deletionOperationId?: string,
 ): Promise<void> {

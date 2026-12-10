@@ -37,7 +37,7 @@ export const fake: StripeAccountFake = {
   writes: [],
 };
 
-export function resetFake(): void {
+function resetFake(): void {
   fake.failingPlanIds.clear();
   fake.products.clear();
   fake.prices.clear();
@@ -199,7 +199,7 @@ export function seededPlan(overrides: Partial<Plan> = {}): Plan {
  * row through the Mongo adapter drops its localized texts, so a sync is handed
  * the plan the previous step returned, not a re-read of the row.
  */
-export const known = new Map<string, Plan>();
+const known = new Map<string, Plan>();
 
 export async function store(plan: Plan): Promise<Plan> {
   await GetModel(PlanModel).insert(plan);
@@ -211,7 +211,7 @@ export async function refsOf(planId: string): Promise<PlanProviderRefs> {
   return (await GetModel(PlanModel).get(planId))?.paymentProviderRefs ?? {};
 }
 
-export function knownPlan(planId: string): Plan {
+function knownPlan(planId: string): Plan {
   const plan = known.get(planId);
   if (!plan) throw new Error(`Plan ${planId} was not stored`);
   return plan;

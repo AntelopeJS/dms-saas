@@ -45,7 +45,7 @@ export type AccessBlockReason =
   | "complimentary_expired";
 
 /** One dated step of how the workspace came to be blocked. */
-export type AccessTimelineKind =
+type AccessTimelineKind =
   | "invoice_issued"
   | "payment_failed"
   | "complimentary_ended"
@@ -77,7 +77,7 @@ export interface OtherWorkspace {
   isTenantOwner: boolean;
 }
 
-export interface BlockedWorkspaceSummary {
+interface BlockedWorkspaceSummary {
   _id: string;
   name: string;
   /** The plan the owner pays to reopen a workspace waiting for payment. */
@@ -91,7 +91,7 @@ export interface BlockedWorkspaceSummary {
  * why, since when and until when, what the caller can do about it, who to
  * ask otherwise, and where else they can go.
  */
-export interface WorkspaceAccessDetails {
+interface WorkspaceAccessDetails {
   blocked: boolean;
   reason: AccessBlockReason | null;
   workspace: BlockedWorkspaceSummary;
@@ -110,7 +110,7 @@ export interface WorkspaceAccessDetails {
 }
 
 /** An owner's deletion, as the restricted screen words it. */
-export interface WorkspaceDeletionView {
+interface WorkspaceDeletionView {
   at: Date;
   /** The caller deleted it: the screen says "you". */
   isByCaller: boolean;

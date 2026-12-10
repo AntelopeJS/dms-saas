@@ -42,7 +42,7 @@ interface UserRowInstance {
 }
 
 /** How many workspaces a user owns and belongs to without owning. */
-export interface UserWorkspaceCounts {
+interface UserWorkspaceCounts {
   owned: number;
   member: number;
 }

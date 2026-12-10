@@ -5,7 +5,7 @@ import type { UseApiDataOptions } from '#dms-core/app/composables/auth/useApiDat
 export type OnDemandUrl = () => string | null | undefined
 
 /** Query parameters of an on-demand read, read again for each request. */
-export type OnDemandQuery = UseApiDataOptions<unknown>['query']
+type OnDemandQuery = UseApiDataOptions<unknown>['query']
 
 export interface OnDemandReadOptions {
 	query?: OnDemandQuery

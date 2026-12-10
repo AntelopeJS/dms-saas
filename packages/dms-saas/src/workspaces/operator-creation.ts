@@ -40,7 +40,7 @@ const HTTP_INTERNAL_ERROR = 500;
  * checkout when they first sign in.
  */
 const WORKSPACE_ACCESS_MODELS = ["complimentary", "owner_pays"] as const;
-export type WorkspaceAccessModel = (typeof WORKSPACE_ACCESS_MODELS)[number];
+type WorkspaceAccessModel = (typeof WORKSPACE_ACCESS_MODELS)[number];
 
 /** The create-workspace form as the operator sends it. */
 export interface CreateWorkspaceBody {
@@ -77,7 +77,7 @@ export interface CreatedWorkspace {
  * The owner's invitation e-mail when the request answers: on its way, or
  * none for an owner who already had an account.
  */
-export type OwnerInvitationEmailState = "sending" | null;
+type OwnerInvitationEmailState = "sending" | null;
 
 interface SubscriptionTerms {
   status: TenantSubscriptionStatus;

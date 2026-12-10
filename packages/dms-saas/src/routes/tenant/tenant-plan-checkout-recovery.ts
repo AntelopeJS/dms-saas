@@ -32,12 +32,12 @@ export const UNRECORDED_CHECKOUT_TTL_MS = 15 * MS_PER_MINUTE;
  * admission: it is known before the session exists, and a stale cancel link
  * of an earlier checkout can never release a newer one.
  */
-export const CHECKOUT_CANCELLED_PARAM = "checkout";
-export const CHECKOUT_CANCELLED_VALUE = "cancelled";
+const CHECKOUT_CANCELLED_PARAM = "checkout";
+const CHECKOUT_CANCELLED_VALUE = "cancelled";
 export const CHECKOUT_OPERATION_PARAM = "checkoutOperation";
 
 /** The checkout a workspace is waiting on, as the owner's billing page sees it. */
-export interface PendingCheckout {
+interface PendingCheckout {
   targetPlanId: string | null;
   /** Where the owner can resume paying; null once nothing is left to pay. */
   checkoutUrl: string | null;

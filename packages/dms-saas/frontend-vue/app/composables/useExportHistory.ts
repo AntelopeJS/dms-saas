@@ -20,12 +20,12 @@ export const EXPORT_STATUS = {
 	failed: 'failed',
 } as const
 
-export interface ExportJobFailure {
+interface ExportJobFailure {
 	source: string
 	error: string
 }
 
-export interface ExportJobResult {
+interface ExportJobResult {
 	partial: boolean
 	failures: ExportJobFailure[]
 }
@@ -44,14 +44,14 @@ export interface ExportHistoryEntry {
 	createdAt: string
 }
 
-export interface ExportHistoryPage {
+interface ExportHistoryPage {
 	items: ExportHistoryEntry[]
 	hasMore: boolean
 	page: number
 	pageSize: number
 }
 
-export interface ExportDownloadNaming {
+interface ExportDownloadNaming {
 	filename?: string
 	extension?: string
 }

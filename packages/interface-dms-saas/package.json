@@ -61,8 +61,7 @@
     "build": "rimraf dist && tsc",
     "typecheck": "tsc --noEmit",
     "check:exports": "node scripts/check-exports.mjs",
-    "knip": "knip --dependencies",
-    "knip:all": "knip",
+    "knip": "knip",
     "release": "pnpm run build && release-it",
     "prepack": "pnpm run build"
   },

@@ -26,7 +26,7 @@ const BYTES_PER_KILOBYTE = 1_000
  * key of a message node with a `quantity` message (`{value}`, pluralised on
  * the scaled value) and a `price` message (`{price}`).
  */
-export interface PlanFeatureUnitScale {
+interface PlanFeatureUnitScale {
 	label: string
 	size: number
 }
@@ -43,7 +43,7 @@ export interface PlanFeatureUnitRule {
 type UnitKind = 'quantity' | 'price'
 
 /** Translates unit label keys, pluralised on `count`. */
-export type UnitLabelTranslator = (
+type UnitLabelTranslator = (
 	key: string,
 	params: Record<string, string>,
 	count: number,

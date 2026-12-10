@@ -5,20 +5,20 @@ import { currentProcedureOrigin } from "./interface";
  * Ports of an event a procedure's write caused; absent on an event a person,
  * Stripe, a cron or another module caused.
  */
-export type AutomationOriginFields = {
+type AutomationOriginFields = {
   originProcedureId?: string;
   originRunId?: string;
 };
 
 /** Ports every saas trigger carries. */
-export type SaasEventBase = AutomationOriginFields & {
+type SaasEventBase = AutomationOriginFields & {
   tenantId: string;
   /** Equal on every re-emission of the same event: effects deduplicate on it. */
   deliveryId: string;
   at: string;
 };
 
-export type SubscriptionStartedEvent = SaasEventBase & {
+type SubscriptionStartedEvent = SaasEventBase & {
   /** Stripe Checkout, or a workspace provisioned with a card on a Stripe-priced plan. */
   source: "checkout" | "provisioning";
   planId: string | null;
@@ -32,21 +32,21 @@ export type SubscriptionStartedEvent = SaasEventBase & {
   trialConsumptionRecorded: boolean;
 };
 
-export type SubscriptionCancelledEvent = SaasEventBase & {
+type SubscriptionCancelledEvent = SaasEventBase & {
   /** Stripe ended the subscription, or an owner deleted the workspace. */
   source: "stripe" | "workspace_deletion";
   /** Null for a workspace deleted without a Stripe subscription. */
   stripeSubscriptionId: string | null;
 };
 
-export type PaymentFailedEvent = SaasEventBase & {
+type PaymentFailedEvent = SaasEventBase & {
   invoiceId: string;
   invoiceNumber: string | null;
   amountDue: number;
   currency: string;
 };
 
-export type TrialEndingEvent = SaasEventBase & {
+type TrialEndingEvent = SaasEventBase & {
   trialEndsAt: string | null;
 };
 
@@ -56,7 +56,7 @@ export type TrialEndingEvent = SaasEventBase & {
  * never fail it. A resumed deletion hands it again with the same
  * `deliveryId`, so effects deduplicate on it.
  */
-export type TenantDeletedEvent = SaasEventBase & {
+type TenantDeletedEvent = SaasEventBase & {
   /** The deletion operation, absent when the hook ran without its context. */
   operationId?: string;
 };
@@ -65,7 +65,7 @@ export type TenantDeletedEvent = SaasEventBase & {
  * A workspace's billing state moved from one state to another. A suspension a
  * procedure made carries its origin ports.
  */
-export type BillingStateChangedEvent = SaasEventBase & {
+type BillingStateChangedEvent = SaasEventBase & {
   fromState: BillingState;
   toState: BillingState;
   planId: string | null;
@@ -79,7 +79,7 @@ export type BillingStateChangedEvent = SaasEventBase & {
  * A workspace moved to another effective plan. A change a procedure's write
  * published carries its origin ports.
  */
-export type PlanChangedEvent = SaasEventBase & {
+type PlanChangedEvent = SaasEventBase & {
   fromPlanId: string | null;
   toPlanId: string | null;
   fromPlanName: string | null;
@@ -89,7 +89,7 @@ export type PlanChangedEvent = SaasEventBase & {
 };
 
 /** A workspace invoice was paid in Stripe. Amounts are in minor units. */
-export type InvoicePaidEvent = SaasEventBase & {
+type InvoicePaidEvent = SaasEventBase & {
   invoiceId: string;
   invoiceNumber: string | null;
   amountPaid: number;
@@ -101,7 +101,7 @@ export type InvoicePaidEvent = SaasEventBase & {
 };
 
 /** A credit note was issued on a workspace invoice in Stripe. */
-export type CreditNoteIssuedEvent = SaasEventBase & {
+type CreditNoteIssuedEvent = SaasEventBase & {
   creditNoteId: string;
   number: string;
   invoiceId: string;
@@ -118,7 +118,7 @@ export type CreditNoteIssuedEvent = SaasEventBase & {
  * A refund on a workspace payment changed status in Stripe. Stripe does not
  * order its events: `at` is when Stripe created this one.
  */
-export type RefundUpdatedEvent = SaasEventBase & {
+type RefundUpdatedEvent = SaasEventBase & {
   refundId: string;
   status: RefundStatus;
   amount: number;
@@ -132,7 +132,7 @@ export type RefundUpdatedEvent = SaasEventBase & {
  * An owner deleted a workspace: access closed now, the data is deleted after
  * the retention period.
  */
-export type WorkspaceDeletionRequestedEvent = SaasEventBase & {
+type WorkspaceDeletionRequestedEvent = SaasEventBase & {
   requestedBy: string;
   planId: string | null;
   hadStripeSubscription: boolean;
@@ -142,7 +142,7 @@ export type WorkspaceDeletionRequestedEvent = SaasEventBase & {
 };
 
 /** A workspace's complimentary access ends in about three days. */
-export type FreeAccessEndingEvent = SaasEventBase & {
+type FreeAccessEndingEvent = SaasEventBase & {
   freeUntil: string;
   planId: string | null;
   /** Whole days from `at` to `freeUntil`, rounded down. */

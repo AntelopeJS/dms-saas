@@ -69,7 +69,7 @@ const REASON_TO_ERROR = new Map<string, RefundErrorMapping>([
   ],
 ]);
 
-export interface EligibleInvoice {
+interface EligibleInvoice {
   id: string;
   amountPaid: number;
   /** What is left to refund: the amount paid less the credit notes on it. */

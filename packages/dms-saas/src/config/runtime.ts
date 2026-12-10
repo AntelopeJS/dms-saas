@@ -170,7 +170,7 @@ export function getReportingCurrency(): string {
 }
 
 /** The configured hosts, else the host of the dashboard the DMS serves. */
-export async function getAllowedRedirectHosts(): Promise<string[]> {
+async function getAllowedRedirectHosts(): Promise<string[]> {
   const configured = runtimeConfig?.allowedRedirectHosts;
   if (configured) return configured;
   const clientBaseUrl = await GetClientBaseUrl();

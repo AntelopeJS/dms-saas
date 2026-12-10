@@ -69,7 +69,7 @@ export function invitationStatusOf(
  * The signup link the invitation email carries, built the same way so a link
  * handed over by an operator lands on the same screen as the email's.
  */
-export async function buildInvitationLink(
+async function buildInvitationLink(
   invite: Pick<UserInvite, "email" | "firstname" | "lastname">,
   token: string,
 ): Promise<string> {

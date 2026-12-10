@@ -62,7 +62,7 @@ export interface BalanceCreditCommandInput extends WorkspaceCommandInput {
   reason: string;
 }
 
-export interface EligibleUpgradePlan {
+interface EligibleUpgradePlan {
   id: string;
   name: string;
   price: number;

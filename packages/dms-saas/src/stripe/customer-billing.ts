@@ -78,7 +78,7 @@ const NON_EU_VAT_TAX_ID_TYPES = new Map<string, Stripe.TaxIdCreateParams.Type>([
   ["CA", "ca_gst_hst"],
 ]);
 
-export function resolveTaxIdType(
+function resolveTaxIdType(
   country: string | null | undefined,
 ): Stripe.TaxIdCreateParams.Type | undefined {
   if (!country) return undefined;

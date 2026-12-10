@@ -105,9 +105,7 @@ const INERT_SCHEDULE_STATUSES = new Set(["released", "canceled", "completed"]);
  * mirror while the live schedule still switches the billed price at renewal,
  * with no pending plan left to commit against.
  */
-export async function releaseSubscriptionSchedule(
-  scheduleId: string,
-): Promise<void> {
+async function releaseSubscriptionSchedule(scheduleId: string): Promise<void> {
   const stripe = getStripeClient();
   try {
     await stripe.subscriptionSchedules.release(scheduleId);

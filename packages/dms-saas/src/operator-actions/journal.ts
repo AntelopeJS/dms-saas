@@ -29,7 +29,7 @@ const RECONCILIATION_REQUIRED_CODE =
   "saas.errors.operator.reconciliation_required";
 
 /** Conservative retry limit within Stripe's minimum 24-hour retention. */
-export const CUSTOMER_BALANCE_CREDIT_SAFE_RETRY_WINDOW_MS =
+const CUSTOMER_BALANCE_CREDIT_SAFE_RETRY_WINDOW_MS =
   STRIPE_MINIMUM_IDEMPOTENCY_RETENTION_MS - STRIPE_IDEMPOTENCY_SAFETY_MARGIN_MS;
 
 export interface OperatorActor {
@@ -125,7 +125,7 @@ async function insertIntent(
   return inserted;
 }
 
-export async function ensureOperatorActionIntent(
+async function ensureOperatorActionIntent(
   model: OperatorActionModel,
   request: OperatorActionRequest,
 ): Promise<OperatorAction> {

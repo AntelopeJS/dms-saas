@@ -15,11 +15,7 @@ export const CREDIT_MODES = [
 export type CreditMode = (typeof CREDIT_MODES)[number];
 
 /** Why an invoice cannot be credited, shown in place of the credit form. */
-export type CreditBlockReason =
-  | "draft"
-  | "void"
-  | "uncollectible"
-  | "fully_credited";
+type CreditBlockReason = "draft" | "void" | "uncollectible" | "fully_credited";
 
 /** An invoice status as the module stores it or Stripe reports it. */
 type CreditableStatus = Stripe.Invoice.Status | BillingDocumentStatus;

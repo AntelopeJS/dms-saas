@@ -37,7 +37,7 @@ const CHECKOUT_EXPIRY_MARGIN_MS = MS_PER_MINUTE;
  * Session metadata key naming the trial identity a checkout reserved, so
  * whatever releases a session nobody paid can release its trial too.
  */
-export const TRIAL_IDENTITY_METADATA_KEY = "trialIdentityId";
+const TRIAL_IDENTITY_METADATA_KEY = "trialIdentityId";
 
 /**
  * Stripe Managed Payments (Stripe as merchant of record) applies to every

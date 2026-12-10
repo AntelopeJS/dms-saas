@@ -12,7 +12,7 @@ export const CREDIT_REASONS = [
   "other",
 ] as const;
 
-export type CreditReason = (typeof CREDIT_REASONS)[number];
+type CreditReason = (typeof CREDIT_REASONS)[number];
 
 /**
  * Metadata a credit note carries in Stripe, read back by the mirror: who

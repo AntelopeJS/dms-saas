@@ -49,7 +49,7 @@ export interface DirectoryOwner {
 }
 
 /** Billing rules that date a past-due suspension and a data deletion. */
-export interface DirectoryPolicy {
+interface DirectoryPolicy {
   /** Days from past due to automatic suspension; null when it is off. */
   autoSuspendDelayDays: number | null;
   retentionDays: number;

@@ -14,7 +14,7 @@ import {
 import { isString } from "./primitive-guards";
 
 /** A workspace condition, with the workspaces of the user that meet it. */
-export interface ExplainedWorkspaceRef extends Omit<
+interface ExplainedWorkspaceRef extends Omit<
   SegmentWorkspaceRef,
   "conditions"
 > {
@@ -32,10 +32,7 @@ export interface ExplainedGroup extends Omit<
 }
 
 /** One node of the rules a user meets. */
-export type ExplainedNode =
-  | SegmentCondition
-  | ExplainedGroup
-  | ExplainedWorkspaceRef;
+type ExplainedNode = SegmentCondition | ExplainedGroup | ExplainedWorkspaceRef;
 
 function explainWorkspaceRef(
   node: SegmentWorkspaceRef,

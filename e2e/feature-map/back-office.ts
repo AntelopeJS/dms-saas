@@ -16,7 +16,6 @@ export const covers = [
   "packages/dms-saas/src/operator-actions/types.ts",
   "packages/dms-saas/src/operator-actions/invitation-commands.ts",
   "packages/dms-saas/src/operator-actions/index.ts",
-  "packages/dms-saas/src/operator-actions/db/index.ts",
   "packages/dms-saas/src/operator-actions/db/operator-action.*",
   "packages/dms-saas/src/workspaces/operator-creation.ts",
   "packages/dms-saas/src/workspaces/operator-view.ts",

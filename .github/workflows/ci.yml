@@ -394,6 +394,12 @@ jobs:
     secrets:
       RELEASE_APP_ID: ${{ secrets.RELEASE_APP_ID }}
       RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+  interface-dms-saas-consumers:
+    permissions:
+      contents: read
+    uses: AntelopeJS/.github/.github/workflows/interface-consumers.yml@v2
+    with:
+      interface-directory: packages/interface-dms-saas
   verdict:
     needs:
       - ci
@@ -408,6 +414,7 @@ jobs:
       - e2e-report
       - ubuntu
       - renovate-sync
+      - interface-dms-saas-consumers
     if: ${{ !cancelled() }}
     permissions: {}
     uses: AntelopeJS/.github/.github/workflows/ci-verdict.yml@v2

@@ -5,10 +5,8 @@ import type {
 import { isString } from "../../src/utils/primitive-guards";
 
 export {
-  duplicatedLocaleKeys,
   flattenLocale,
   type LocaleTree,
-  localeFiles,
   readLocale,
 } from "../../scripts/checks/locale-files.mts";
 

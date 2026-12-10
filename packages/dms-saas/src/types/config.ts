@@ -17,7 +17,7 @@ export interface DmsSaasStripeConfig {
  * or set to `true` — is served by dms-saas; `false` frees the slug for the
  * consumer's own page.
  */
-export interface DmsSaasPublicScreensConfig {
+interface DmsSaasPublicScreensConfig {
   register?: boolean;
   /** The public plan catalogue on `/pricing`, linked from sign-in. */
   pricing?: boolean;
@@ -44,7 +44,7 @@ export const DEFAULT_REGISTRATION_PAYMENT_METHOD_POLICY: RegistrationPaymentMeth
   "required";
 
 /** Public registration flow settings. */
-export interface DmsSaasRegistrationConfig {
+interface DmsSaasRegistrationConfig {
   /**
    * Whether registration asks for a card. Defaults to `required`; `optional`
    * lets the visitor skip the card step, `none` never shows it and never
@@ -121,7 +121,7 @@ export interface DmsSaasConfig {
   billingEmails?: DmsSaasBillingEmailsConfig;
 }
 
-export interface DmsSaasBillingEmailsConfig {
+interface DmsSaasBillingEmailsConfig {
   enabled?: boolean;
   /**
    * How long an enricher may take before its e-mail leaves without its block.

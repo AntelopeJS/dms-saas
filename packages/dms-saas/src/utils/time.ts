@@ -1,7 +1,7 @@
 import { isNumber } from "./primitive-guards";
 
 export const MS_PER_DAY = 86400000;
-export const MS_PER_SECOND = 1000;
+const MS_PER_SECOND = 1000;
 
 export function stripeSecondsToDate(
   seconds: number | null | undefined,

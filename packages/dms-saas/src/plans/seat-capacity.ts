@@ -9,7 +9,7 @@ import { type User, UserModel } from "@antelopejs/interface-dms/auth/db";
 import type { Plan } from "../db";
 
 /** A platform owner holding a membership to support the workspace. */
-export interface PlatformSupportMember {
+interface PlatformSupportMember {
   userId: string;
   name: string;
   email: string;

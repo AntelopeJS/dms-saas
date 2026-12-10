@@ -53,9 +53,7 @@ export function useMoneyFormat() {
 const DEFAULT_FRACTION_DIGITS = 2
 
 /** Decimal places of a currency's minor unit: 2 for EUR, 0 for JPY. */
-export function currencyFractionDigits(
-	currency: string | null | undefined,
-): number {
+function currencyFractionDigits(currency: string | null | undefined): number {
 	return (
 		new Intl.NumberFormat('en', {
 			style: 'currency',

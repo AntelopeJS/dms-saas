@@ -5,7 +5,7 @@ import {
 
 export type NotificationSubjectInfo = ReturnType<typeof NotificationSubject>;
 
-export const SaasCategory = NotificationCategory("saas", {
+const SaasCategory = NotificationCategory("saas", {
   labelKey: "saas.notifications.category.label",
   descriptionKey: "saas.notifications.category.description",
   icon: "i-ph-buildings",

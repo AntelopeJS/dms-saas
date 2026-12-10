@@ -40,7 +40,7 @@ interface PlanOption {
 }
 
 /** The fields a rule can read, as the segment builder lists them. */
-export interface SegmentFieldsCatalog {
+interface SegmentFieldsCatalog {
   /** Fields of a workspace, inside a "user's workspaces" condition. */
   fields: readonly SegmentFieldDefinition[];
   /** Fields of a user, at the root of the rules. */
@@ -49,7 +49,7 @@ export interface SegmentFieldsCatalog {
 }
 
 /** What the preview route receives: the rules being edited. */
-export interface SegmentPreviewBody {
+interface SegmentPreviewBody {
   conditions?: JsonValue;
   /** The segment being edited, to compare with its saved version. */
   segmentId?: unknown;

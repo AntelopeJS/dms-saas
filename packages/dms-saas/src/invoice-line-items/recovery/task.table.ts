@@ -21,7 +21,7 @@ export const invoiceLineInjectionsTableName = "saas_invoice_line_injections";
  * There is no state an operator has to resolve: an invoice is always
  * finalized with the lines available, and a gap is reported, not held.
  */
-export const INVOICE_LINE_INJECTION_STATES = [
+const INVOICE_LINE_INJECTION_STATES = [
   "registered",
   "suspended",
   "finalizing",

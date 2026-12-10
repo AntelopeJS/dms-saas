@@ -24,7 +24,7 @@ const PROVISIONING_ATTEMPTS = 5;
  * expired) and it can be delivered: a creation gate still being prepared
  * belongs to its registration.
  */
-export function isLifecycleDeliveryClaimable(
+function isLifecycleDeliveryClaimable(
   delivery: LifecycleDelivery,
   now: number = Date.now(),
 ): boolean {

@@ -12,13 +12,13 @@ export interface PreviewableSubscription {
 }
 
 /** Local state lets Stripe be asked for the next invoice. */
-export interface PreviewableEligibility {
+interface PreviewableEligibility {
   isPreviewable: true;
   target: PreviewableSubscription;
 }
 
 /** Local state already answers: there is nothing Stripe could price. */
-export interface SettledEligibility {
+interface SettledEligibility {
   isPreviewable: false;
   outcome: PreviewOutcome;
 }

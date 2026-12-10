@@ -3,7 +3,7 @@ import { isRecord } from '../build/type-guards'
 import type { DmsSaasPublicRuntimeConfig } from '../types/runtime-config'
 
 /** A value of the consumer's capture: what survives a JSON round trip. */
-export type RegistrationExtraValue =
+type RegistrationExtraValue =
 	| string
 	| number
 	| boolean

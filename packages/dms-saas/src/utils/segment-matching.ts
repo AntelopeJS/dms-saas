@@ -331,7 +331,7 @@ export function buildUserProjection(
  * projections. Loads users, sessions (last activity) and cross-instance
  * memberships in parallel.
  */
-export async function loadUserProjectionsFrom(
+async function loadUserProjectionsFrom(
   workspaceProjections: readonly WorkspaceProjection[],
   now: Date = new Date(),
 ): Promise<UserProjection[]> {
@@ -395,9 +395,7 @@ const SEGMENT_RECOMPUTE_CONCURRENCY = 4;
  * updates `estimatedCount` + `lastEvaluatedAt` on each segment and rebuilds
  * the `user_segments` links. Shared by the cron and the create/edit handlers.
  */
-export async function recomputeSegments(
-  segments: readonly Segment[],
-): Promise<void> {
+async function recomputeSegments(segments: readonly Segment[]): Promise<void> {
   if (segments.length === 0) return;
   const planModel = GetModel(PlanModel);
   const userSegmentModel = GetModel(UserSegmentModel);

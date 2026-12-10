@@ -54,7 +54,7 @@ export interface PublicPlanCatalog {
 }
 
 /** The money-back guarantee as a visitor is promised it. */
-export interface PublicMoneyBackGuarantee {
+interface PublicMoneyBackGuarantee {
   windowDays: number;
   mode: RefundProrataMode;
 }

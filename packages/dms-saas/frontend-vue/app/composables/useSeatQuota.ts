@@ -1,14 +1,14 @@
 import type { ApiDataResult } from '#dms-core/app/composables/auth/useApiData'
 const SEAT_QUOTA_ENDPOINT = '/api/saas/tenant/seats'
 
-export interface PlatformSupportMember {
+interface PlatformSupportMember {
 	userId: string
 	name: string
 	email: string
 }
 
 /** A workspace owner a member is told to ask for more seats. */
-export interface SeatOwnerContact {
+interface SeatOwnerContact {
 	name: string
 	email: string
 }

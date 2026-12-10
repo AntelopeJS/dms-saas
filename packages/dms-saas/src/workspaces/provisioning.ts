@@ -56,13 +56,11 @@ const PENDING_PAYMENT_STATUS: TenantSubscriptionStatus = "pending_payment";
 export type {
   CardDetails,
   ProvisionedWorkspace,
-  StripeCustomerProfile,
   WorkspaceAddressInput,
   WorkspaceBillingProfile,
   WorkspaceCustomerType,
   WorkspaceProvisioningHandles,
   WorkspaceProvisioningInput,
-  WorkspaceProvisioningPayload,
 } from "./provisioning-types";
 import type {
   CardDetails,

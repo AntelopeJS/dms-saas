@@ -22,7 +22,7 @@ const INCOMPATIBLE_CODE = 'saas.errors.plan.incompatible'
 const UNLIMITED_RANK = Number.POSITIVE_INFINITY
 
 /** One feature that differs between two plans. */
-export interface PlanFeatureChange {
+interface PlanFeatureChange {
 	feature: TenantPlanFeature
 	from: unknown
 	to: unknown
@@ -66,7 +66,7 @@ export function canContinueToCheckout(readiness: CheckoutReadiness): boolean {
 }
 
 /** The named values the translation of a finding's code fills in. */
-export type PlanChangeMessageParams = Record<string, string | number>
+type PlanChangeMessageParams = Record<string, string | number>
 
 /** Something the workspace holds that the target plan does not allow. */
 export interface PlanChangeIncompatibility {
@@ -150,7 +150,7 @@ export function readUpgradeParam(
 }
 
 /** Whether a plan's seat cap holds the seats in use (negative means no cap). */
-export function fitsSeats(plan: OfferedPlanView, seats: SeatsInUse): boolean {
+function fitsSeats(plan: OfferedPlanView, seats: SeatsInUse): boolean {
 	return plan.maxMembers <= PLAN_UNLIMITED || plan.maxMembers >= seats.occupied
 }
 

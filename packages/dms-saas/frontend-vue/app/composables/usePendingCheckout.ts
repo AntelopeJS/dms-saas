@@ -14,7 +14,7 @@ export interface PendingCheckoutPrompt {
 	pending: PendingCheckout | null
 }
 
-export function isCheckoutInProgressError(error: unknown): boolean {
+function isCheckoutInProgressError(error: unknown): boolean {
 	return (
 		isApiFailure(error) && readApiErrorKey(error) === CHECKOUT_IN_PROGRESS_KEY
 	)
