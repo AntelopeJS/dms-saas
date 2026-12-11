@@ -48,13 +48,13 @@ A module may seed plans straight into the `db` plan table. It writes `name`, `de
 
 <!-- antelopejs-docs-compat:start -->
 
-| Package                                     | Supported | Tested with |
-| ------------------------------------------- | --------- | ----------- |
-| `@antelopejs/interface-core`                | `~0.5.1`  | `0.5.4`     |
-| `@antelopejs/interface-data-api`            | `~0.8.4`  | `0.8.4`     |
-| `@antelopejs/interface-database`            | `~0.4.3`  | `0.4.6`     |
-| `@antelopejs/interface-database-decorators` | `~0.5.4`  | `0.5.5`     |
-| `@antelopejs/interface-dms`                 | `~0.18.0` | `0.18.1`    |
+| Package                                     | Supported                   | Tested with                 |
+| ------------------------------------------- | --------------------------- | --------------------------- |
+| `@antelopejs/interface-core`                | `~0.5.1`                    | `0.5.4`                     |
+| `@antelopejs/interface-data-api`            | `~0.8.4`                    | `0.8.4`                     |
+| `@antelopejs/interface-database`            | `~0.4.3`                    | `0.4.6`                     |
+| `@antelopejs/interface-database-decorators` | `~0.5.4`                    | `0.5.5`                     |
+| `@antelopejs/interface-dms`                 | `0.18.2-next.1468.g715eb91` | `0.18.2-next.1468.g715eb91` |
 
 <!-- antelopejs-docs-compat:end -->
 
