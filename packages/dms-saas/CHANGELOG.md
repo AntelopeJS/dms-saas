@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.18.0
+
+[compare changes](https://github.com/AntelopeJS/dms-saas/compare/v0.17.1...v0.18.0)
+
+### 🩹 Fixes
+
+- **deps:** Update antelopejs packages ([#401](https://github.com/AntelopeJS/dms-saas/pull/401))
+- **deps:** Move interface-dms to ~0.19.0 and dms to ~0.28.0 ([#405](https://github.com/AntelopeJS/dms-saas/pull/405))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.17.1
 
 [compare changes](https://github.com/AntelopeJS/dms-saas/compare/v0.17.0...v0.17.1)
