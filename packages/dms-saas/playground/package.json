@@ -11,14 +11,14 @@
     "frontend:dev": "ajs dms dev"
   },
   "dependencies": {
-    "@antelopejs/dms": "~0.27.0",
+    "@antelopejs/dms": "0.27.1-next.1468.g715eb91",
     "@antelopejs/interface-api": "~0.3.6",
     "@antelopejs/interface-api-util": "~0.3.2",
     "@antelopejs/interface-core": "~0.5.1",
     "@antelopejs/interface-data-api": "~0.8.4",
     "@antelopejs/interface-database": "~0.4.6",
     "@antelopejs/interface-database-decorators": "~0.5.5",
-    "@antelopejs/interface-dms": "~0.18.0",
+    "@antelopejs/interface-dms": "0.18.2-next.1468.g715eb91",
     "@antelopejs/interface-dms-saas": "link:../../interface-dms-saas"
   },
   "devDependencies": {
