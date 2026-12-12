@@ -181,6 +181,8 @@ describe("workspace logo", () => {
       "invoices.jsonl",
       "credit-notes.jsonl",
       "refunds.jsonl",
+      "subscriptions.jsonl",
+      "billing-info.jsonl",
       "workspace-branding.jsonl",
       `files/${FIRST_LOGO.key}`,
     ]);

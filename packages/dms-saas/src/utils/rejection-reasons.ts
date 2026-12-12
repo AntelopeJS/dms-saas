@@ -8,3 +8,18 @@ export function rejectionReasons(
   }
   return reasons;
 }
+
+/**
+ * Throws what the rejected results of a `Promise.allSettled` failed with: the
+ * one reason as is, or an `AggregateError` of several under `message`.
+ * Returns when none rejected.
+ */
+export function throwRejections(
+  results: readonly PromiseSettledResult<unknown>[],
+  message: string,
+): void {
+  const failures = rejectionReasons(results);
+  if (failures.length === 0) return;
+  if (failures.length === 1) throw failures[0];
+  throw new AggregateError(failures, message);
+}
