@@ -23,7 +23,7 @@ importers:
         version: 0.0.2(eslint@10.16.0(jiti@2.7.0))
       '@antelopejs/tooling-configs':
         specifier: ~0.11.4
-        version: 0.11.4(@nuxt/eslint-config@1.17.0(@typescript-eslint/utils@8.70.0(eslint@10.16.0(jiti@2.7.0))(typescript@5.9.3))(@vue/compiler-sfc@3.5.47)(eslint@10.16.0(jiti@2.7.0))(typescript@5.9.3))
+        version: 0.11.7(@nuxt/eslint-config@1.17.0(@typescript-eslint/utils@8.70.0(eslint@10.16.0(jiti@2.7.0))(typescript@5.9.3))(@vue/compiler-sfc@3.5.47)(eslint@10.16.0(jiti@2.7.0))(typescript@5.9.3))
       '@nuxt/eslint-config':
         specifier: ^1.17.0
         version: 1.17.0(@typescript-eslint/utils@8.70.0(eslint@10.16.0(jiti@2.7.0))(typescript@5.9.3))(@vue/compiler-sfc@3.5.47)(eslint@10.16.0(jiti@2.7.0))(typescript@5.9.3)
@@ -58,8 +58,8 @@ packages:
       eslint:
         optional: true
 
-  '@antelopejs/tooling-configs@0.11.4':
-    resolution: {integrity: sha512-f93OFCI85tGOlYKkgVRUCYj1ycYSC3tYYMkiE0gE1GE2o00vhzNt8UMMkMeYuUJKBfPPnuLlZCxotSMkz/5pFw==}
+  '@antelopejs/tooling-configs@0.11.7':
+    resolution: {integrity: sha512-qL9nfXJjTPNf2aaPoF3t4LItQCodeXyufU8fxa9I1EPapJz24CZEKYKdOSndikRwDGBryJ1D1gk2wYKgMju+0w==}
     engines: {node: '>=22.18.0'}
     hasBin: true
     peerDependencies:
@@ -67,8 +67,8 @@ packages:
       eslint-plugin-perfectionist: '>=5.0.0'
       knip: '>=6.0.0'
       mongodb-memory-server: '>=10.0.0'
-      oxfmt: ^0.66.0 || ^0.77.0 || ^0.79.0 || ^0.80.0 || ^0.81.0
-      oxlint: 1.81.0 || 1.94.0 || 1.95.0 || 1.96.0
+      oxfmt: ^0.66.0 || ^0.77.0 || ^0.79.0 || ^0.80.0 || ^0.81.0 || ^0.82.0
+      oxlint: 1.81.0 || 1.94.0 || 1.95.0 || 1.96.0 || 1.97.0
       pixelmatch: '>=7.0.0'
       playwright-core: '>=1.56.0'
       sharp: '>=0.34.0'
@@ -609,8 +609,8 @@ packages:
   '@nuxtjs/color-mode@4.1.0':
     resolution: {integrity: sha512-RWXqS42JJjw6ngewTnWRlSsxajGKWEiI10zN4syr7p32HDIkQtwUr5qVqRpBnXcRXznu+2sZ0m40u2S/p8J2Hw==}
 
-  '@oxlint/plugins@1.96.0':
-    resolution: {integrity: sha512-BeFxs0TMVwJgHRbGGRsnTqgCgs3nst0VcCirPJAlxxezvJekrL321ZIpyQ5TwP3QomZtYzeL494gys/kmeM1ZQ==}
+  '@oxlint/plugins@1.97.0':
+    resolution: {integrity: sha512-8gNwgIg89/v9asupdwKOOapwDbDBDsLO9h9YYGCbg7oUe6UECENHST/4r92L5kwOOR+y853P2SI190gWru4K4g==}
     engines: {node: ^12.22.0 || ^14.17.0 || >=16.0.0}
 
   '@rolldown/pluginutils@1.1.1':
@@ -2463,8 +2463,8 @@ packages:
     resolution: {integrity: sha512-L3/cjhQ5E6lft0VCp/2mO3Ic74RnutKy3rz7iGwp/6w1hKcO262g2rbfacFyw6eBig5OdI0nu5PpuA0/WQs9Tw==}
     engines: {node: 20 || >=22}
 
-  minimatch@11.0.11:
-    resolution: {integrity: sha512-GGZfWn3zoRfFgA8C/jQuw2NYC9NRF8T9NpQARab2t1QDZg5zTnfOMtq/1RzIVv0/L5AAdtEZOguGVfQYCws6bQ==}
+  minimatch@11.0.12:
+    resolution: {integrity: sha512-dGyog28vhmnAFXZovYZ1g2HRZoWBXiVSkNSttBGkPU/1u33JN7ZX/iY+xsXbrDcTkkFfeG9kLrJ89IuHZvoxRg==}
     engines: {node: 20 || >=22}
 
   mlly@1.8.2:
@@ -3328,9 +3328,9 @@ snapshots:
     optionalDependencies:
       eslint: 10.16.0(jiti@2.7.0)
 
-  '@antelopejs/tooling-configs@0.11.4(@nuxt/eslint-config@1.17.0(@typescript-eslint/utils@8.70.0(eslint@10.16.0(jiti@2.7.0))(typescript@5.9.3))(@vue/compiler-sfc@3.5.47)(eslint@10.16.0(jiti@2.7.0))(typescript@5.9.3))':
+  '@antelopejs/tooling-configs@0.11.7(@nuxt/eslint-config@1.17.0(@typescript-eslint/utils@8.70.0(eslint@10.16.0(jiti@2.7.0))(typescript@5.9.3))(@vue/compiler-sfc@3.5.47)(eslint@10.16.0(jiti@2.7.0))(typescript@5.9.3))':
     dependencies:
-      '@oxlint/plugins': 1.96.0
+      '@oxlint/plugins': 1.97.0
       dts-bundle-generator: 9.5.1
       minimatch: 10.2.6
       semver: 7.8.6
@@ -4015,7 +4015,7 @@ snapshots:
       - rolldown
       - unplugin
 
-  '@oxlint/plugins@1.96.0': {}
+  '@oxlint/plugins@1.97.0': {}
 
   '@rolldown/pluginutils@1.1.1': {}
 
@@ -5145,7 +5145,7 @@ snapshots:
       eslint: 10.16.0(jiti@2.7.0)
       eslint-import-context: 0.1.9(unrs-resolver@1.13.0)
       is-glob: 4.0.3
-      minimatch: 11.0.11
+      minimatch: 11.0.12
       semver: 7.8.6
       stable-hash-x: 0.2.0
       unrs-resolver: 1.13.0
@@ -5684,7 +5684,7 @@ snapshots:
       '@isaacs/nonrecursive-glob-match': 1.1.0
       brace-expansion: 5.1.2
 
-  minimatch@11.0.11:
+  minimatch@11.0.12:
     dependencies:
       '@isaacs/nonrecursive-glob-match': 1.1.0
       brace-expansion: 5.1.4
