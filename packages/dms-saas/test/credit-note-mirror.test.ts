@@ -1,19 +1,23 @@
 import { randomUUID } from "node:crypto";
 import { ImplementInterface } from "@antelopejs/interface-core";
 import { GetModel } from "@antelopejs/interface-database-decorators";
+import { ExecuteHooks, Hook } from "@antelopejs/interface-dms/hooks";
 import * as notifications from "@antelopejs/interface-dms/notifications";
 import { fromPartial } from "@total-typescript/shoehorn";
 import type Stripe from "stripe";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   CreditNoteModel,
   InvoiceModel,
   TenantSubscriptionModel,
 } from "../src/db";
+import { registerSaasHookListeners } from "../src/hooks/register";
+import { CREDIT_NOTE_METADATA } from "../src/operator-billing/credit-note-request";
 import {
   handleCreditNoteCreated,
   handleCreditNoteVoided,
 } from "../src/stripe/webhook-credit-notes";
+import { ERASED_MEMBER_ID } from "../src/users/erasure";
 import { addTenantMember, createUser } from "./helpers/dms";
 import { useMongoDatabase } from "./helpers/mongo";
 import { useSuiteStripe } from "./helpers/stripe";
@@ -228,7 +232,27 @@ async function seedMirroredInvoice(): Promise<void> {
   retrieveInvoice = stubInvoiceRead();
 }
 
+beforeAll(registerSaasHookListeners);
 beforeEach(seedMirroredInvoice);
+
+/**
+ * Applies a credit note update to the note Stripe serves as Stripe does: the
+ * metadata it sends is merged in, and a key set to `""` is unset.
+ */
+function stubCreditNoteUpdate() {
+  return vi
+    .spyOn(stripe.write.creditNotes, "update")
+    .mockImplementation(async (_id, params) => {
+      const merged = { ...currentCreditNote.metadata, ...params?.metadata };
+      const metadata = Object.fromEntries(
+        Object.entries(merged).flatMap(([key, value]) =>
+          value === "" || value === null ? [] : [[key, String(value)]],
+        ),
+      );
+      currentCreditNote = { ...currentCreditNote, metadata };
+      return fromPartial(currentCreditNote);
+    });
+}
 
 describe("Stripe credit note mirror", () => {
   it("adds a linked negative billing row with Stripe PDF and details", async () => {
@@ -323,6 +347,43 @@ describe("Stripe credit note mirror", () => {
     expect(row?.voidedAt).toEqual(new Date(VOIDED_SECONDS * 1_000));
     expect(row?.amount).toBe(-3_600);
     expect(notifiedUserIds()).toEqual([workspace.ownerId]);
+  });
+});
+
+describe("Stripe credit note mirror after its issuer's deletion", () => {
+  it("names no deleted user when Stripe voids the credit note later", async () => {
+    const issuer = { _id: `operator-${randomUUID()}`, name: "Ada Operator" };
+    currentCreditNote = creditNoteFixture({
+      metadata: {
+        [CREDIT_NOTE_METADATA.issuedBy]: issuer._id,
+        [CREDIT_NOTE_METADATA.issuedByName]: issuer.name,
+        [CREDIT_NOTE_METADATA.reason]: "goodwill",
+      },
+    });
+    await handleCreditNoteCreated(createdEvent(currentCreditNote));
+    stubCreditNoteUpdate();
+
+    await ExecuteHooks(Hook.USER_DELETED, {
+      userId: issuer._id,
+      email: "ada@operator.example.test",
+      tenantIds: [],
+      reason: "self",
+    });
+    currentCreditNote = {
+      ...currentCreditNote,
+      status: "void",
+      voided_at: VOIDED_SECONDS,
+    };
+    await handleCreditNoteVoided(voidedEvent(currentCreditNote));
+
+    const erasedMetadata = {
+      [CREDIT_NOTE_METADATA.issuedBy]: ERASED_MEMBER_ID,
+      [CREDIT_NOTE_METADATA.reason]: "goodwill",
+    };
+    expect((await mirroredCreditNote())?.metadata).toEqual(erasedMetadata);
+    expect((await mirroredCreditNoteInvoice())?.metadata).toEqual(
+      erasedMetadata,
+    );
   });
 });
 

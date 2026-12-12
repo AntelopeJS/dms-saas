@@ -19,6 +19,7 @@ import {
 import { BillingEmailDeliveryModel } from "../billing-emails/db/billing-email-delivery.model";
 import { OperatorActionModel } from "../operator-actions/db/operator-action.model";
 import { CREDIT_NOTE_METADATA } from "../operator-billing/credit-note-request";
+import { getStripeClient } from "../stripe/client";
 import { getRowInstance } from "../utils/row-instance";
 import { throwRejections } from "../utils/rejection-reasons";
 import { ProvisioningAttemptModel } from "../workspaces/db/provisioning-attempt.model";
@@ -191,52 +192,72 @@ async function eraseSubscriptionUser({ userId }: UserDeletedHookPayload) {
   );
 }
 
-async function eraseCreditNoteIssuer({ userId }: UserDeletedHookPayload) {
-  const rows = await GetModel(CreditNoteModel, CROSS_INSTANCE)
-    .table.filter((row) =>
-      row.key("metadata").key(CREDIT_NOTE_METADATA.issuedBy, "").eq(userId),
-    )
-    .run();
-  const tenantIds = instancesOf(
-    rows.map((row) => CreditNoteModel.fromDatabase(row)),
-  );
-  await Promise.all(
-    tenantIds.map((tenantId) =>
-      GetModel(CreditNoteModel, tenantId)
-        .table.filter((row) =>
-          row.key("metadata").key(CREDIT_NOTE_METADATA.issuedBy, "").eq(userId),
-        )
-        .update((row) => ({
-          metadata: row.key("metadata").merge(ERASED_ISSUER),
-        }))
-        .run(),
-    ),
-  );
+async function eraseStripeCreditNoteIssuer(
+  stripeCreditNoteIds: ReadonlySet<string>,
+): Promise<void> {
+  const results: PromiseSettledResult<unknown>[] = [];
+  for (const stripeCreditNoteId of stripeCreditNoteIds) {
+    results.push(
+      ...(await Promise.allSettled([
+        getStripeClient().creditNotes.update(stripeCreditNoteId, {
+          metadata: ERASED_ISSUER,
+        }),
+      ])),
+    );
+  }
+  throwRejections(results, "Stripe credit note erasure failed");
 }
 
-async function eraseCreditNoteDocumentIssuer({
-  userId,
-}: UserDeletedHookPayload) {
-  const rows = await GetModel(InvoiceModel, CROSS_INSTANCE)
+function eraseCreditNoteRows(tenantId: string, userId: string) {
+  return GetModel(CreditNoteModel, tenantId)
     .table.filter((row) =>
       row.key("metadata").key(CREDIT_NOTE_METADATA.issuedBy, "").eq(userId),
     )
+    .update((row) => ({ metadata: row.key("metadata").merge(ERASED_ISSUER) }))
     .run();
-  const tenantIds = instancesOf(
-    rows.map((row) => InvoiceModel.fromDatabase(row)),
+}
+
+function eraseCreditNoteDocumentRows(tenantId: string, userId: string) {
+  return GetModel(InvoiceModel, tenantId)
+    .table.filter((row) =>
+      row.key("metadata").key(CREDIT_NOTE_METADATA.issuedBy, "").eq(userId),
+    )
+    .update((row) => ({ metadata: row.key("metadata").merge(ERASED_ISSUER) }))
+    .run();
+}
+
+async function eraseCreditNoteIssuer({ userId }: UserDeletedHookPayload) {
+  const [creditNoteRows, documentRows] = await Promise.all([
+    GetModel(CreditNoteModel, CROSS_INSTANCE)
+      .table.filter((row) =>
+        row.key("metadata").key(CREDIT_NOTE_METADATA.issuedBy, "").eq(userId),
+      )
+      .run(),
+    GetModel(InvoiceModel, CROSS_INSTANCE)
+      .table.filter((row) =>
+        row.key("metadata").key(CREDIT_NOTE_METADATA.issuedBy, "").eq(userId),
+      )
+      .run(),
+  ]);
+  const creditNotes = creditNoteRows.map((row) =>
+    CreditNoteModel.fromDatabase(row),
   );
-  await Promise.all(
-    tenantIds.map((tenantId) =>
-      GetModel(InvoiceModel, tenantId)
-        .table.filter((row) =>
-          row.key("metadata").key(CREDIT_NOTE_METADATA.issuedBy, "").eq(userId),
-        )
-        .update((row) => ({
-          metadata: row.key("metadata").merge(ERASED_ISSUER),
-        }))
-        .run(),
+  const documents = documentRows.map((row) => InvoiceModel.fromDatabase(row));
+  const stripeCreditNoteIds = new Set(
+    [...creditNotes, ...documents].flatMap((row) =>
+      row?.stripeCreditNoteId ? [row.stripeCreditNoteId] : [],
     ),
   );
+  const results = await Promise.allSettled([
+    eraseStripeCreditNoteIssuer(stripeCreditNoteIds),
+    ...instancesOf(creditNotes).map((tenantId) =>
+      eraseCreditNoteRows(tenantId, userId),
+    ),
+    ...instancesOf(documents).map((tenantId) =>
+      eraseCreditNoteDocumentRows(tenantId, userId),
+    ),
+  ]);
+  throwRejections(results, "Credit note issuer erasure failed");
 }
 
 async function eraseWorkspaceDirectoryOwner({
@@ -263,7 +284,6 @@ const ERASURE_STEPS: readonly ErasureStep[] = [
   erasePlanMigrationUser,
   eraseSubscriptionUser,
   eraseCreditNoteIssuer,
-  eraseCreditNoteDocumentIssuer,
   eraseWorkspaceDirectoryOwner,
 ];
 
@@ -271,8 +291,10 @@ const ERASURE_STEPS: readonly ErasureStep[] = [
  * Erases what the module keeps about a deleted user: their segment
  * memberships, the notes about them and the e-mail claims addressed to them
  * are deleted, and the rows that record them as an actor keep
- * {@link ERASED_MEMBER_ID} in their place. Every step is idempotent and runs
- * even when another one fails; the failures are thrown together once all ran.
+ * {@link ERASED_MEMBER_ID} in their place. The credit notes they issued keep it
+ * in their Stripe metadata too, which the mirror copies back on the next credit
+ * note event. Every step is idempotent and runs even when another one fails;
+ * the failures are thrown together once all ran.
  *
  * @param user The deleted user, as `Hook.USER_DELETED` hands them over
  */

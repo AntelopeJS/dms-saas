@@ -7,7 +7,7 @@ import {
 import type { User } from "@antelopejs/interface-dms/auth/db";
 import { ExecuteHooks, Hook } from "@antelopejs/interface-dms/hooks";
 import { fromPartial } from "@total-typescript/shoehorn";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { recomputeTenantBillingState } from "../src/billing-state";
 import { BillingEmailDelivery } from "../src/billing-emails/db/billing-email-delivery.table";
 import { BillingEmailDeliveryModel } from "../src/billing-emails/db/billing-email-delivery.model";
@@ -62,11 +62,17 @@ import { useSuiteStripe } from "./helpers/stripe";
 import { insertTenant } from "./helpers/workspaces";
 
 useMongoDatabase();
-useSuiteStripe();
+const stripe = useSuiteStripe();
 
 beforeAll(async () => {
   registerSaasHookListeners();
   await GetModel(PlanModel).insert(PlanModel.fromPlainData(PLAN));
+});
+
+beforeEach(() => {
+  vi.spyOn(stripe.write.creditNotes, "update").mockResolvedValue(
+    fromPartial({}),
+  );
 });
 
 async function storeSegmentMembership({
@@ -410,6 +416,26 @@ describe("user erasure", () => {
       migrationInitiators: 1,
       subscriptionCreator: bystander.userId,
     });
+  });
+
+  it("erases the credit note issuer locally when Stripe refuses the update", async () => {
+    const subject = newSubject();
+    await storeUserRows(subject);
+    vi.spyOn(stripe.write.creditNotes, "update").mockRejectedValue(
+      new Error("Stripe unavailable"),
+    );
+
+    await expect(deleteUser(subject)).rejects.toThrow(
+      "Stripe credit note erasure failed",
+    );
+
+    const creditNotes = await GetModel(
+      CreditNoteModel,
+      subject.tenantId,
+    ).getAll();
+    expect(
+      creditNotes.map((note) => note.metadata[CREDIT_NOTE_METADATA.issuedBy]),
+    ).toEqual([ERASED_MEMBER_ID]);
   });
 
   it("converges when it runs again for the same user", async () => {
