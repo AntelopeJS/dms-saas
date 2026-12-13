@@ -1,5 +1,23 @@
 # Changelog
 
+## v0.18.1
+
+[compare changes](https://github.com/AntelopeJS/dms-saas/compare/v0.18.0...v0.18.1)
+
+### 🩹 Fixes
+
+- **users:** Erase a deleted user's rows on USER_DELETED ([#407](https://github.com/AntelopeJS/dms-saas/pull/407))
+- **users:** Erase the issuer from Stripe credit note metadata on USER_DELETED ([#408](https://github.com/AntelopeJS/dms-saas/pull/408))
+
+### 🏡 Chore
+
+- **deps:** Update dependency @antelopejs/tooling-configs to v0.11.7 ([#402](https://github.com/AntelopeJS/dms-saas/pull/402))
+- **deps:** Update dependency @antelopejs/tooling-configs to v0.11.8 ([#409](https://github.com/AntelopeJS/dms-saas/pull/409))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.18.0
 
 [compare changes](https://github.com/AntelopeJS/dms-saas/compare/v0.17.1...v0.18.0)
