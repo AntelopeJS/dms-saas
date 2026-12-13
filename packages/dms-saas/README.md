@@ -68,9 +68,9 @@ Then point a Stripe webhook at `https://<api>/api/saas/webhooks/stripe`, and pub
 
 | Package                                     | Supported | Tested with |
 | ------------------------------------------- | --------- | ----------- |
-| `@antelopejs/interface-api`                 | `~0.3.6`  | `0.3.6`     |
+| `@antelopejs/interface-api`                 | `~0.4.0`  | `0.4.0`     |
 | `@antelopejs/interface-api-util`            | `~0.3.2`  | `0.3.3`     |
-| `@antelopejs/interface-core`                | `~0.5.1`  | `0.5.4`     |
+| `@antelopejs/interface-core`                | `~0.5.1`  | `0.5.5`     |
 | `@antelopejs/interface-data-api`            | `~0.8.4`  | `0.8.4`     |
 | `@antelopejs/interface-database`            | `~0.4.6`  | `0.4.6`     |
 | `@antelopejs/interface-database-decorators` | `~0.5.5`  | `0.5.5`     |
