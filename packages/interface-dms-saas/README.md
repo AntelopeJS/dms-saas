@@ -51,10 +51,10 @@ A module may seed plans straight into the `db` plan table. It writes `name`, `de
 | Package                                     | Supported | Tested with |
 | ------------------------------------------- | --------- | ----------- |
 | `@antelopejs/interface-core`                | `~0.5.2`  | `0.5.5`     |
-| `@antelopejs/interface-data-api`            | `~0.9.0`  | `0.9.0`     |
+| `@antelopejs/interface-data-api`            | `~0.9.2`  | `0.9.2`     |
 | `@antelopejs/interface-database`            | `~0.4.3`  | `0.4.6`     |
 | `@antelopejs/interface-database-decorators` | `~0.6.0`  | `0.6.0`     |
-| `@antelopejs/interface-dms`                 | `~0.20.0` | `0.20.0`    |
+| `@antelopejs/interface-dms`                 | `~0.21.0` | `0.21.0`    |
 
 <!-- antelopejs-docs-compat:end -->
 
