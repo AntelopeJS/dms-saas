@@ -90,7 +90,7 @@ const PRICING_FIELDS: FormField[] = [
     label: `${TEXTS}.field.price`,
     description: `${TEXTS}.field.price_description`,
     hint: `${TEXTS}.field.price_hint`,
-    type: new DefaultDataTypes.PriceType({ min: 0 }),
+    type: new DefaultDataTypes.PriceType({ min: 0, unit: "major" }),
     required: true,
   },
   {
