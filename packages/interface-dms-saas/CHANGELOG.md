@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.16.0
+
+[compare changes](https://github.com/AntelopeJS/dms-saas/compare/interface-v0.15.0...interface-v0.16.0)
+
+### 🩹 Fixes
+
+- **deps:** Accept interface-dms 0.21.0 and dms 0.31.0 ([#415](https://github.com/AntelopeJS/dms-saas/pull/415))
+
+### 🏡 Chore
+
+- **deps:** Update antelopejs packages ([#412](https://github.com/AntelopeJS/dms-saas/pull/412))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.15.0
 
 [compare changes](https://github.com/AntelopeJS/dms-saas/compare/interface-v0.14.0...interface-v0.15.0)
