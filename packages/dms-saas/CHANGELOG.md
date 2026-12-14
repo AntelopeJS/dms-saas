@@ -1,5 +1,48 @@
 # Changelog
 
+## v0.19.0
+
+[compare changes](https://github.com/AntelopeJS/dms-saas/compare/v0.18.1...v0.19.0)
+
+### 🏡 Chore
+
+- **deps:** Dms, dms-frontend and api ready to release together on… ([#411](https://github.com/AntelopeJS/dms-saas/pull/411))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
+## v0.18.1
+
+[compare changes](https://github.com/AntelopeJS/dms-saas/compare/v0.18.0...v0.18.1)
+
+### 🩹 Fixes
+
+- **users:** Erase a deleted user's rows on USER_DELETED ([#407](https://github.com/AntelopeJS/dms-saas/pull/407))
+- **users:** Erase the issuer from Stripe credit note metadata on USER_DELETED ([#408](https://github.com/AntelopeJS/dms-saas/pull/408))
+
+### 🏡 Chore
+
+- **deps:** Update dependency @antelopejs/tooling-configs to v0.11.7 ([#402](https://github.com/AntelopeJS/dms-saas/pull/402))
+- **deps:** Update dependency @antelopejs/tooling-configs to v0.11.8 ([#409](https://github.com/AntelopeJS/dms-saas/pull/409))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
+## v0.18.0
+
+[compare changes](https://github.com/AntelopeJS/dms-saas/compare/v0.17.1...v0.18.0)
+
+### 🩹 Fixes
+
+- **deps:** Update antelopejs packages ([#401](https://github.com/AntelopeJS/dms-saas/pull/401))
+- **deps:** Move interface-dms to ~0.19.0 and dms to ~0.28.0 ([#405](https://github.com/AntelopeJS/dms-saas/pull/405))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.17.1
 
 [compare changes](https://github.com/AntelopeJS/dms-saas/compare/v0.17.0...v0.17.1)

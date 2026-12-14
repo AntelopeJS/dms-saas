@@ -1,5 +1,30 @@
 # Changelog
 
+## v0.15.0
+
+[compare changes](https://github.com/AntelopeJS/dms-saas/compare/interface-v0.14.0...interface-v0.15.0)
+
+### 🏡 Chore
+
+- **deps:** Dms, dms-frontend and api ready to release together on… ([#411](https://github.com/AntelopeJS/dms-saas/pull/411))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
+## v0.14.0
+
+[compare changes](https://github.com/AntelopeJS/dms-saas/compare/interface-v0.13.1...interface-v0.14.0)
+
+### 🩹 Fixes
+
+- **deps:** Update antelopejs packages ([#401](https://github.com/AntelopeJS/dms-saas/pull/401))
+- **deps:** Move interface-dms to ~0.19.0 and dms to ~0.28.0 ([#405](https://github.com/AntelopeJS/dms-saas/pull/405))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.13.1
 
 [compare changes](https://github.com/AntelopeJS/dms-saas/compare/interface-v0.13.0...interface-v0.13.1)

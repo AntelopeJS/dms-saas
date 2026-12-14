@@ -6,6 +6,7 @@ import { featureMapFailures } from "./feature-map.mts";
 import { localeCatalogFailures } from "./locale-catalog.mts";
 import { unusedLocaleKeyFailures } from "./locale-usage.mts";
 import { serverRenderedReadFailures } from "./server-rendered-reads.mts";
+import { userDataContractFailures } from "./user-data-contract.mts";
 
 const CHECKS = {
   "locale catalogs": localeCatalogFailures,
@@ -14,6 +15,7 @@ const CHECKS = {
   "server-rendered reads": serverRenderedReadFailures,
   "docs module version": docsModuleVersionFailures,
   "feature map": featureMapFailures,
+  "user data contract": userDataContractFailures,
 };
 
 const failures = Object.entries(CHECKS).flatMap(([name, check]) =>

@@ -11,6 +11,10 @@ import {
   InvoiceModel,
   type Refund,
   RefundModel,
+  type TenantBillingInfo,
+  TenantBillingInfoModel,
+  type TenantSubscription,
+  TenantSubscriptionModel,
 } from "../db";
 import {
   type ExportDataset,
@@ -87,6 +91,19 @@ const DATASETS: SaasExportDataset[] = [
       createDatasetSource<Refund>(RefundModel, tenantId),
   },
   {
+    entry: "subscriptions",
+    createSource: (tenantId) =>
+      createDatasetSource<TenantSubscription>(
+        TenantSubscriptionModel,
+        tenantId,
+      ),
+  },
+  {
+    entry: "billing-info",
+    createSource: (tenantId) =>
+      createDatasetSource<TenantBillingInfo>(TenantBillingInfoModel, tenantId),
+  },
+  {
     entry: "workspace-branding",
     createSource: (tenantId) =>
       createDatasetSource<WorkspaceBranding>(WorkspaceBrandingModel, tenantId),
@@ -101,9 +118,9 @@ function buildDatasets(tenantId: string): ExportDataset<ExportedRow>[] {
 }
 
 /**
- * Writes the workspace's billing history and branding into the export
- * archive, one NDJSON entry per collection, then the logo file under
- * `files/<storage key>`.
+ * Writes the workspace's billing history, subscription, billing details and
+ * branding into the export archive, one NDJSON entry per collection, then the
+ * logo file under `files/<storage key>`.
  *
  * Nothing is returned: a `TenantDataExportContribution` is serialized whole by
  * the archiver, which is what this contributor used to hand over and what

@@ -17,16 +17,8 @@ import { resumePendingPlanMigrations } from "../workers";
 import { ensureDefaultSubscription } from "../workspaces/default-plan";
 import { exportSaasTenantData } from "./tenant-export";
 import { ensureBillingSettingsRow } from "../operator-billing/billing-settings-store";
-import { rejectionReasons } from "../utils/rejection-reasons";
-
-function throwDatabaseInitializationFailures(
-  results: PromiseSettledResult<unknown>[],
-): void {
-  const failures = rejectionReasons(results);
-  if (failures.length === 0) return;
-  if (failures.length === 1) throw failures[0];
-  throw new AggregateError(failures, "Database initialization failed");
-}
+import { throwRejections } from "../utils/rejection-reasons";
+import { eraseDeletedUser } from "../users/erasure";
 
 async function emitDeletedTenant(
   tenantId: string,
@@ -59,6 +51,8 @@ async function emitDeletedTenant(
  * - The export contributor is registered with an explicit module id: it
  *   namespaces the archive entries, and the auto-detected one depends on which
  *   call site the runtime credits.
+ * - A deleted user's rows are erased by `eraseDeletedUser` on
+ *   `Hook.USER_DELETED`.
  * - The DMS creates its default tenant outside the signup flow: it gets the
  *   default plan at its creation, as a workspace registered here does. A
  *   catalogue published later reaches it through `withDefaultPlanChange`.
@@ -78,6 +72,10 @@ export function registerSaasHookListeners(): void {
       return undefined;
     },
   );
+  RegisterHook(Hook.USER_DELETED, async (payload) => {
+    await eraseDeletedUser(payload);
+    return undefined;
+  });
   RegisterHook(Hook.TENANT_BEING_PROVISIONED, async ({ tenantId }) => {
     if (tenantId === DEFAULT_TENANT_ID) {
       await ensureDefaultSubscription(tenantId);
@@ -98,7 +96,7 @@ export function registerSaasHookListeners(): void {
       recomputeAllTenantBillingStates(),
       reconcileWorkspaceLifecycleDeliveries(),
     ]);
-    throwDatabaseInitializationFailures(results);
+    throwRejections(results, "Database initialization failed");
     return undefined;
   });
 }
