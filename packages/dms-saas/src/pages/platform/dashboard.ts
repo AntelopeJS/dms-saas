@@ -152,6 +152,7 @@ export class SaasDashboardController extends PageController(
               fetchUrl: `${API}/paid-invoices`,
               periodScope: PERIOD_SCOPE,
               valueFormat: "currency",
+              unit: "major",
               valuePrecision: "native",
               showDelta: true,
               chart: ChartColumn({
@@ -203,6 +204,7 @@ export class SaasDashboardController extends PageController(
               description: `${K}.plans.subtitle`,
               fetchUrl: `${API}/plans-by-mrr`,
               valueFormat: "currency",
+              unit: "major",
               valuePrecision: "native",
               showRank: true,
               showBar: true,
