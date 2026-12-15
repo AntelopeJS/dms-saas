@@ -10,7 +10,7 @@ importers:
     dependencies:
       '@antelopejs/dms':
         specifier: ~0.31.0
-        version: 0.31.0(@antelopejs/core@1.26.1)(bare-buffer@3.7.3)(typescript@6.0.3)
+        version: 0.31.1(@antelopejs/core@1.26.1)(bare-buffer@3.7.3)(typescript@6.0.3)
       '@antelopejs/interface-api':
         specifier: ~0.4.0
         version: 0.4.0(@antelopejs/interface-core@0.5.5)
@@ -41,7 +41,7 @@ importers:
         version: 1.26.1
       '@antelopejs/dms-frontend':
         specifier: ~0.13.0
-        version: 0.13.1(@antelopejs/core@1.26.1)
+        version: 0.13.2(@antelopejs/core@1.26.1)
       '@types/node':
         specifier: ^22.20.7
         version: 22.20.7
@@ -82,15 +82,15 @@ packages:
       eslint:
         optional: true
 
-  '@antelopejs/dms-frontend@0.13.1':
-    resolution: {integrity: sha512-pUYHfmKFxNULRU8nR8WLO4p86A/l2/KeiG1rpb8fpYFrdT0B4qBsWjRWnhBUgZO6dWs2Eaxl5uQtu3KkgqscyQ==}
+  '@antelopejs/dms-frontend@0.13.2':
+    resolution: {integrity: sha512-9VQlEYnYux4cx5w7l7iwvBrwA4ocFaeXVTGQzu1fwtcweq1DLjGmTwkRGIPqF2+iRwY4sIGv1/DRv6CCmmNz4w==}
     engines: {node: '>=22.12.0'}
     hasBin: true
     peerDependencies:
       '@antelopejs/core': ~1.26.0
 
-  '@antelopejs/dms@0.31.0':
-    resolution: {integrity: sha512-HcUETFR0Act9diH8TkPxaMmA3a3WJCUDpheNHaU7IS1TMrTTdeZO3v83l4r4769UIsS2WAV1bqn+JqZBmtRbMQ==}
+  '@antelopejs/dms@0.31.1':
+    resolution: {integrity: sha512-Fdkdp0SZXBoQgV2W39hGJ3V1jQwx7M5OSCeoKE143zPdbvq54VO7EEgEdAqLiEGw6O1VHyptIUn3CncayxI3rg==}
     engines: {node: '>=22.12.0'}
     peerDependencies:
       '@antelopejs/core': ~1.26.0
@@ -1071,7 +1071,7 @@ snapshots:
 
   '@antelopejs/dms-eslint-plugin@0.0.2': {}
 
-  '@antelopejs/dms-frontend@0.13.1(@antelopejs/core@1.26.1)':
+  '@antelopejs/dms-frontend@0.13.2(@antelopejs/core@1.26.1)':
     dependencies:
       '@antelopejs/core': 1.26.1
       '@intlify/message-compiler': 11.4.24
@@ -1087,7 +1087,7 @@ snapshots:
       '@oxc-parser/binding-linux-x64-gnu': 0.160.0
       '@oxc-parser/binding-win32-x64-msvc': 0.160.0
 
-  '@antelopejs/dms@0.31.0(@antelopejs/core@1.26.1)(bare-buffer@3.7.3)(typescript@6.0.3)':
+  '@antelopejs/dms@0.31.1(@antelopejs/core@1.26.1)(bare-buffer@3.7.3)(typescript@6.0.3)':
     dependencies:
       2fa: 0.1.2
       '@antelopejs/dms-design': 0.0.2
