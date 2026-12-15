@@ -64,6 +64,7 @@ export const nextInvoice = Card({
     KeyValueList({
       card: false,
       fetchUrl: NEXT_INVOICE_ENDPOINT,
+      unit: "major",
       skeletonCount: NEXT_INVOICE_SKELETON_ROWS,
       empty: {
         title: `${KEY_PREFIX}.next_invoice.empty_title`,

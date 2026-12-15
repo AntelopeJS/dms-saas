@@ -259,6 +259,7 @@ const sidebar = VStack({ spacing: "1.5rem", alignment: "stretch" })
     KeyValueList({
       title: `${D}.credit.title`,
       fetchUrl: `${API}/available-credit`,
+      unit: "major",
       dense: true,
       skeletonCount: 1,
       empty: { title: `${D}.credit.empty` },

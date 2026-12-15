@@ -1,5 +1,22 @@
 # Changelog
 
+## v0.20.0
+
+[compare changes](https://github.com/AntelopeJS/dms-saas/compare/v0.19.0...v0.20.0)
+
+### 🩹 Fixes
+
+- **deps:** Accept interface-dms 0.21.0 and dms 0.31.0 ([#415](https://github.com/AntelopeJS/dms-saas/pull/415))
+
+### 🏡 Chore
+
+- **deps:** Update dependency @antelopejs/tooling-configs to v0.11.9 ([#413](https://github.com/AntelopeJS/dms-saas/pull/413))
+- **deps:** Update antelopejs packages ([#412](https://github.com/AntelopeJS/dms-saas/pull/412))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.19.0
 
 [compare changes](https://github.com/AntelopeJS/dms-saas/compare/v0.18.1...v0.19.0)
