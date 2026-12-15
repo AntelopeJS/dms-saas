@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.16.1
+
+[compare changes](https://github.com/AntelopeJS/dms-saas/compare/interface-v0.16.0...interface-v0.16.1)
+
+### 💅 Refactors
+
+- Chain the workspace filter with interface-dms chainFilter, on dms 0.31.2 ([#404](https://github.com/AntelopeJS/dms-saas/pull/404))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.16.0
 
 [compare changes](https://github.com/AntelopeJS/dms-saas/compare/interface-v0.15.0...interface-v0.16.0)
