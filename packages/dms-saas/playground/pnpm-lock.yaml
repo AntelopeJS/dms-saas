@@ -10,7 +10,7 @@ importers:
     dependencies:
       '@antelopejs/dms':
         specifier: ~0.31.2
-        version: 0.31.2(@antelopejs/core@1.26.1)(bare-buffer@3.7.3)(typescript@6.0.3)
+        version: 0.31.5(@antelopejs/core@1.26.1)(bare-buffer@3.7.3)(typescript@6.0.3)
       '@antelopejs/interface-api':
         specifier: ~0.4.0
         version: 0.4.0(@antelopejs/interface-core@0.5.5)
@@ -89,8 +89,8 @@ packages:
     peerDependencies:
       '@antelopejs/core': ~1.26.0
 
-  '@antelopejs/dms@0.31.2':
-    resolution: {integrity: sha512-drxaXGUdOXVumf8krj3UzJJoNJnUAlcNT92bwNUwcJxfdPqRfvahIzfdvPmFmG0f+QF15G65+ARbTy0Fm5PCLg==}
+  '@antelopejs/dms@0.31.5':
+    resolution: {integrity: sha512-GlBMT1pqVRrrSfKYBu55x1sKu47IT4mhDYqDoU1zP+8LDZkXUUewVF7J2o/ujgnhKk4e06w2E5AIjKG0P0KkRA==}
     engines: {node: '>=22.12.0'}
     peerDependencies:
       '@antelopejs/core': ~1.26.0
@@ -1087,7 +1087,7 @@ snapshots:
       '@oxc-parser/binding-linux-x64-gnu': 0.160.0
       '@oxc-parser/binding-win32-x64-msvc': 0.160.0
 
-  '@antelopejs/dms@0.31.2(@antelopejs/core@1.26.1)(bare-buffer@3.7.3)(typescript@6.0.3)':
+  '@antelopejs/dms@0.31.5(@antelopejs/core@1.26.1)(bare-buffer@3.7.3)(typescript@6.0.3)':
     dependencies:
       2fa: 0.1.2
       '@antelopejs/dms-design': 0.0.2
