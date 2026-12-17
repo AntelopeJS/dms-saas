@@ -34,7 +34,7 @@ const isPricingCurrent = props.current === 'pricing'
 
 <template>
 	<header
-		class="border-default mx-auto flex w-full max-w-6xl items-center gap-2 border-b pb-3 print:hidden"
+		class="border-default border-b-thin mx-auto flex w-full max-w-6xl items-center gap-2 pb-3 print:hidden"
 	>
 		<nav
 			class="flex items-center gap-0.5"

@@ -61,7 +61,7 @@ const reason = computed(() =>
 		>
 			<div
 				:id="elementId"
-				class="border-default bg-default rounded-md border p-3"
+				class="border-default bg-default border-thin rounded-md p-3"
 			/>
 		</UFormField>
 

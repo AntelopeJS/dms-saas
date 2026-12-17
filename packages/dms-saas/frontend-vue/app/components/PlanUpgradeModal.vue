@@ -263,7 +263,7 @@ async function confirm(): Promise<void> {
 							</span>
 						</div>
 						<div
-							class="border-default flex justify-between gap-4 border-t pt-2 font-semibold"
+							class="border-default border-t-thin flex justify-between gap-4 pt-2 font-semibold"
 						>
 							<span>{{ $t(`${KEY_PREFIX}.due_today`) }}</span>
 							<USkeleton v-if="isPricing" class="h-5 w-16" />

@@ -157,7 +157,7 @@ const savedEvaluatedText = computed(() => {
 				</p>
 				<p class="text-muted mt-1 text-sm">
 					<template v-if="delta !== null">
-						<span :class="deltaTone" class="font-mono font-semibold">
+						<span :class="deltaTone" class="font-label font-semibold">
 							{{ delta > 0 ? '▲' : delta < 0 ? '▼' : '—' }}
 							{{ signedFormat.format(delta) }}
 						</span>
@@ -236,7 +236,7 @@ const savedEvaluatedText = computed(() => {
 							:tokens="tokensAt(signal.path)"
 							class="text-toned"
 						/>
-						<span class="text-highlighted font-mono text-xs tabular-nums">
+						<span class="text-highlighted font-label text-xs tabular-nums">
 							{{ numberFormat.format(signal.count) }}
 						</span>
 					</li>
@@ -249,7 +249,7 @@ const savedEvaluatedText = computed(() => {
 						:label="$t('saas.segments.preview.sample')"
 						tone="muted"
 					/>
-					<span class="text-dimmed text-2xs font-mono">
+					<span class="text-dimmed text-2xs font-label">
 						{{
 							$t('saas.segments.preview.sample_count', {
 								shown: preview.sample.length,

@@ -410,7 +410,7 @@ onMounted(load)
 				</p>
 				<div
 					:id="PAYMENT_ELEMENT_ID"
-					class="border-default rounded-md border p-3"
+					class="border-default border-thin rounded-md p-3"
 				/>
 				<p class="text-muted mt-1.5 flex items-center gap-1 text-xs">
 					<UIcon name="i-ph-lock-simple" class="size-3.5" />

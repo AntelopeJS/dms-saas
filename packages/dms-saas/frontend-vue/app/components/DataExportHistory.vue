@@ -106,7 +106,7 @@ async function requestAnother(): Promise<void> {
 
 <template>
 	<DmsCardPanel :title="$t(`${KEYS}.title`)" :padded="false">
-		<p class="text-muted border-default border-b px-4.5 py-2.5 text-xs">
+		<p class="text-muted border-default border-b-thin px-4.5 py-2.5 text-xs">
 			{{ $t(`${KEYS}.description`) }}
 		</p>
 
@@ -148,7 +148,11 @@ async function requestAnother(): Promise<void> {
 			]"
 		/>
 
-		<ul v-else class="divide-default divide-y" :aria-busy="state.isLoading">
+		<ul
+			v-else
+			class="divide-default divide-y-thin"
+			:aria-busy="state.isLoading"
+		>
 			<li
 				v-for="entry in state.entries"
 				:key="entry.jobId"

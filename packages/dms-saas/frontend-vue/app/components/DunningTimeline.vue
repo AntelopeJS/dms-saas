@@ -106,7 +106,9 @@ const steps = computed<TimelineStep[]>(() => [
 </script>
 
 <template>
-	<ol class="border-default divide-default divide-y rounded-lg border">
+	<ol
+		class="border-default divide-default divide-y-thin border-thin rounded-lg"
+	>
 		<li
 			v-for="step in steps"
 			:key="step.id"
@@ -117,7 +119,7 @@ const steps = computed<TimelineStep[]>(() => [
 				<p class="text-highlighted text-sm font-medium">{{ step.title }}</p>
 				<p class="text-muted text-xs">{{ step.effect }}</p>
 			</div>
-			<span class="text-toned shrink-0 font-mono text-xs">
+			<span class="text-toned font-label shrink-0 text-xs">
 				{{ step.when }}
 			</span>
 		</li>

@@ -83,14 +83,14 @@ function memberCap(value: number): string {
 <template>
 	<DmsCardPanel :padded="false">
 		<div
-			class="border-default flex items-center justify-between border-b px-4 py-2.5"
+			class="border-default border-b-thin flex items-center justify-between px-4 py-2.5"
 		>
 			<span class="text-muted text-xs font-semibold uppercase">
 				{{ $t('saas.catalog.retire.diff_title') }}
 			</span>
 			<span class="text-dimmed text-xs">{{ planName }} → {{ targetName }}</span>
 		</div>
-		<ul class="divide-default divide-y text-sm">
+		<ul class="divide-default divide-y-thin text-sm">
 			<li
 				v-for="change in changes"
 				:key="change.featureId"

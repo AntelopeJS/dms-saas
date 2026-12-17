@@ -31,7 +31,7 @@ function formatPeriod(line: InvoiceLine): string | null {
 <template>
 	<div
 		v-if="lines.length"
-		class="border-default divide-default divide-y rounded-lg border"
+		class="border-default divide-default divide-y-thin border-thin rounded-lg"
 	>
 		<div
 			v-for="(line, index) in lines"

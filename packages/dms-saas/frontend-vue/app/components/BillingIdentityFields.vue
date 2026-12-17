@@ -67,7 +67,7 @@ const ADDRESS_AUTOCOMPLETE = { enabled: true }
  * Compact, the groups follow each other as one list of rows: a hairline
  * above each group but the first, as between its rows.
  */
-const COMPACT_GROUP_CLASS = 'border-muted border-t first:border-t-0'
+const COMPACT_GROUP_CLASS = 'border-muted border-t-thin first:border-t-0'
 
 /** The container the pair grid measures its room against. */
 const CLUSTER_CLASS = '@container'

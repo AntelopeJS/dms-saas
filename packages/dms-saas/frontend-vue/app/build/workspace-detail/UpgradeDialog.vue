@@ -193,7 +193,7 @@ onMounted(load)
 					]"
 				/>
 				<div
-					class="border-default divide-default divide-y rounded-md border text-sm"
+					class="border-default divide-default divide-y-thin border-thin rounded-md text-sm"
 				>
 					<div
 						v-for="(line, index) in preview.lines"
@@ -201,19 +201,19 @@ onMounted(load)
 						class="flex justify-between gap-4 px-3 py-2"
 					>
 						<span class="text-muted">{{ line.description ?? '—' }}</span>
-						<span class="font-mono tabular-nums">
+						<span class="font-label tabular-nums">
 							{{ money(line.amountMinor) }}
 						</span>
 					</div>
 					<div class="flex justify-between gap-4 px-3 py-2">
 						<span>{{ $t(`${D}.subtotal`) }}</span>
-						<span class="font-mono tabular-nums">
+						<span class="font-label tabular-nums">
 							{{ money(preview.subtotalMinor) }}
 						</span>
 					</div>
 					<div class="flex justify-between gap-4 px-3 py-2">
 						<span>{{ taxLabel }}</span>
-						<span class="font-mono tabular-nums">
+						<span class="font-label tabular-nums">
 							{{ money(preview.taxMinor) }}
 						</span>
 					</div>
@@ -225,7 +225,7 @@ onMounted(load)
 									: $t(`${D}.due_on`, { date: day(preview.billingDate) })
 							}}
 						</span>
-						<span class="font-mono tabular-nums">
+						<span class="font-label tabular-nums">
 							{{ money(preview.amountDueMinor) }}
 						</span>
 					</div>

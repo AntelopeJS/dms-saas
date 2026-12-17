@@ -162,7 +162,7 @@ onMounted(load)
 								autofocus
 							>
 								<template #trailing>
-									<span class="text-muted font-mono text-xs">
+									<span class="text-muted font-label text-xs">
 										{{ currency }}
 									</span>
 								</template>
