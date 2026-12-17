@@ -89,7 +89,7 @@ async function resync(): Promise<void> {
 
 <template>
 	<div
-		class="border-default flex flex-wrap items-center gap-3 rounded-lg border p-3"
+		class="border-default border-thin flex flex-wrap items-center gap-3 rounded-lg p-3"
 	>
 		<DmsIconWell
 			:icon="isInLine ? 'i-ph-check-circle' : 'i-ph-arrows-clockwise'"

@@ -98,7 +98,7 @@ onMounted(load)
 								:id="id"
 								:model-value="link"
 								readonly
-								class="w-full font-mono"
+								class="font-label w-full"
 								data-testid="invitation-link"
 								@focus="($event.target as HTMLInputElement).select()"
 							/>

@@ -311,7 +311,7 @@ async function load(): Promise<void> {
 			/>
 			<div
 				v-else
-				class="border-default relative flex flex-col gap-3 rounded-xl border p-4"
+				class="border-default border-thin relative flex flex-col gap-3 rounded-xl p-4"
 				:style="
 					badge ? { borderColor: draft.borderColor || undefined } : undefined
 				"
@@ -386,7 +386,7 @@ async function load(): Promise<void> {
 				<dt class="text-muted">
 					{{ $t('saas.catalog.editor.stripe.product') }}
 				</dt>
-				<dd class="truncate font-mono text-xs">
+				<dd class="font-label truncate text-xs">
 					<ULink
 						v-if="productUrl"
 						:to="productUrl"
@@ -409,7 +409,7 @@ async function load(): Promise<void> {
 								)
 							}}
 						</span>
-						<span class="text-dimmed block font-mono">
+						<span class="text-dimmed font-label block">
 							{{ context.stripePriceId }}
 						</span>
 					</template>

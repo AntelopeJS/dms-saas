@@ -58,7 +58,7 @@ const rows = computed(() => [
 </script>
 
 <template>
-	<div class="border-default rounded-lg border p-3 text-sm">
+	<div class="border-default border-thin rounded-lg p-3 text-sm">
 		<p class="text-muted mb-2">
 			{{
 				$t(`${TEXT}.scenario`, {
@@ -84,7 +84,7 @@ const rows = computed(() => [
 					/>
 					{{ $t(`${TEXT}.${row.mode}`, { days: unusedDays }) }}
 				</span>
-				<span class="font-mono tabular-nums">{{ row.amount }}</span>
+				<span class="font-label tabular-nums">{{ row.amount }}</span>
 			</li>
 		</ul>
 	</div>

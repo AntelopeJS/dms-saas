@@ -217,7 +217,7 @@ onMounted(() => {
 				<div
 					class="text-muted mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm"
 				>
-					<span class="font-mono text-xs">{{ overview._id }}</span>
+					<span class="font-label text-xs">{{ overview._id }}</span>
 					<span>
 						{{ $t(`${D}.workspace_owner`) }}
 						<span class="text-default font-medium">{{ owner }}</span>

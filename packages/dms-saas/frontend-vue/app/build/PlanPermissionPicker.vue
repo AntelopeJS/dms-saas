@@ -154,7 +154,7 @@ function apply(): void {
 				<div
 					v-for="group in shownGroups"
 					:key="group.node.id"
-					class="border-default rounded-lg border"
+					class="border-default border-thin rounded-lg"
 				>
 					<div class="flex items-center gap-2 px-3 py-2">
 						<UButton
@@ -182,7 +182,7 @@ function apply(): void {
 					</div>
 					<ul
 						v-if="isExpanded(group)"
-						class="border-default divide-default divide-y border-t"
+						class="border-default divide-default divide-y-thin border-t-thin"
 					>
 						<li
 							v-for="row in groupRows(group)"
