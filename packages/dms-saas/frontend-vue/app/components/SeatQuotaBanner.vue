@@ -114,7 +114,7 @@ const overDescription = computed(() => {
 				aria-busy="true"
 			>
 				<USkeleton class="h-4 w-1/3" />
-				<USkeleton class="h-1.5 w-full rounded-full" />
+				<USkeleton class="rounded-pill h-1.5 w-full" />
 				<USkeleton class="h-3 w-40" />
 			</div>
 			<DmsSaasLoadFailure
@@ -215,7 +215,7 @@ const overDescription = computed(() => {
 
 				<div
 					v-if="quota.platformSupport.length"
-					class="border-default flex flex-col gap-2 border-t pt-4"
+					class="border-default border-t-thin flex flex-col gap-2 pt-4"
 				>
 					<div class="flex flex-col gap-0.5">
 						<h4 class="text-highlighted text-sm font-semibold">

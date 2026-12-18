@@ -31,7 +31,7 @@ const avatarSrc = computed(() =>
 		/>
 		<template v-else>
 			<div class="flex flex-wrap items-start gap-4">
-				<USkeleton v-if="!user" class="size-14 rounded-full" />
+				<USkeleton v-if="!user" class="rounded-pill size-14" />
 				<UAvatar
 					v-else
 					:alt="userDisplayName(user)"

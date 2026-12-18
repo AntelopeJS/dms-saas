@@ -47,7 +47,7 @@ const parts = computed(() => words.groupParts(group.value, 'user', props.mode))
 				color="neutral"
 				variant="outline"
 				size="sm"
-				class="text-3xs font-mono"
+				class="text-3xs font-label"
 			/>
 			<DmsSaasSegmentWords v-else :tokens="part.tokens" />
 		</template>

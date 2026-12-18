@@ -268,7 +268,7 @@ onMounted(loadImpact)
 					:aria-current="item.isCurrent ? 'step' : undefined"
 				>
 					<span
-						class="text-2xs grid size-5 place-items-center rounded-full border"
+						class="text-2xs rounded-pill border-thin grid size-5 place-items-center"
 						:class="
 							item.isDone || item.isCurrent
 								? 'border-primary bg-primary text-inverted'
@@ -350,7 +350,7 @@ onMounted(loadImpact)
 
 				<DmsCardPanel :padded="false">
 					<div
-						class="border-default flex items-center justify-between border-b px-4 py-2.5"
+						class="border-default border-b-thin flex items-center justify-between px-4 py-2.5"
 					>
 						<span class="text-muted text-xs font-semibold uppercase">
 							{{ $t('saas.catalog.retire.list_title', { name: plan.name }) }}
@@ -369,7 +369,7 @@ onMounted(loadImpact)
 					>
 						{{ $t('saas.catalog.retire.no_workspace') }}
 					</p>
-					<ul v-else class="divide-default divide-y">
+					<ul v-else class="divide-default divide-y-thin">
 						<li
 							v-for="row in shownRows"
 							:key="row.tenantId"
@@ -407,7 +407,7 @@ onMounted(loadImpact)
 					</ul>
 					<div
 						v-if="hiddenRows > 0"
-						class="border-default border-t px-4 py-2 text-xs"
+						class="border-default border-t-thin px-4 py-2 text-xs"
 					>
 						<UButton size="xs" variant="link" @click="showAllRows = true">
 							{{ $t('saas.catalog.retire.show_all', { count: hiddenRows }) }}
@@ -590,7 +590,7 @@ onMounted(loadImpact)
 					}}
 				</p>
 				<ul
-					class="border-default divide-default divide-y rounded-lg border text-sm"
+					class="border-default divide-default divide-y-thin border-thin rounded-lg text-sm"
 				>
 					<li class="flex items-center gap-2 px-3 py-2">
 						<UIcon name="i-ph-buildings" class="text-muted size-4" />
@@ -646,7 +646,7 @@ onMounted(loadImpact)
 								v-model="typed"
 								autocomplete="off"
 								spellcheck="false"
-								class="w-full font-mono"
+								class="font-label w-full"
 								:trailing-icon="isTypedMatch ? 'i-ph-check-circle' : undefined"
 								:ui="{ trailingIcon: 'text-success' }"
 								@keydown.enter="retire"

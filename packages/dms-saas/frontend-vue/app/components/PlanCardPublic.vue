@@ -111,7 +111,7 @@ const accentStyle = computed(() =>
 			block
 		/>
 
-		<div v-if="highlights.length" class="border-default border-t pt-4">
+		<div v-if="highlights.length" class="border-default border-t-thin pt-4">
 			<DmsEyebrowLabel as="h3" :label="includesLabel" class="mb-2.5" />
 			<ul class="text-md flex flex-col gap-1.5">
 				<li v-for="item in highlights" :key="item.id" class="flex gap-2">

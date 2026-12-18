@@ -43,7 +43,7 @@ const nextVersion = computed(() => (props.modelValue?.version ?? 0) + 1)
 					: $t(`${TEXT}.status_draft`)
 			"
 		/>
-		<span class="text-muted font-mono text-xs">{{ modelValue?.path }}</span>
+		<span class="text-muted font-label text-xs">{{ modelValue?.path }}</span>
 		<span class="text-muted text-xs">{{ summary }}</span>
 		<span class="text-dimmed text-xs">
 			{{ $t(`${TEXT}.next_version`, { version: nextVersion }) }}

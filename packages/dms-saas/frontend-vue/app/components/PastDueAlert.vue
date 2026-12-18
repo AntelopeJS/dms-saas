@@ -159,7 +159,7 @@ function payInvoice(): void {
 						class="flex items-start gap-2"
 					>
 						<span
-							class="mt-1.5 size-2 shrink-0 rounded-full"
+							class="rounded-pill mt-1.5 size-2 shrink-0"
 							:class="DOT_CLASSES[step.tone]"
 						/>
 						<span class="flex flex-col">

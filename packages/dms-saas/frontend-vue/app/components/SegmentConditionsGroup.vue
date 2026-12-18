@@ -126,11 +126,11 @@ function countAt(index: number): number | undefined {
 		<template v-for="(node, index) in group.conditions" :key="index">
 			<div
 				v-if="isSegmentWorkspaceRef(node)"
-				class="border-primary/30 bg-primary/5 my-1 rounded-lg border p-3"
+				class="border-primary/30 bg-primary/5 border-thin my-1 rounded-lg p-3"
 			>
 				<div class="flex flex-wrap items-center gap-2">
 					<span
-						class="text-dimmed text-2xs w-12 shrink-0 font-mono font-semibold tracking-wider uppercase"
+						class="text-dimmed text-2xs font-label w-12 shrink-0 font-semibold tracking-wider uppercase"
 					>
 						{{ joinLabel(index) }}
 					</span>
@@ -165,7 +165,7 @@ function countAt(index: number): number | undefined {
 					<div class="ms-auto flex shrink-0 items-center gap-2">
 						<span
 							v-if="countAt(index) !== undefined"
-							class="text-muted text-2xs font-mono tabular-nums"
+							class="text-muted text-2xs font-label tabular-nums"
 						>
 							{{ $t(countLabel, { count: countAt(index) }, countAt(index)!) }}
 						</span>
@@ -204,11 +204,11 @@ function countAt(index: number): number | undefined {
 			</div>
 			<div
 				v-else-if="isSegmentGroup(node)"
-				class="border-default bg-elevated/40 my-1 rounded-lg border p-3"
+				class="border-default bg-elevated/40 border-thin my-1 rounded-lg p-3"
 			>
 				<div class="flex flex-wrap items-center gap-2">
 					<span
-						class="text-dimmed text-2xs w-12 shrink-0 font-mono font-semibold tracking-wider uppercase"
+						class="text-dimmed text-2xs font-label w-12 shrink-0 font-semibold tracking-wider uppercase"
 					>
 						{{ joinLabel(index) }}
 					</span>

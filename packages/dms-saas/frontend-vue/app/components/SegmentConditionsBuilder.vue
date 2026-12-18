@@ -121,7 +121,7 @@ onBeforeUnmount(() => {
 				@update="onUpdate"
 			/>
 			<p
-				class="border-default bg-elevated/50 text-toned flex gap-2 rounded-lg border px-3 py-2 text-sm leading-6"
+				class="border-default bg-elevated/50 text-toned border-thin flex gap-2 rounded-lg px-3 py-2 text-sm leading-6"
 			>
 				<UIcon name="i-ph-text-aa" class="text-dimmed mt-1 shrink-0" />
 				<DmsSaasSegmentWords :tokens="summary" />

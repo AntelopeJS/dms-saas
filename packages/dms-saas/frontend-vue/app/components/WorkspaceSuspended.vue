@@ -247,7 +247,7 @@ onMounted(enterWhenUnblocked)
 			/>
 			<DmsCardPanel :padded="false" class="flex items-center gap-3 px-4 py-3">
 				<DmsIconWell tone="muted" size="lg">
-					<span class="font-mono text-xs font-semibold">
+					<span class="font-label text-xs font-semibold">
 						{{ workspaceInitials(access.workspace.name) }}
 					</span>
 				</DmsIconWell>
@@ -287,7 +287,7 @@ onMounted(enterWhenUnblocked)
 
 				<section
 					v-if="access.isTenantOwner"
-					class="border-default flex flex-col gap-3 border-t pt-4"
+					class="border-default border-t-thin flex flex-col gap-3 pt-4"
 				>
 					<DmsEyebrowLabel
 						as="h2"
@@ -323,7 +323,7 @@ onMounted(enterWhenUnblocked)
 
 				<section
 					v-else
-					class="border-default flex flex-col gap-3 border-t pt-4"
+					class="border-default border-t-thin flex flex-col gap-3 pt-4"
 				>
 					<DmsEyebrowLabel
 						as="h2"

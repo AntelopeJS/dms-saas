@@ -258,7 +258,9 @@ onMounted(async () => {
 			</div>
 
 			<!-- The editor sits in a form column: it lays out from its own width. -->
-			<div class="border-default @container overflow-hidden rounded-lg border">
+			<div
+				class="border-default border-thin @container overflow-hidden rounded-lg"
+			>
 				<div
 					class="bg-elevated/50 text-muted hidden gap-3 px-3 py-2 text-xs font-medium uppercase @lg:grid @lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)_9rem]"
 				>
@@ -277,7 +279,7 @@ onMounted(async () => {
 				<div
 					v-for="feature in catalog.features"
 					:key="feature._id"
-					class="border-default grid grid-cols-1 items-center gap-2 border-t px-3 py-2.5 @lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)_9rem] @lg:gap-3"
+					class="border-default border-t-thin grid grid-cols-1 items-center gap-2 px-3 py-2.5 @lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)_9rem] @lg:gap-3"
 				>
 					<div class="min-w-0">
 						<p class="text-highlighted truncate text-sm font-medium">
@@ -335,7 +337,7 @@ onMounted(async () => {
 					</div>
 				</div>
 				<div
-					class="bg-elevated/50 border-default flex items-center justify-between border-t px-3 py-2 text-xs"
+					class="bg-elevated/50 border-default border-t-thin flex items-center justify-between px-3 py-2 text-xs"
 				>
 					<span class="text-muted">
 						{{
@@ -362,7 +364,9 @@ onMounted(async () => {
 				</div>
 			</div>
 
-			<div class="border-default flex flex-col gap-3 rounded-lg border p-3">
+			<div
+				class="border-default border-thin flex flex-col gap-3 rounded-lg p-3"
+			>
 				<div class="flex flex-wrap items-center justify-between gap-2">
 					<div>
 						<p class="text-highlighted text-sm font-medium">
@@ -399,7 +403,7 @@ onMounted(async () => {
 					<span
 						v-for="group in permissionGroups"
 						:key="group.id"
-						class="border-default text-toned inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs"
+						class="border-default text-toned rounded-pill border-thin inline-flex items-center gap-1.5 px-2 py-0.5 text-xs"
 					>
 						{{ group.label }}
 						<span class="text-muted tabular-nums">{{ group.count }}</span>

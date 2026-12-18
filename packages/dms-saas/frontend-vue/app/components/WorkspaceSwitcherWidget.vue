@@ -151,7 +151,7 @@ async function onWorkspaceCreated(
 			<UButton
 				color="neutral"
 				variant="ghost"
-				class="border-default bg-elevated text-highlighted hover:border-accented hover:bg-elevated relative flex gap-2.5 border text-left font-normal duration-150"
+				class="border-default bg-elevated text-highlighted hover:border-accented hover:bg-elevated border-thin relative flex gap-2.5 text-left font-normal duration-150"
 				:class="
 					collapsed ? 'size-9 justify-center p-1' : 'w-full px-2.5 py-2.25'
 				"
@@ -172,7 +172,7 @@ async function onWorkspaceCreated(
 					</span>
 					<span
 						v-if="isPastDue"
-						class="bg-error ring-default absolute -top-1 -right-1 size-2.5 rounded-full ring-2"
+						class="bg-error ring-default rounded-pill absolute -top-1 -right-1 size-2.5 ring-2"
 						:aria-label="$t(`${KEYS}.payment_failed`)"
 						role="img"
 					/>
@@ -180,7 +180,7 @@ async function onWorkspaceCreated(
 				<template v-if="!collapsed">
 					<span class="flex min-w-0 flex-1 flex-col leading-tight">
 						<span
-							class="text-primary text-3xs font-mono tracking-widest uppercase"
+							class="text-primary text-3xs font-label tracking-widest uppercase"
 						>
 							{{ triggerCaption }}
 						</span>
@@ -210,7 +210,7 @@ async function onWorkspaceCreated(
 						color="neutral"
 						variant="soft"
 						size="sm"
-						class="font-mono"
+						class="font-label"
 					/>
 				</p>
 				<UInput

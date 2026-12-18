@@ -26,8 +26,7 @@ type OwnerLookup =
 	| { kind: 'new'; invitationDays: number }
 
 type CreatedOwner =
-	| { kind: 'added'; userId: string }
-	| { kind: 'invited'; inviteId: string }
+	{ kind: 'added'; userId: string } | { kind: 'invited'; inviteId: string }
 
 interface CreatedWorkspace {
 	tenantId: string

@@ -225,7 +225,7 @@ onMounted(consumeDeliveredLink)
 				</p>
 				<div class="flex items-center gap-3">
 					<UProgress :model-value="progress" class="grow" />
-					<span class="text-muted font-mono text-xs tabular-nums">
+					<span class="text-muted font-label text-xs tabular-nums">
 						{{ progress }}%
 					</span>
 				</div>

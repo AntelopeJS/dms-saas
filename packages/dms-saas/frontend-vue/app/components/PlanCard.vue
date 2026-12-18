@@ -310,7 +310,7 @@ function toggleSale(): void {
 				<span
 					v-for="chip in chips"
 					:key="chip.label"
-					class="border-default text-toned inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs"
+					class="border-default text-toned rounded-pill border-thin inline-flex items-center gap-1 px-2 py-0.5 text-xs"
 				>
 					<UIcon :name="chip.icon" class="size-3.5" />
 					{{ chip.label }}
