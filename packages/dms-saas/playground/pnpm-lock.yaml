@@ -9,7 +9,7 @@ importers:
   .:
     dependencies:
       '@antelopejs/dms':
-        specifier: ~0.31.2
+        specifier: ~0.31.9
         version: 0.31.9(@antelopejs/core@1.26.1)(bare-buffer@3.7.3)(typescript@6.0.3)
       '@antelopejs/interface-api':
         specifier: ~0.4.0
@@ -30,7 +30,7 @@ importers:
         specifier: ~0.6.0
         version: 0.6.0(@antelopejs/interface-api@0.4.0(@antelopejs/interface-core@0.5.5))(@antelopejs/interface-core@0.5.5)(@antelopejs/interface-database@0.4.6(@antelopejs/interface-core@0.5.5))
       '@antelopejs/interface-dms':
-        specifier: ~0.21.1
+        specifier: ~0.21.3
         version: 0.21.3(0dacb7af36cc5a36395d7b6cba26e8e6)
       '@antelopejs/interface-dms-saas':
         specifier: link:../../interface-dms-saas
