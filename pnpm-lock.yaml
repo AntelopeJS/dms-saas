@@ -13,10 +13,10 @@ importers:
         version: 1.26.1(mocha@12.0.3)
       '@antelopejs/dms':
         specifier: ~0.31.2
-        version: 0.31.8(@antelopejs/core@1.26.1(mocha@12.0.3))(@playwright/test@1.65.2)(bare-buffer@3.7.3)(eslint@10.15.0(jiti@2.7.0))(typescript@6.0.3)
+        version: 0.31.9(@antelopejs/core@1.26.1(mocha@12.0.3))(@playwright/test@1.65.2)(bare-buffer@3.7.3)(eslint@10.15.0(jiti@2.7.0))(typescript@6.0.3)
       '@antelopejs/dms-eslint-plugin':
-        specifier: 0.0.4-next.1424.g61f288c
-        version: 0.0.4-next.1424.g61f288c(eslint@10.15.0(jiti@2.7.0))
+        specifier: ~0.0.4
+        version: 0.0.4(eslint@10.15.0(jiti@2.7.0))
       '@antelopejs/dms-frontend':
         specifier: ~0.13.0
         version: 0.13.3(@antelopejs/core@1.26.1(mocha@12.0.3))
@@ -34,7 +34,7 @@ importers:
         version: 0.6.0(@antelopejs/interface-api@0.4.0(@antelopejs/interface-core@0.5.5))(@antelopejs/interface-core@0.5.5)(@antelopejs/interface-database@0.4.6(@antelopejs/interface-core@0.5.5))
       '@antelopejs/interface-dms':
         specifier: ~0.21.1
-        version: 0.21.2(244ec57070ff2ca60566f1e9ce88d879)
+        version: 0.21.3(244ec57070ff2ca60566f1e9ce88d879)
       '@antelopejs/interface-dms-automation':
         specifier: ~0.7.5
         version: 0.7.5(@antelopejs/interface-core@0.5.5)
@@ -43,7 +43,7 @@ importers:
         version: 1.9.1(socks@2.8.10)
       '@antelopejs/tooling-configs':
         specifier: ~0.11.4
-        version: 0.11.10(@nuxt/eslint-config@1.17.0(@typescript-eslint/utils@8.73.0(eslint@10.15.0(jiti@2.7.0))(typescript@6.0.3))(@vue/compiler-sfc@3.5.47)(eslint@10.15.0(jiti@2.7.0))(typescript@6.0.3))(knip@6.51.0(@clack/prompts@1.9.0))(mongodb-memory-server@11.4.0(socks@2.8.10))(oxfmt@0.81.0)(oxlint@1.96.0(oxlint-tsgolint@7.0.2009))(pixelmatch@8.0.0)(playwright-core@1.65.2)(sharp@0.35.6(@types/node@24.19.4))
+        version: 0.11.10(@nuxt/eslint-config@1.17.0(@typescript-eslint/utils@8.73.0(eslint@10.15.0(jiti@2.7.0))(typescript@6.0.3))(@vue/compiler-sfc@3.5.47)(eslint@10.15.0(jiti@2.7.0))(typescript@6.0.3))(knip@6.51.0(@clack/prompts@1.9.0))(mongodb-memory-server@11.4.0(bare-buffer@3.7.3)(socks@2.8.10))(oxfmt@0.81.0)(oxlint@1.96.0(oxlint-tsgolint@7.0.2009))(pixelmatch@8.0.0)(playwright-core@1.65.2)(sharp@0.35.6(@types/node@24.19.4))
       '@playwright/test':
         specifier: ~1.65.0
         version: 1.65.2
@@ -61,7 +61,7 @@ importers:
         version: 2.2.4
       mongodb-memory-server:
         specifier: ^11.3.0
-        version: 11.4.0(socks@2.8.10)
+        version: 11.4.0(bare-buffer@3.7.3)(socks@2.8.10)
       oxfmt:
         specifier: ^0.81.0
         version: 0.81.0
@@ -106,7 +106,7 @@ importers:
         version: 0.6.0(@antelopejs/interface-api@0.4.0(@antelopejs/interface-core@0.5.5))(@antelopejs/interface-core@0.5.5)(@antelopejs/interface-database@0.4.6(@antelopejs/interface-core@0.5.5))
       '@antelopejs/interface-dms':
         specifier: ~0.21.1
-        version: 0.21.2(244ec57070ff2ca60566f1e9ce88d879)
+        version: 0.21.3(244ec57070ff2ca60566f1e9ce88d879)
       '@antelopejs/interface-dms-saas':
         specifier: workspace:~
         version: link:../interface-dms-saas
@@ -131,7 +131,7 @@ importers:
         version: 1.26.1(mocha@12.0.3)
       '@antelopejs/dms':
         specifier: ~0.31.2
-        version: 0.31.8(@antelopejs/core@1.26.1(mocha@12.0.3))(@playwright/test@1.65.2)(bare-buffer@3.7.3)(eslint@10.15.0(jiti@2.7.0))(typescript@6.0.3)
+        version: 0.31.9(@antelopejs/core@1.26.1(mocha@12.0.3))(@playwright/test@1.65.2)(bare-buffer@3.7.3)(eslint@10.15.0(jiti@2.7.0))(typescript@6.0.3)
       '@antelopejs/dms-frontend':
         specifier: ~0.13.0
         version: 0.13.3(@antelopejs/core@1.26.1(mocha@12.0.3))
@@ -207,11 +207,11 @@ importers:
         version: 11.4.27(vue@3.5.47(typescript@5.9.3))
     devDependencies:
       '@antelopejs/dms-eslint-plugin':
-        specifier: 0.0.4-next.1424.g61f288c
-        version: 0.0.4-next.1424.g61f288c(eslint@10.15.0(jiti@2.7.0))
+        specifier: ~0.0.4
+        version: 0.0.4(eslint@10.15.0(jiti@2.7.0))
       '@antelopejs/tooling-configs':
         specifier: ~0.11.4
-        version: 0.11.10(@nuxt/eslint-config@1.17.0(@typescript-eslint/utils@8.73.0(eslint@10.15.0(jiti@2.7.0))(typescript@5.9.3))(@vue/compiler-sfc@3.5.47)(eslint@10.15.0(jiti@2.7.0))(typescript@5.9.3))(knip@6.51.0(@clack/prompts@1.9.0))(mongodb-memory-server@11.4.0(socks@2.8.10))(oxfmt@0.81.0)(oxlint@1.96.0(oxlint-tsgolint@7.0.2009))(pixelmatch@8.0.0)(playwright-core@1.65.2)(sharp@0.35.6(@types/node@25.6.2))
+        version: 0.11.10(@nuxt/eslint-config@1.17.0(@typescript-eslint/utils@8.73.0(eslint@10.15.0(jiti@2.7.0))(typescript@5.9.3))(@vue/compiler-sfc@3.5.47)(eslint@10.15.0(jiti@2.7.0))(typescript@5.9.3))(knip@6.51.0(@clack/prompts@1.9.0))(mongodb-memory-server@11.4.0(bare-buffer@3.7.3)(socks@2.8.10))(oxfmt@0.81.0)(oxlint@1.96.0(oxlint-tsgolint@7.0.2009))(pixelmatch@8.0.0)(playwright-core@1.65.2)(sharp@0.35.6(@types/node@25.6.2))
       '@nuxt/eslint-config':
         specifier: ^1.17.0
         version: 1.17.0(@typescript-eslint/utils@8.73.0(eslint@10.15.0(jiti@2.7.0))(typescript@5.9.3))(@vue/compiler-sfc@3.5.47)(eslint@10.15.0(jiti@2.7.0))(typescript@5.9.3)
@@ -238,7 +238,7 @@ importers:
         version: 0.9.2(@antelopejs/interface-api-util@0.4.0(@antelopejs/interface-api@0.4.0(@antelopejs/interface-core@0.5.5))(@antelopejs/interface-core@0.5.5))(@antelopejs/interface-api@0.4.0(@antelopejs/interface-core@0.5.5))(@antelopejs/interface-core@0.5.5)(@antelopejs/interface-database-decorators@0.6.0(@antelopejs/interface-api@0.4.0(@antelopejs/interface-core@0.5.5))(@antelopejs/interface-core@0.5.5)(@antelopejs/interface-database@0.4.6(@antelopejs/interface-core@0.5.5)))(@antelopejs/interface-database@0.4.6(@antelopejs/interface-core@0.5.5))
       '@antelopejs/interface-dms':
         specifier: ~0.21.1
-        version: 0.21.2(244ec57070ff2ca60566f1e9ce88d879)
+        version: 0.21.3(244ec57070ff2ca60566f1e9ce88d879)
     devDependencies:
       '@antelopejs/interface-api':
         specifier: ~0.4.0
@@ -293,20 +293,11 @@ packages:
       mocha:
         optional: true
 
-  '@antelopejs/dms-design@0.0.2':
-    resolution: {integrity: sha512-qWJsFmeuIc8fpp/lZigdk+94eDpsVxI/vrV3RSQzETCBRDKC11QxvXR14fKT1dcOH1uxqMpYZQ8kCvCZYDshlQ==}
+  '@antelopejs/dms-design@0.0.3':
+    resolution: {integrity: sha512-B24JBsVo71PeivQipLFJZJYch//SbzDtj6Spf6OFmmKytZ0Wco16Lu6Cyq3DW3uez4j+Qn1digcK53tLnjw5tQ==}
 
-  '@antelopejs/dms-eslint-plugin@0.0.3':
-    resolution: {integrity: sha512-dm5+uDuaHzH2/4KNQ9oYLxgi4m2EJZ7d6Zw3gbIO/phJzT05Fi2U3ZuD6MmcFTn7OWNXJF4tDF35+UR3LR0w0A==}
-    hasBin: true
-    peerDependencies:
-      eslint: ^9.24.0 || ^10.0.0
-    peerDependenciesMeta:
-      eslint:
-        optional: true
-
-  '@antelopejs/dms-eslint-plugin@0.0.4-next.1424.g61f288c':
-    resolution: {integrity: sha512-bSYQmsIVOCu6W18675gxX0Py6z/RU58NzaSRBP+bbdg4J77WcLL3XoRyalzPSjAiXN3/2uhh+hDV+zsG3ErynA==}
+  '@antelopejs/dms-eslint-plugin@0.0.4':
+    resolution: {integrity: sha512-6tjmlcuLMW1bdg9RDYNUxvL0SQKAWfMU6yOUsk5Etok46k8hbuBX/hGFZK8W61nwQ8dvsLv7XXpa5jRgbcIOdA==}
     hasBin: true
     peerDependencies:
       eslint: ^9.24.0 || ^10.0.0
@@ -321,8 +312,8 @@ packages:
     peerDependencies:
       '@antelopejs/core': ~1.26.0
 
-  '@antelopejs/dms@0.31.8':
-    resolution: {integrity: sha512-5KBoESLAf0T2asqctZh/XAGqNz00qCZPBd3Y+6Ei0+CuGd2jgpj63oE9gt25JvmvQL22CoxEwiVeLjT/vUE7rA==}
+  '@antelopejs/dms@0.31.9':
+    resolution: {integrity: sha512-8vvDtykfw1sZPMR4DpBunOvLHQNDokPZO58RohDtL/QjAKzyyU/9Vv+2BxXQaETL6EutCyRZsRw1hURWEw3uCA==}
     engines: {node: '>=22.12.0'}
     peerDependencies:
       '@antelopejs/core': ~1.26.0
@@ -381,13 +372,13 @@ packages:
     peerDependencies:
       '@antelopejs/interface-core': ~0.5.1
 
-  '@antelopejs/interface-dms-builder@0.8.1':
-    resolution: {integrity: sha512-UKd9ciYS+2QIiEM9AI5rqsng2/RteGyKzd8RqkL40eFOFe2TdCSp+R4+GvG46vqHQhwzWkPyp3vYdaKk/yalWw==}
+  '@antelopejs/interface-dms-builder@0.8.2':
+    resolution: {integrity: sha512-Xsc4dSCUPXx4nPZi+65RfaVBepQ5l7ErxUUZ+XVjpe5oFc4Yv7iN4HGp004gC9Y55AlQH7LQqfvrYZ53JmobKw==}
     peerDependencies:
       '@antelopejs/interface-core': ~0.5.2
 
-  '@antelopejs/interface-dms@0.21.2':
-    resolution: {integrity: sha512-F4nmg0kcjrxyHgT8p3D/ESnlD92NVwVaodGpDj6EcIg0n36cS5P9zUDmtct2AD/4w/wgLAV06x49ZMrSL43H8w==}
+  '@antelopejs/interface-dms@0.21.3':
+    resolution: {integrity: sha512-iEREMRr9363kZibBmUePKKMdsZKTbfWRPcjk6Q6R2ie7GV4VKdcouveEreYmYoIHnMeaakyYCLPhA5s0bc4G2g==}
     peerDependencies:
       '@antelopejs/interface-api': ~0.4.0
       '@antelopejs/interface-api-util': ~0.4.0
@@ -1195,6 +1186,9 @@ packages:
 
   '@isaacs/nonrecursive-glob-match@1.1.0':
     resolution: {integrity: sha512-GPm/Dbvk5RLmhRnxXIa7nTpK0xtl4E0wj0MslsuNiJ1FIROU+2+9lgUC/dgF7Ey4QCWhfEsgxilMRMCdHPfDfw==}
+
+  '@isaacs/nonrecursive-glob-match@1.1.7':
+    resolution: {integrity: sha512-W0Pxg/lKc9eLgVOBphfNqliVAyEQU3sMuXTwc4vWhquv/XQk28Pjq34hTk7HZ8Ba1B4+Uk78QDSt8eC0m+N9fw==}
 
   '@jitl/quickjs-ffi-types@0.32.0':
     resolution: {integrity: sha512-v9T+GQpmk43VDJ7d72sf0Nexhk+ArvtUihW27dy7lqAl0zBObFKtSBBIm5RBjwIhE8VwsPPm9PNuvPvNqLWUEg==}
@@ -3174,6 +3168,10 @@ packages:
     resolution: {integrity: sha512-+yXzsV+RwvCAGqV8W0WILg2cuoFtwpbbgup8JMlffopXf4sr/IJIewUK3tzaoO7oapMGKT4OEBFOh6bvxIy3rA==}
     engines: {node: 20 || >=22}
 
+  brace-expansion@5.1.6:
+    resolution: {integrity: sha512-5lEFQ+l0ycwynRkc7f9Cny32Pe2tmBvE2G7qtlXR+bFo270j9N0v5pUDuJQDzbzFPwVjEEijs70FMeAnv4bsSw==}
+    engines: {node: 20 || >=22}
+
   braces@3.0.3:
     resolution: {integrity: sha512-yQbXgO/OSZVD2IsiLlro+7Hf6Q18EJrKSEsdoMzKePKXct3gvD8oLcOQdIzGupr5Fj+EDe8gO/lxc1BzfMpxvA==}
     engines: {node: '>=8'}
@@ -4386,8 +4384,8 @@ packages:
     engines: {node: '>=16'}
     hasBin: true
 
-  libphonenumber-js@1.13.18:
-    resolution: {integrity: sha512-2Llz3WJHYERXg0S23G9oSK2FX2eVDwjJlNiCaujI7CPedP44tFfChBv6f63hzuHQJnkIXoMOxQZ0M+XmEKjc3Q==}
+  libphonenumber-js@1.13.19:
+    resolution: {integrity: sha512-8M4x3urCocM+QsOy5jX4GQkWFBMCBQEw9GUO8ydnWmeiZhRV9cRLFAnDR/dkwEnlJWNGfe8sBL2/xaAiOf4yNw==}
 
   lightningcss-android-arm64@1.32.0:
     resolution: {integrity: sha512-YK7/ClTt4kAK0vo6w3X+Pnm0D2cf2vPHbhOXdoNti1Ga0al1P4TBZhwjATvjNwLEBCnKvjJc2jQgHXH0NEwlAg==}
@@ -4674,6 +4672,10 @@ packages:
 
   minimatch@11.0.13:
     resolution: {integrity: sha512-TWcAlkmh2ownNpGJH476QHAIPg4OOf/tp1RsGS6xsvdc9xmrhRvImOZamqTrcW6z22e/DAuMnGwGPS0loIE88w==}
+    engines: {node: 20 || >=22}
+
+  minimatch@11.0.16:
+    resolution: {integrity: sha512-8mra0RF0RolUErI0gAw3jCydt8vszn922oL522fUyAf07tfrrDQmxff1SdRR67hlwDTEWOhNGjvJnZlbfZY3lw==}
     engines: {node: 20 || >=22}
 
   minimatch@5.1.9:
@@ -5293,6 +5295,10 @@ packages:
 
   randomstring@1.3.2:
     resolution: {integrity: sha512-NoZh0jF9y99dAkf33tT0oX43drX8KUYiZvD1ZdVavLkpOkBaMP0YiSADNr35e50bvaB1jGpgs/zGarLk2Wcj9w==}
+    hasBin: true
+
+  randomstring@1.3.4:
+    resolution: {integrity: sha512-VwHjdyx3kb8hfOX+opF8AHjiOOjCE5HHxchbnW4x3soNj+q4aQd01rw88b8B08euQp2Ksfi5ixC0Bgf7ZyWkFQ==}
     hasBin: true
 
   rc9@2.1.2:
@@ -6327,16 +6333,12 @@ snapshots:
     optionalDependencies:
       mocha: 12.0.3
 
-  '@antelopejs/dms-design@0.0.2':
+  '@antelopejs/dms-design@0.0.3':
     dependencies:
       postcss: 8.5.35
       zod: 4.6.7
 
-  '@antelopejs/dms-eslint-plugin@0.0.3(eslint@10.15.0(jiti@2.7.0))':
-    optionalDependencies:
-      eslint: 10.15.0(jiti@2.7.0)
-
-  '@antelopejs/dms-eslint-plugin@0.0.4-next.1424.g61f288c(eslint@10.15.0(jiti@2.7.0))':
+  '@antelopejs/dms-eslint-plugin@0.0.4(eslint@10.15.0(jiti@2.7.0))':
     optionalDependencies:
       eslint: 10.15.0(jiti@2.7.0)
 
@@ -6356,19 +6358,19 @@ snapshots:
       '@oxc-parser/binding-linux-x64-gnu': 0.160.0
       '@oxc-parser/binding-win32-x64-msvc': 0.160.0
 
-  '@antelopejs/dms@0.31.8(@antelopejs/core@1.26.1(mocha@12.0.3))(@playwright/test@1.65.2)(bare-buffer@3.7.3)(eslint@10.15.0(jiti@2.7.0))(typescript@6.0.3)':
+  '@antelopejs/dms@0.31.9(@antelopejs/core@1.26.1(mocha@12.0.3))(@playwright/test@1.65.2)(bare-buffer@3.7.3)(eslint@10.15.0(jiti@2.7.0))(typescript@6.0.3)':
     dependencies:
       2fa: 0.1.2
-      '@antelopejs/dms-design': 0.0.2
-      '@antelopejs/dms-eslint-plugin': 0.0.3(eslint@10.15.0(jiti@2.7.0))
+      '@antelopejs/dms-design': 0.0.3
+      '@antelopejs/dms-eslint-plugin': 0.0.4(eslint@10.15.0(jiti@2.7.0))
       '@antelopejs/interface-api': 0.4.0(@antelopejs/interface-core@0.5.5)
       '@antelopejs/interface-api-util': 0.4.0(@antelopejs/interface-api@0.4.0(@antelopejs/interface-core@0.5.5))(@antelopejs/interface-core@0.5.5)
       '@antelopejs/interface-core': 0.5.5
       '@antelopejs/interface-data-api': 0.9.2(@antelopejs/interface-api-util@0.4.0(@antelopejs/interface-api@0.4.0(@antelopejs/interface-core@0.5.5))(@antelopejs/interface-core@0.5.5))(@antelopejs/interface-api@0.4.0(@antelopejs/interface-core@0.5.5))(@antelopejs/interface-core@0.5.5)(@antelopejs/interface-database-decorators@0.6.0(@antelopejs/interface-api@0.4.0(@antelopejs/interface-core@0.5.5))(@antelopejs/interface-core@0.5.5)(@antelopejs/interface-database@0.4.6(@antelopejs/interface-core@0.5.5)))(@antelopejs/interface-database@0.4.6(@antelopejs/interface-core@0.5.5))
       '@antelopejs/interface-database': 0.4.6(@antelopejs/interface-core@0.5.5)
       '@antelopejs/interface-database-decorators': 0.6.0(@antelopejs/interface-api@0.4.0(@antelopejs/interface-core@0.5.5))(@antelopejs/interface-core@0.5.5)(@antelopejs/interface-database@0.4.6(@antelopejs/interface-core@0.5.5))
-      '@antelopejs/interface-dms': 0.21.2(244ec57070ff2ca60566f1e9ce88d879)
-      '@antelopejs/interface-dms-builder': 0.8.1(@antelopejs/interface-core@0.5.5)
+      '@antelopejs/interface-dms': 0.21.3(244ec57070ff2ca60566f1e9ce88d879)
+      '@antelopejs/interface-dms-builder': 0.8.2(@antelopejs/interface-core@0.5.5)
       '@antelopejs/interface-email': 0.2.2(@antelopejs/interface-core@0.5.5)
       '@antelopejs/interface-file-storage': 0.1.11(@antelopejs/interface-core@0.5.5)
       '@csstools/css-tokenizer': 4.0.3
@@ -6381,12 +6383,12 @@ snapshots:
       dompurify: 3.5.1
       jsdom: 29.1.1
       jsonwebtoken: 9.0.3
-      libphonenumber-js: 1.13.18
+      libphonenumber-js: 1.13.19
       mmdb-lib: 3.0.5
       node-cron: 4.6.0
       parse5: 7.3.0
       quickjs-emscripten: 0.32.0
-      randomstring: 1.3.2
+      randomstring: 1.3.4
       semver: 7.8.6
       smol-toml: 1.9.1
       striptags: 3.2.0
@@ -6451,11 +6453,11 @@ snapshots:
     dependencies:
       '@antelopejs/interface-core': 0.5.5
 
-  '@antelopejs/interface-dms-builder@0.8.1(@antelopejs/interface-core@0.5.5)':
+  '@antelopejs/interface-dms-builder@0.8.2(@antelopejs/interface-core@0.5.5)':
     dependencies:
       '@antelopejs/interface-core': 0.5.5
 
-  '@antelopejs/interface-dms@0.21.2(244ec57070ff2ca60566f1e9ce88d879)':
+  '@antelopejs/interface-dms@0.21.3(244ec57070ff2ca60566f1e9ce88d879)':
     dependencies:
       '@antelopejs/interface-api': 0.4.0(@antelopejs/interface-core@0.5.5)
       '@antelopejs/interface-api-util': 0.4.0(@antelopejs/interface-api@0.4.0(@antelopejs/interface-core@0.5.5))(@antelopejs/interface-core@0.5.5)
@@ -6464,7 +6466,7 @@ snapshots:
       '@antelopejs/interface-database': 0.4.6(@antelopejs/interface-core@0.5.5)
       '@antelopejs/interface-database-decorators': 0.6.0(@antelopejs/interface-api@0.4.0(@antelopejs/interface-core@0.5.5))(@antelopejs/interface-core@0.5.5)(@antelopejs/interface-database@0.4.6(@antelopejs/interface-core@0.5.5))
       '@antelopejs/interface-file-storage': 0.1.11(@antelopejs/interface-core@0.5.5)
-      randomstring: 1.3.2
+      randomstring: 1.3.4
       zod: 4.6.7
 
   '@antelopejs/interface-email@0.2.2(@antelopejs/interface-core@0.5.5)':
@@ -6517,7 +6519,7 @@ snapshots:
       - snappy
       - socks
 
-  '@antelopejs/tooling-configs@0.11.10(@nuxt/eslint-config@1.17.0(@typescript-eslint/utils@8.73.0(eslint@10.15.0(jiti@2.7.0))(typescript@5.9.3))(@vue/compiler-sfc@3.5.47)(eslint@10.15.0(jiti@2.7.0))(typescript@5.9.3))(knip@6.51.0(@clack/prompts@1.9.0))(mongodb-memory-server@11.4.0(socks@2.8.10))(oxfmt@0.81.0)(oxlint@1.96.0(oxlint-tsgolint@7.0.2009))(pixelmatch@8.0.0)(playwright-core@1.65.2)(sharp@0.35.6(@types/node@25.6.2))':
+  '@antelopejs/tooling-configs@0.11.10(@nuxt/eslint-config@1.17.0(@typescript-eslint/utils@8.73.0(eslint@10.15.0(jiti@2.7.0))(typescript@5.9.3))(@vue/compiler-sfc@3.5.47)(eslint@10.15.0(jiti@2.7.0))(typescript@5.9.3))(knip@6.51.0(@clack/prompts@1.9.0))(mongodb-memory-server@11.4.0(bare-buffer@3.7.3)(socks@2.8.10))(oxfmt@0.81.0)(oxlint@1.96.0(oxlint-tsgolint@7.0.2009))(pixelmatch@8.0.0)(playwright-core@1.65.2)(sharp@0.35.6(@types/node@25.6.2))':
     dependencies:
       '@oxlint/plugins': 1.97.0
       dts-bundle-generator: 9.5.1
@@ -6548,14 +6550,14 @@ snapshots:
       '@typescript/typescript-win32-arm64': 7.0.2
       '@typescript/typescript-win32-x64': 7.0.2
       knip: 6.51.0(@clack/prompts@1.9.0)
-      mongodb-memory-server: 11.4.0(socks@2.8.10)
+      mongodb-memory-server: 11.4.0(bare-buffer@3.7.3)(socks@2.8.10)
       oxfmt: 0.81.0
       oxlint: 1.96.0(oxlint-tsgolint@7.0.2009)
       pixelmatch: 8.0.0
       playwright-core: 1.65.2
       sharp: 0.35.6(@types/node@25.6.2)
 
-  '@antelopejs/tooling-configs@0.11.10(@nuxt/eslint-config@1.17.0(@typescript-eslint/utils@8.73.0(eslint@10.15.0(jiti@2.7.0))(typescript@6.0.3))(@vue/compiler-sfc@3.5.47)(eslint@10.15.0(jiti@2.7.0))(typescript@6.0.3))(knip@6.51.0(@clack/prompts@1.9.0))(mongodb-memory-server@11.4.0(socks@2.8.10))(oxfmt@0.81.0)(oxlint@1.96.0(oxlint-tsgolint@7.0.2009))(pixelmatch@8.0.0)(playwright-core@1.65.2)(sharp@0.35.6(@types/node@24.19.4))':
+  '@antelopejs/tooling-configs@0.11.10(@nuxt/eslint-config@1.17.0(@typescript-eslint/utils@8.73.0(eslint@10.15.0(jiti@2.7.0))(typescript@6.0.3))(@vue/compiler-sfc@3.5.47)(eslint@10.15.0(jiti@2.7.0))(typescript@6.0.3))(knip@6.51.0(@clack/prompts@1.9.0))(mongodb-memory-server@11.4.0(bare-buffer@3.7.3)(socks@2.8.10))(oxfmt@0.81.0)(oxlint@1.96.0(oxlint-tsgolint@7.0.2009))(pixelmatch@8.0.0)(playwright-core@1.65.2)(sharp@0.35.6(@types/node@24.19.4))':
     dependencies:
       '@oxlint/plugins': 1.97.0
       dts-bundle-generator: 9.5.1
@@ -6586,7 +6588,7 @@ snapshots:
       '@typescript/typescript-win32-arm64': 7.0.2
       '@typescript/typescript-win32-x64': 7.0.2
       knip: 6.51.0(@clack/prompts@1.9.0)
-      mongodb-memory-server: 11.4.0(socks@2.8.10)
+      mongodb-memory-server: 11.4.0(bare-buffer@3.7.3)(socks@2.8.10)
       oxfmt: 0.81.0
       oxlint: 1.96.0(oxlint-tsgolint@7.0.2009)
       pixelmatch: 8.0.0
@@ -7212,6 +7214,8 @@ snapshots:
       wrap-ansi-cjs: wrap-ansi@7.0.0
 
   '@isaacs/nonrecursive-glob-match@1.1.0': {}
+
+  '@isaacs/nonrecursive-glob-match@1.1.7': {}
 
   '@jitl/quickjs-ffi-types@0.32.0': {}
 
@@ -8385,7 +8389,7 @@ snapshots:
 
   '@ts-morph/common@0.29.1':
     dependencies:
-      minimatch: 11.0.13
+      minimatch: 11.0.16
       path-browserify: 1.0.1
       tinyglobby: 0.2.17
 
@@ -8645,7 +8649,7 @@ snapshots:
       '@typescript-eslint/types': 8.73.0
       '@typescript-eslint/visitor-keys': 8.73.0
       debug: 4.4.3(supports-color@8.1.1)
-      minimatch: 11.0.13
+      minimatch: 11.0.16
       semver: 7.8.6
       tinyglobby: 0.2.17
       ts-api-utils: 2.5.0(typescript@5.9.3)
@@ -8660,7 +8664,7 @@ snapshots:
       '@typescript-eslint/types': 8.73.0
       '@typescript-eslint/visitor-keys': 8.73.0
       debug: 4.4.3(supports-color@8.1.1)
-      minimatch: 11.0.13
+      minimatch: 11.0.16
       semver: 7.8.6
       tinyglobby: 0.2.17
       ts-api-utils: 2.5.0(typescript@6.0.3)
@@ -9210,6 +9214,10 @@ snapshots:
     dependencies:
       balanced-match: 4.0.4
 
+  brace-expansion@5.1.6:
+    dependencies:
+      balanced-match: 4.0.4
+
   braces@3.0.3:
     dependencies:
       fill-range: 7.1.1
@@ -9716,7 +9724,7 @@ snapshots:
       eslint: 10.15.0(jiti@2.7.0)
       eslint-import-context: 0.1.9(unrs-resolver@1.13.0)
       is-glob: 4.0.3
-      minimatch: 11.0.13
+      minimatch: 11.0.16
       semver: 7.8.6
       stable-hash-x: 0.2.0
       unrs-resolver: 1.13.0
@@ -9735,7 +9743,7 @@ snapshots:
       eslint: 10.15.0(jiti@2.7.0)
       eslint-import-context: 0.1.9(unrs-resolver@1.13.0)
       is-glob: 4.0.3
-      minimatch: 11.0.13
+      minimatch: 11.0.16
       semver: 7.8.6
       stable-hash-x: 0.2.0
       unrs-resolver: 1.13.0
@@ -10561,7 +10569,7 @@ snapshots:
     dependencies:
       isomorphic.js: 0.2.5
 
-  libphonenumber-js@1.13.18: {}
+  libphonenumber-js@1.13.19: {}
 
   lightningcss-android-arm64@1.32.0:
     optional: true
@@ -10788,6 +10796,11 @@ snapshots:
       '@isaacs/nonrecursive-glob-match': 1.1.0
       brace-expansion: 5.1.5
 
+  minimatch@11.0.16:
+    dependencies:
+      '@isaacs/nonrecursive-glob-match': 1.1.7
+      brace-expansion: 5.1.6
+
   minimatch@5.1.9:
     dependencies:
       brace-expansion: 2.1.8
@@ -10872,7 +10885,7 @@ snapshots:
       - socks
       - supports-color
 
-  mongodb-memory-server@11.4.0(socks@2.8.10):
+  mongodb-memory-server@11.4.0(bare-buffer@3.7.3)(socks@2.8.10):
     dependencies:
       mongodb-memory-server-core: 11.4.0(bare-buffer@3.7.3)(socks@2.8.10)
       tslib: 2.9.1
@@ -11451,6 +11464,10 @@ snapshots:
       safe-buffer: 5.2.1
 
   randomstring@1.3.2:
+    dependencies:
+      randombytes: 2.1.0
+
+  randomstring@1.3.4:
     dependencies:
       randombytes: 2.1.0
 
