@@ -74,11 +74,11 @@ Then point a Stripe webhook at `https://<api>/api/saas/webhooks/stripe`, and pub
 | `@antelopejs/interface-data-api`            | `~0.9.2`  | `0.9.2`     |
 | `@antelopejs/interface-database`            | `~0.4.6`  | `0.4.6`     |
 | `@antelopejs/interface-database-decorators` | `~0.6.0`  | `0.6.0`     |
-| `@antelopejs/interface-dms`                 | `~0.21.1` | `0.21.1`    |
+| `@antelopejs/interface-dms`                 | `~0.21.1` | `0.21.2`    |
 | `@antelopejs/interface-dms-automation`      | `~0.7.5`  | `0.7.5`     |
 | `@antelopejs/interface-dms-saas`            | `~0.16.1` | `0.16.1`    |
 | `@antelopejs/interface-email`               | `~0.2.2`  | `0.2.2`     |
-| `@antelopejs/interface-file-storage`        | `~0.1.8`  | `0.1.10`    |
+| `@antelopejs/interface-file-storage`        | `~0.1.8`  | `0.1.11`    |
 
 <!-- antelopejs-docs-compat:end -->
 
