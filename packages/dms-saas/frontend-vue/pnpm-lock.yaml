@@ -19,8 +19,8 @@ importers:
         version: 11.4.27(vue@3.5.47(typescript@5.9.3))
     devDependencies:
       '@antelopejs/dms-eslint-plugin':
-        specifier: 0.0.4-next.1410.g8bd801f
-        version: 0.0.4-next.1410.g8bd801f(eslint@10.16.0(jiti@2.7.0))
+        specifier: 0.0.4-next.1424.g61f288c
+        version: 0.0.4-next.1424.g61f288c(eslint@10.16.0(jiti@2.7.0))
       '@antelopejs/tooling-configs':
         specifier: ~0.11.4
         version: 0.11.10(@nuxt/eslint-config@1.17.0(@typescript-eslint/utils@8.70.0(eslint@10.16.0(jiti@2.7.0))(typescript@5.9.3))(@vue/compiler-sfc@3.5.47)(eslint@10.16.0(jiti@2.7.0))(typescript@5.9.3))
@@ -49,8 +49,8 @@ packages:
     resolution: {integrity: sha512-U4+70Pc5ZS9osnCBCE5Jha/ciHM+Yp+CNMNC/7HvYbNRk1Ldd+f7qO65W5qfhu/TCv+/ozljlXXe9Nj8419DMA==}
     engines: {node: '>=10'}
 
-  '@antelopejs/dms-eslint-plugin@0.0.4-next.1410.g8bd801f':
-    resolution: {integrity: sha512-KjrcVCSL+tJ0oz7aIBw0ndkkWoEYtj2NUK6iUeMONh94iXSEC3erwXHGvkgUxyVAsfK/BJLi8MeukinwzPLJ4A==}
+  '@antelopejs/dms-eslint-plugin@0.0.4-next.1424.g61f288c':
+    resolution: {integrity: sha512-bSYQmsIVOCu6W18675gxX0Py6z/RU58NzaSRBP+bbdg4J77WcLL3XoRyalzPSjAiXN3/2uhh+hDV+zsG3ErynA==}
     hasBin: true
     peerDependencies:
       eslint: ^9.24.0 || ^10.0.0
@@ -3380,7 +3380,7 @@ snapshots:
 
   '@alloc/quick-lru@5.3.0': {}
 
-  '@antelopejs/dms-eslint-plugin@0.0.4-next.1410.g8bd801f(eslint@10.16.0(jiti@2.7.0))':
+  '@antelopejs/dms-eslint-plugin@0.0.4-next.1424.g61f288c(eslint@10.16.0(jiti@2.7.0))':
     optionalDependencies:
       eslint: 10.16.0(jiti@2.7.0)
 
