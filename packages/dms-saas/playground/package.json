@@ -24,7 +24,7 @@
   "devDependencies": {
     "@antelopejs/core": "~1.26.0",
     "@antelopejs/dms-frontend": "~0.13.0",
-    "@types/node": "^22.20.7",
+    "@types/node": "^22.20.8",
     "dotenv": "^17.4.2",
     "rimraf": "^6.0.1",
     "typescript": "^6.0.3"

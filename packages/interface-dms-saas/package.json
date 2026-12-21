@@ -75,7 +75,7 @@
     "@antelopejs/interface-core": "~0.5.2",
     "@antelopejs/interface-database": "~0.4.6",
     "@antelopejs/interface-database-decorators": "~0.6.0",
-    "@types/node": "^24.19.4",
+    "@types/node": "^24.19.5",
     "knip": "^6.34.0",
     "release-it": "^19.2.4",
     "release-it-changelogen": "^0.1.0",
