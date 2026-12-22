@@ -22,6 +22,7 @@ import { CREDIT_NOTE_METADATA } from "../operator-billing/credit-note-request";
 import { getStripeClient } from "../stripe/client";
 import { getRowInstance } from "../utils/row-instance";
 import { throwRejections } from "../utils/rejection-reasons";
+import { LegalAcceptanceModel } from "../workspaces/db/legal-acceptance.model";
 import { ProvisioningAttemptModel } from "../workspaces/db/provisioning-attempt.model";
 
 /**
@@ -77,6 +78,13 @@ async function eraseProvisioningAttemptUser({
   userId,
 }: UserDeletedHookPayload) {
   await GetModel(ProvisioningAttemptModel)
+    .table.filter((row) => row.key("userId").eq(userId))
+    .update({ userId: ERASED_MEMBER_ID })
+    .run();
+}
+
+async function eraseLegalAcceptanceUser({ userId }: UserDeletedHookPayload) {
+  await GetModel(LegalAcceptanceModel)
     .table.filter((row) => row.key("userId").eq(userId))
     .update({ userId: ERASED_MEMBER_ID })
     .run();
@@ -278,6 +286,7 @@ const ERASURE_STEPS: readonly ErasureStep[] = [
   erasePlatformNoteAuthorship,
   eraseTrialConsumptionUser,
   eraseProvisioningAttemptUser,
+  eraseLegalAcceptanceUser,
   eraseOperatorActionActor,
   eraseOperatorActionSubjectEmail,
   eraseBillingEmailRecipient,

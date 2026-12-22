@@ -50,9 +50,11 @@ import { addPlatformNote } from "../src/platform-notes/service";
 import { UpcomingInvoicePreviewEntry } from "../src/upcoming-invoice/db/preview-cache.table";
 import { ERASED_MEMBER_ID } from "../src/users/erasure";
 import { hashEmail } from "../src/utils/email-hash";
+import { LegalAcceptance } from "../src/workspaces/db/legal-acceptance.table";
 import { WorkspaceBranding } from "../src/workspaces/db/workspace-branding.table";
 import { TrialIdentity } from "../src/workspaces/db/trial-identity.table";
 import { ProvisioningAttempt } from "../src/workspaces/db/provisioning-attempt.table";
+import { recordLegalAcceptance } from "../src/workspaces/legal-acceptance";
 import { beginProvisioningAttempt } from "../src/workspaces/provisioning-state";
 import type { WorkspaceProvisioningInput } from "../src/workspaces/provisioning";
 import { addTenantMember, createUser } from "./helpers/dms";
@@ -285,6 +287,11 @@ async function storeUserRows(subject: UserDataSubject): Promise<void> {
   await storePlatformNotes(subject, operator._id);
   await storeTrialConsumption(subject);
   await storeProvisioningAttempt(subject);
+  await recordLegalAcceptance(
+    subject.tenantId,
+    subject.userId,
+    "workspace_creation",
+  );
   await storeOperatorActions(subject, operator._id);
   await storeBillingEmailClaim(subject);
   await storePlanMigrations(subject);
@@ -321,6 +328,7 @@ describe("user data contract", () => {
         BillingEmailDelivery,
         CreditNote,
         Invoice,
+        LegalAcceptance,
         OperatorAction,
         PlanMigration,
         PlatformNote,
