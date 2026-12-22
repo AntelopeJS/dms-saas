@@ -234,14 +234,11 @@ async function storeSubscription({
   });
 }
 
-async function storeCreditNote(
-  { userId, email, tenantId }: UserDataSubject,
-  tenant: string = tenantId,
-): Promise<void> {
+async function storeCreditNote(issuer: User, tenant: string): Promise<void> {
   const creditNoteId = `cn_${randomUUID()}`;
   const metadata = {
-    [CREDIT_NOTE_METADATA.issuedBy]: userId,
-    [CREDIT_NOTE_METADATA.issuedByName]: email,
+    [CREDIT_NOTE_METADATA.issuedBy]: issuer._id,
+    [CREDIT_NOTE_METADATA.issuedByName]: issuer.name,
     [CREDIT_NOTE_METADATA.reason]: "goodwill",
   };
   await GetModel(CreditNoteModel, tenant).insert({
@@ -280,9 +277,10 @@ async function storeWorkspaceDirectoryOwner(
 }
 
 async function storeUserRows(subject: UserDataSubject): Promise<void> {
-  await insertTenant(subject.tenantId);
+  const { userId, tenantId, ...identity } = subject;
+  await insertTenant(tenantId);
   const operator = await createUser();
-  const user = await createUser({ _id: subject.userId, email: subject.email });
+  const user = await createUser({ _id: userId, ...identity });
   await storeSegmentMembership(subject);
   await storePlatformNotes(subject, operator._id);
   await storeTrialConsumption(subject);
@@ -291,8 +289,8 @@ async function storeUserRows(subject: UserDataSubject): Promise<void> {
   await storeBillingEmailClaim(subject);
   await storePlanMigrations(subject);
   await storeSubscription(subject);
-  await storeCreditNote(subject);
-  await storeCreditNote(subject, randomUUID());
+  await storeCreditNote(user, tenantId);
+  await storeCreditNote(user, randomUUID());
   await storeWorkspaceDirectoryOwner(user, subject);
 }
 
@@ -360,11 +358,12 @@ describe("user data contract", () => {
   });
 });
 
-function newSubject(): UserDataSubject {
+function newSubject() {
   const id = randomUUID();
   return {
     userId: `subject-${id}`,
     email: `subject-${id}@example.test`,
+    name: `Subject ${id}`,
     tenantId: randomUUID(),
   };
 }
