@@ -177,7 +177,7 @@ jobs:
       - uses: ./.github/actions/setup
       - run: pnpm --filter @antelopejs/interface-dms-saas build
       - run: pnpm install --dir packages/dms-saas/playground --ignore-workspace --frozen-lockfile
-      - run: pnpm --dir packages/dms-saas/playground exec tsc --noEmit -p .
+      - run: pnpm --dir packages/dms-saas/playground exec antelopejs-tsc --noEmit -p .
 
   # Vitest strips the suite's types without checking them, and the module
   # build covers `src` only. The suite resolves the interface through its
@@ -193,7 +193,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
       - run: pnpm --filter @antelopejs/interface-dms-saas build
-      - run: pnpm --dir packages/dms-saas exec tsc --noEmit -p test
+      - run: pnpm --dir packages/dms-saas exec antelopejs-tsc --noEmit -p test
 
   # TLC through the runner of @antelopejs/tooling-configs. The CI configuration
   # of each check: `node .agents/skills/<check>/check.mjs`.
