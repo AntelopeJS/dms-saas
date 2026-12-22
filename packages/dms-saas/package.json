@@ -46,13 +46,13 @@
     "registry": "https://registry.npmjs.org/"
   },
   "scripts": {
-    "build": "pnpm --filter @antelopejs/interface-dms-saas build && rimraf dist && tsc",
+    "build": "pnpm --filter @antelopejs/interface-dms-saas build && rimraf dist && antelopejs-tsc",
     "test:frontend": "ajs dms verify-source --layer node_modules/@antelopejs/dms/frontend-vue --module frontend-vue",
     "types:prepare": "ajs dms prepare-types -q --layer node_modules/@antelopejs/dms/frontend-vue --module frontend-vue --out .dms-types",
     "frontend:dev": "cd playground && pnpm frontend:dev",
     "dev": "ajs project run -w -p playground",
     "stripe:webhooks": "stripe listen --forward-to localhost:5010/api/saas/webhooks/stripe",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "antelopejs-tsc --noEmit",
     "verify:interface": "node scripts/verify-interface-package.mjs",
     "test": "pnpm run build && pnpm --filter @antelopejs/interface-dms-saas run check:exports && pnpm run test:unit",
     "test:unit": "pnpm run -s types:prepare && vitest run --project unit --project frontend",
@@ -83,6 +83,7 @@
     "@antelopejs/dms-frontend": "~0.13.0",
     "@antelopejs/interface-mongodb": "~0.0.8",
     "@antelopejs/mongodb": "~1.9.0",
+    "@antelopejs/tooling-configs": "~0.11.4",
     "@total-typescript/shoehorn": "^0.1.2",
     "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^24.19.5",

@@ -467,7 +467,7 @@ async function previousWorkspaceRecords() {
   };
 }
 
-/** Two subscriptions share its newest date: neither read defines which one wins. */
+/** Two subscriptions share its newest date: the previous read does not define which one wins. */
 const TIED_RECORDS = "records-c";
 
 describe("the segment records' newest rows and member counts read in the query", () => {

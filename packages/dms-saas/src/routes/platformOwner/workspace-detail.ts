@@ -1,4 +1,5 @@
 import { Controller, Get, Parameter } from "@antelopejs/interface-api";
+import { ValueProxy } from "@antelopejs/interface-database";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { TenantMemberModel } from "@antelopejs/interface-dms/db";
 import { AuthOwnerOnly } from "@antelopejs/interface-dms/auth";
@@ -79,17 +80,22 @@ async function loadPaidInvoiceTotals(
     .group("currency", (invoices, currency) => ({
       currency,
       count: invoices.count(),
-      total: invoices.sum("total"),
-      untotalledAmount: invoices
-        .filter((invoice) => invoice.key("total").default(0).eq(0))
-        .sum("amount"),
+      totalMinor: invoices
+        .map((invoice) =>
+          ValueProxy.constant([
+            invoice.key("total").default(0),
+            invoice.key("amount"),
+          ])
+            .cast<number[]>()
+            .filter((minor) => minor.ne(0))
+            .index(0),
+        )
+        .sum(),
       firstIssuedAt: invoices.min("issuedAt"),
     }))
     .run();
   return groups.map((group) => ({
-    currency: group.currency,
-    count: group.count,
-    totalMinor: group.total + group.untotalledAmount,
+    ...group,
     firstIssuedAt: new Date(group.firstIssuedAt),
   }));
 }

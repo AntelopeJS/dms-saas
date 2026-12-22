@@ -14,6 +14,7 @@ import {
   type TenantSubscriptionStatus,
   tenantSubscriptionsTableName,
 } from "../tables/tenantSubscriptions.table";
+import { lastUpdated } from "./last-updated";
 import { type FieldGuard, matchesDeclaredTypes } from "./patch-validation";
 
 const STATUS_CANCELLED: TenantSubscriptionStatus = "cancelled";
@@ -181,11 +182,7 @@ export class TenantSubscriptionModel extends BasicDataModel(
   }
 
   async findOne(): Promise<TenantSubscription | undefined> {
-    const row = await this.table
-      .orderBy("updatedAt", "desc")
-      .nth(0)
-      .default(undefined)
-      .run();
+    const row = lastUpdated(await this.table.run());
     return row ? TenantSubscriptionModel.fromDatabase(row) : undefined;
   }
 
