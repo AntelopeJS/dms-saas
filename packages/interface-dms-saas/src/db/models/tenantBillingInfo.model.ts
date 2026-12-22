@@ -3,6 +3,7 @@ import {
   TenantBillingInfo,
   tenantBillingInfoTableName,
 } from "../tables/tenantBillingInfo.table";
+import { lastUpdated } from "./last-updated";
 
 /** Data access for tenant billing identities. */
 export class TenantBillingInfoModel extends BasicDataModel(
@@ -10,11 +11,7 @@ export class TenantBillingInfoModel extends BasicDataModel(
   tenantBillingInfoTableName,
 ) {
   async findOne(): Promise<TenantBillingInfo | undefined> {
-    const row = await this.table
-      .orderBy("updatedAt", "desc")
-      .nth(0)
-      .default(undefined)
-      .run();
+    const row = lastUpdated(await this.table.run());
     return row ? TenantBillingInfoModel.fromDatabase(row) : undefined;
   }
 

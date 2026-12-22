@@ -81,12 +81,12 @@ export async function loadOpenInvoices(
       currency: invoiceCurrency,
       count: invoices.count(),
       total: invoices.sum("total"),
-      owing: invoices.filter((invoice) => invoice.key("total").ne(0)).count(),
+      isOwing: invoices.map((invoice) => invoice.key("total").ne(0)).max(),
     }))
     .run();
   const totals = new Map<string, number>();
   for (const group of byCurrency) {
-    if (group.owing === 0 || !group.currency) continue;
+    if (!group.isOwing || !group.currency) continue;
     const code = group.currency.toUpperCase();
     totals.set(code, (totals.get(code) ?? 0) + group.total);
   }
