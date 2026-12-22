@@ -6,8 +6,8 @@
   "main": "dist/index.js",
   "scripts": {
     "dev": "ajs project run -w",
-    "build": "rimraf dist && tsc",
-    "build:transpile": "rimraf dist && tsc --noCheck",
+    "build": "rimraf dist && antelopejs-tsc",
+    "build:transpile": "rimraf dist && antelopejs-tsc --noCheck",
     "frontend:dev": "ajs dms dev"
   },
   "dependencies": {
@@ -24,6 +24,7 @@
   "devDependencies": {
     "@antelopejs/core": "~1.26.0",
     "@antelopejs/dms-frontend": "~0.13.0",
+    "@antelopejs/tooling-configs": "~0.11.4",
     "@types/node": "^22.20.8",
     "dotenv": "^17.4.2",
     "rimraf": "^6.0.1",
