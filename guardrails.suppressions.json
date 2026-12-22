@@ -1,7 +1,5 @@
 {
-  "rules": {
-    "antelopejs/shared-test-timeout": 2
-  },
+  "rules": {},
   "tsExpectError": 0,
   "tsIgnore": 0,
   "safety": 0,
