@@ -1,9 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { GetModel } from "@antelopejs/interface-database-decorators";
-import type { User } from "@antelopejs/interface-dms/auth/db";
+import { type User, USERS_TABLE_NAME } from "@antelopejs/interface-dms/auth/db";
 import {
   TenantMemberModel,
+  tenantMembersTableName,
   TenantModel,
+  tenantsTableName,
   UserInviteModel,
 } from "@antelopejs/interface-dms/db";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -13,8 +15,10 @@ import {
   type Invoice,
   InvoiceModel,
   type Plan,
+  plansTableName,
   type TenantSubscription,
   TenantSubscriptionModel,
+  tenantSubscriptionsTableName,
   TrialConsumptionModel,
 } from "../src/db";
 import { defaultBillingRules } from "../src/operator-billing/billing-settings-store";
@@ -23,6 +27,8 @@ import {
   assertCardMayBackFreeWorkspace,
   listFreeWorkspacesBackedByCard,
 } from "../src/workspaces/free-workspaces-per-card";
+import { WorkspaceBrandingModel } from "../src/workspaces/db/workspace-branding.model";
+import { workspaceBrandingTableName } from "../src/workspaces/db/workspace-branding.table";
 import { listMyWorkspaces } from "../src/workspaces/my-workspaces";
 import {
   buildWorkspaceCreateOptions,
@@ -30,15 +36,19 @@ import {
 } from "../src/workspaces/self-serve-creation";
 import { buildWorkspaceOverview } from "../src/workspaces/workspace-overview";
 import { createUser } from "./helpers/dms";
+import { useMemoryFileStorage } from "./helpers/file-storage";
 import { useMongoDatabase } from "./helpers/mongo";
 import {
   PLACEHOLDER_SECRET_KEY,
   reinitSuiteStripe,
 } from "./helpers/suite-stripe-keys";
 import { insertPlan } from "./helpers/plans";
+import { useQueryGate } from "./helpers/query-gate";
 import { SUITE_STRIPE_KEYS, useSuiteStripe } from "./helpers/stripe";
 
 useMongoDatabase();
+useMemoryFileStorage();
+const gate = useQueryGate();
 const stripe = useSuiteStripe();
 
 const NOW = new Date("2026-10-01T00:00:00.000Z");
@@ -294,6 +304,149 @@ describe("my workspaces", () => {
 
     expect(rows.map((row) => row._id)).toEqual([gone, acme]);
     expect(rows[0]).toMatchObject({ status: "cancelled", isCurrent: true });
+  });
+
+  it("leaves blank what a workspace has none of, without borrowing it from another", async () => {
+    const full = await addWorkspace("A full", [owner(camille), member(ines)], {
+      planId: PRO._id,
+      stripeSubscriptionId: "sub_1",
+      isComplimentary: true,
+    });
+    await GetModel(WorkspaceBrandingModel, full).setLogo(full, {
+      key: "workspace-logos/full.png",
+    });
+    const bare = await addWorkspace("B bare", [member(camille)]);
+    const noPlan = await addWorkspace(
+      "C no plan",
+      [owner(ines), member(camille)],
+      {
+        planId: null,
+      },
+    );
+    await GetModel(WorkspaceBrandingModel, noPlan).setLogo(noPlan, null);
+    const lostPlan = await addWorkspace("D lost plan", [owner(camille)], {
+      planId: "deleted",
+      status: "trialing",
+    });
+    const fullLogoUrl: unknown = expect.stringMatching(/full\.png$/);
+    const blank = {
+      logoUrl: null,
+      planName: null,
+      status: "free",
+      isComplimentary: false,
+      membersCount: 1,
+      ownerName: null,
+      isOwner: false,
+      isCurrent: false,
+    };
+
+    await expect(listMyWorkspaces(camille._id, "elsewhere")).resolves.toEqual([
+      {
+        _id: full,
+        name: "A full",
+        logoUrl: fullLogoUrl,
+        planName: "Pro",
+        status: "active",
+        isComplimentary: true,
+        membersCount: 2,
+        ownerName: "Camille Laurent",
+        isOwner: true,
+        isCurrent: false,
+      },
+      { ...blank, _id: bare, name: "B bare" },
+      {
+        ...blank,
+        _id: noPlan,
+        name: "C no plan",
+        membersCount: 2,
+        ownerName: "Inès Roy",
+      },
+      {
+        ...blank,
+        _id: lostPlan,
+        name: "D lost plan",
+        status: "trialing",
+        ownerName: "Camille Laurent",
+        isOwner: true,
+      },
+    ]);
+  });
+});
+
+describe("the reads of my workspaces", () => {
+  it("reads the subscription last updated, the first owner and the stored order of namesakes", async () => {
+    const twins = [
+      await addWorkspace("Twin", [owner(camille), owner(ines)], {
+        _id: randomUUID(),
+        planId: FREE._id,
+      }),
+      await addWorkspace("Twin", [owner(ines), owner(camille)]),
+    ];
+    await GetModel(TenantSubscriptionModel, twins[0])
+      .table.update({ updatedAt: NOW })
+      .run();
+    await subscribe(twins[0], { planId: PRO._id });
+    const stored = await GetModel(TenantModel).getMany(twins);
+    const firstOwners = await Promise.all(
+      stored.map((tenant) =>
+        GetModel(TenantMemberModel, tenant._id).listOwners(),
+      ),
+    );
+    const names = new Map([camille, ines].map((user) => [user._id, user.name]));
+
+    const rows = await listMyWorkspaces(camille._id, "elsewhere");
+
+    expect(rows.map((row) => row._id)).toEqual(stored.map(({ _id }) => _id));
+    expect(rows.map((row) => row.ownerName)).toEqual(
+      firstOwners.map(([first]) => names.get(first.userId)),
+    );
+    expect(rows.find((row) => row._id === twins[0])?.planName).toBe("Pro");
+  });
+
+  it("lists nothing of a workspace the caller is not a member of", async () => {
+    const mine = await addWorkspace("Mine", [owner(camille)], {
+      planId: FREE._id,
+    });
+    const theirs = await addWorkspace("Theirs", [owner(ines), member(ines)], {
+      planId: PRO._id,
+    });
+    const outsider = await createUser();
+
+    const rows = await listMyWorkspaces(camille._id, theirs);
+
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      _id: mine,
+      planName: "Free",
+      membersCount: 1,
+      ownerName: "Camille Laurent",
+    });
+    await expect(listMyWorkspaces(outsider._id, theirs)).resolves.toEqual([]);
+  });
+
+  it("queries the database as often for ten workspaces as for one", async () => {
+    const tables = [
+      tenantMembersTableName,
+      tenantsTableName,
+      tenantSubscriptionsTableName,
+      workspaceBrandingTableName,
+      plansTableName,
+      USERS_TABLE_NAME,
+    ];
+    const queriesOf = async (user: User): Promise<number[]> => {
+      const before = tables.map((table) => gate.reads(table));
+      await listMyWorkspaces(user._id, "elsewhere");
+      return tables.map((table, index) => gate.reads(table) - before[index]);
+    };
+    await addWorkspace("Only", [owner(ines)], {});
+    for (let index = 0; index < 10; index++) {
+      await addWorkspace(`Workspace ${index}`, [owner(camille)], {});
+    }
+
+    const ofOne = await queriesOf(ines);
+
+    expect(Math.min(...ofOne)).toBeGreaterThan(0);
+    await expect(queriesOf(camille)).resolves.toEqual(ofOne);
   });
 });
 

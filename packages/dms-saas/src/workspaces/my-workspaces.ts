@@ -1,16 +1,16 @@
-import { CROSS_INSTANCE } from "@antelopejs/interface-database";
+import { CROSS_INSTANCE, type Stream } from "@antelopejs/interface-database";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import {
   type Tenant,
-  type TenantMember,
   TenantMemberModel,
   TenantModel,
 } from "@antelopejs/interface-dms/db";
-import { UserModel } from "@antelopejs/interface-dms/auth/db";
+import { type User, UserModel } from "@antelopejs/interface-dms/auth/db";
 import type { DefaultDataTypes } from "@antelopejs/interface-dms/base/data-types/default-types";
 import { deriveBillingState } from "../billing-state";
 import {
   type BillingState,
+  type Plan,
   PlanModel,
   type TenantSubscription,
   TenantSubscriptionModel,
@@ -36,63 +36,124 @@ export interface MyWorkspaceRow {
   isCurrent: boolean;
 }
 
+type SubscriptionFacts = Pick<
+  TenantSubscription,
+  "status" | "planId" | "stripeSubscriptionId" | "isComplimentary"
+>;
+
 interface WorkspaceFacts {
   tenant: Tenant;
-  subscription: TenantSubscription | undefined;
-  owners: TenantMember[];
+  subscription: SubscriptionFacts | undefined;
+  ownerIds: string[];
   membersCount: number;
   logo: DefaultDataTypes.ImageValue | null;
 }
 
-async function loadFacts(tenant: Tenant): Promise<WorkspaceFacts> {
-  const memberModel = GetModel(TenantMemberModel, tenant._id);
-  const [subscription, owners, membersCount, logo] = await Promise.all([
-    GetModel(TenantSubscriptionModel, tenant._id).findOne(),
-    memberModel.listOwners(),
-    memberModel.table.count().run(),
-    GetModel(WorkspaceBrandingModel, tenant._id).getLogo(tenant._id),
+interface NamedRecords {
+  plans: ReadonlyMap<string, Plan>;
+  owners: ReadonlyMap<string, User>;
+}
+
+function balancedUnion<T>(
+  tenantIds: string[],
+  readWorkspace: (tenantId: string) => Stream<T>,
+): Stream<T> {
+  if (tenantIds.length === 1) return readWorkspace(tenantIds[0]);
+  const half = Math.ceil(tenantIds.length / 2);
+  return balancedUnion(tenantIds.slice(0, half), readWorkspace).union(
+    balancedUnion(tenantIds.slice(half), readWorkspace),
+  );
+}
+
+function byWorkspace<T extends { tenantId: string }>(
+  rows: T[],
+): Map<string, T> {
+  return new Map(rows.map((row) => [row.tenantId, row]));
+}
+
+async function loadFacts(tenants: Tenant[]): Promise<WorkspaceFacts[]> {
+  const tenantIds = tenants.map((tenant) => tenant._id);
+  const [subscriptionRows, ownerRows, countRows, logoRows] = await Promise.all([
+    balancedUnion(tenantIds, (tenantId) =>
+      GetModel(TenantSubscriptionModel, tenantId)
+        .table.orderBy("updatedAt", "desc")
+        .slice(0, 1)
+        .map((row) => ({
+          tenantId,
+          status: row.key("status"),
+          planId: row.key("planId"),
+          stripeSubscriptionId: row.key("stripeSubscriptionId"),
+          isComplimentary: row.key("isComplimentary"),
+        })),
+    ).run(),
+    balancedUnion(tenantIds, (tenantId) =>
+      GetModel(TenantMemberModel, tenantId)
+        .table.filter((member) => member.key("isTenantOwner").eq(true))
+        .map((member) => ({ tenantId, userId: member.key("userId") })),
+    ).run(),
+    balancedUnion(tenantIds, (tenantId) =>
+      GetModel(TenantMemberModel, tenantId).table.group(
+        "_instance",
+        (members) => ({ tenantId, count: members.count() }),
+      ),
+    ).run(),
+    balancedUnion(tenantIds, (tenantId) =>
+      GetModel(WorkspaceBrandingModel, tenantId)
+        .table.getAll(tenantId)
+        .map((branding) => ({ tenantId, logo: branding.key("logo") })),
+    ).run(),
   ]);
-  return { tenant, subscription, owners, membersCount, logo };
+  const subscriptions = byWorkspace(subscriptionRows);
+  const owners = Map.groupBy(ownerRows, (owner) => owner.tenantId);
+  const counts = byWorkspace(countRows);
+  const logos = byWorkspace(logoRows);
+  return tenants.map((tenant) => ({
+    tenant,
+    subscription: subscriptions.get(tenant._id),
+    ownerIds: owners.get(tenant._id)?.map((owner) => owner.userId) ?? [],
+    membersCount: counts.get(tenant._id)?.count ?? 0,
+    logo: logos.get(tenant._id)?.logo ?? null,
+  }));
 }
 
-async function resolvePlanName(
-  subscription: TenantSubscription | undefined,
-): Promise<string | null> {
-  if (!subscription?.planId) return null;
-  const plan = await GetModel(PlanModel).get(subscription.planId);
-  return plan?.name ?? null;
-}
-
-async function resolveOwnerName(
-  owners: TenantMember[],
-): Promise<string | null> {
-  const [owner] = owners;
-  if (!owner) return null;
-  const user = await GetModel(UserModel).get(owner.userId);
-  return user?.name || user?.email || null;
+async function loadNamedRecords(
+  facts: WorkspaceFacts[],
+): Promise<NamedRecords> {
+  const planIds = new Set(
+    facts.flatMap(({ subscription }) => subscription?.planId ?? []),
+  );
+  const ownerIds = new Set(
+    facts.flatMap(({ ownerIds: [firstOwnerId] }) => firstOwnerId ?? []),
+  );
+  const [plans, owners] = await Promise.all([
+    GetModel(PlanModel).getBy("_id", ...planIds),
+    GetModel(UserModel).getBy("_id", ...ownerIds),
+  ]);
+  return {
+    plans: new Map(plans.map((plan) => [plan._id, plan])),
+    owners: new Map(owners.map((owner) => [owner._id, owner])),
+  };
 }
 
 async function toRow(
   facts: WorkspaceFacts,
+  { plans, owners }: NamedRecords,
   userId: string,
   currentTenantId: string,
 ): Promise<MyWorkspaceRow> {
-  const { tenant, subscription, owners, membersCount, logo } = facts;
-  const [planName, ownerName, logoUrl] = await Promise.all([
-    resolvePlanName(subscription),
-    resolveOwnerName(owners),
-    workspaceLogoUrl(logo),
-  ]);
+  const { tenant, subscription, ownerIds, membersCount, logo } = facts;
+  const plan = plans.get(subscription?.planId ?? "");
+  const owner = owners.get(ownerIds[0]);
   return {
     _id: tenant._id,
     name: tenant.name,
-    logoUrl,
-    planName,
+    logoUrl: await workspaceLogoUrl(logo),
+    planName: plan?.name ?? null,
     status: deriveBillingState(subscription),
     isComplimentary: !!subscription?.isComplimentary,
     membersCount,
-    ownerName,
-    isOwner: owners.some((owner) => owner.userId === userId),
+    ownerName: owner?.name || owner?.email || null,
+    isOwner: ownerIds.includes(userId),
     isCurrent: tenant._id === currentTenantId,
   };
 }
@@ -124,14 +185,15 @@ export async function listMyWorkspaces(
     TenantMemberModel,
     CROSS_INSTANCE,
   ).listByUserWithTenantIds(userId);
-  if (memberships.length === 0) return [];
   const tenants = await GetModel(TenantModel).getMany(
     memberships.map((membership) => membership.tenantId),
   );
-  const facts = await Promise.all(tenants.map(loadFacts));
+  if (tenants.length === 0) return [];
+  const facts = await loadFacts(tenants);
   const live = facts.filter((fact) => isListed(fact, currentTenantId));
+  const named = await loadNamedRecords(live);
   const rows = await Promise.all(
-    live.map((fact) => toRow(fact, userId, currentTenantId)),
+    live.map((fact) => toRow(fact, named, userId, currentTenantId)),
   );
   return rows.sort(compareRows);
 }

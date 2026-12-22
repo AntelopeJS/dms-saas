@@ -25,7 +25,9 @@ const FREE_STATE: BillingState = "free";
 const PUBLICATION_ATTEMPTS = 3;
 
 export function deriveBillingState(
-  subscription: TenantSubscription | undefined,
+  subscription:
+    | Pick<TenantSubscription, "status" | "stripeSubscriptionId">
+    | undefined,
 ): BillingState {
   if (!subscription) return FREE_STATE;
   if (
