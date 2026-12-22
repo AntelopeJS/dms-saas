@@ -1,5 +1,29 @@
 # Changelog
 
+## v0.16.2
+
+[compare changes](https://github.com/AntelopeJS/dms-saas/compare/interface-v0.16.1...interface-v0.16.2)
+
+### 🩹 Fixes
+
+- Design systems that restyle shape, type, shell and charts, with… ([#424](https://github.com/AntelopeJS/dms-saas/pull/424))
+- **platform:** Load the owner's dashboard and workspace page on every database ([#433](https://github.com/AntelopeJS/dms-saas/pull/433))
+
+### 📦 Build
+
+- Build and typecheck with TypeScript 7 through antelopejs-tsc ([#429](https://github.com/AntelopeJS/dms-saas/pull/429))
+
+### 🏡 Chore
+
+- **deps:** Update antelopejs packages ([#419](https://github.com/AntelopeJS/dms-saas/pull/419))
+- **deps:** Update antelopejs packages ([#423](https://github.com/AntelopeJS/dms-saas/pull/423))
+- **deps:** Update antelopejs packages ([#425](https://github.com/AntelopeJS/dms-saas/pull/425))
+- **deps:** Update node.js types ([#426](https://github.com/AntelopeJS/dms-saas/pull/426))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.16.1
 
 [compare changes](https://github.com/AntelopeJS/dms-saas/compare/interface-v0.16.0...interface-v0.16.1)
