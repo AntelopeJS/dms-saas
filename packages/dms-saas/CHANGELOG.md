@@ -1,5 +1,33 @@
 # Changelog
 
+## v0.20.2
+
+[compare changes](https://github.com/AntelopeJS/dms-saas/compare/v0.20.1...v0.20.2)
+
+### 🩹 Fixes
+
+- Design systems that restyle shape, type, shell and charts, with… ([#424](https://github.com/AntelopeJS/dms-saas/pull/424))
+- **segments:** Load the workspace records on every database ([#431](https://github.com/AntelopeJS/dms-saas/pull/431))
+- **platform:** Load the owner's dashboard and workspace page on every database ([#433](https://github.com/AntelopeJS/dms-saas/pull/433))
+
+### 📦 Build
+
+- Build and typecheck with TypeScript 7 through antelopejs-tsc ([#429](https://github.com/AntelopeJS/dms-saas/pull/429))
+
+### 🏡 Chore
+
+- **deps:** Update dependency @antelopejs/dms to v0.31.5 ([#417](https://github.com/AntelopeJS/dms-saas/pull/417))
+- **deps:** Update antelopejs packages ([#419](https://github.com/AntelopeJS/dms-saas/pull/419))
+- Design systems that restyle shape, type, shell and charts, with… ([#421](https://github.com/AntelopeJS/dms-saas/pull/421))
+- **deps:** Update antelopejs packages ([#423](https://github.com/AntelopeJS/dms-saas/pull/423))
+- **deps:** Update antelopejs packages ([#425](https://github.com/AntelopeJS/dms-saas/pull/425))
+- **deps:** Update node.js types ([#426](https://github.com/AntelopeJS/dms-saas/pull/426))
+- **deps:** Update non-major dependencies ([#427](https://github.com/AntelopeJS/dms-saas/pull/427))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.20.1
 
 [compare changes](https://github.com/AntelopeJS/dms-saas/compare/v0.20.0...v0.20.1)
