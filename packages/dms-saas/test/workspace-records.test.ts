@@ -7,14 +7,19 @@ import {
 } from "@antelopejs/interface-database/common";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import * as queries from "@antelopejs/interface-database/query";
+import type { User } from "@antelopejs/interface-dms/auth/db";
 import { TENANT_SCHEMA_NAME } from "@antelopejs/interface-dms/constants";
+import { fromPartial } from "@total-typescript/shoehorn";
 import { describe, expect, it } from "vitest";
 import {
   type BillingDocumentStatus,
+  type Invoice,
   InvoiceModel,
   TenantBillingInfoModel,
   TenantSubscriptionModel,
 } from "../src/db";
+import { loadOpenInvoices } from "../src/routes/platformOwner/dashboard";
+import { SaasWorkspaceDetailController } from "../src/routes/platformOwner/workspace-detail";
 import {
   loadInvoiceSummary,
   loadWorkspaceRecords,
@@ -23,6 +28,7 @@ import { defined } from "./helpers/defined";
 import { useMongoDatabase } from "./helpers/mongo";
 import { mongoQueries } from "./helpers/query-gate";
 import { isRecord } from "./helpers/records";
+import { insertTenant } from "./helpers/workspaces";
 
 useMongoDatabase();
 
@@ -143,5 +149,139 @@ describe("the records of every workspace", () => {
     const expected = `${tenantId}/${picked}`;
     expect(records.subscriptions.get(tenantId)?._id).toBe(expected);
     expect(records.billingInfos.get(tenantId)?._id).toBe(expected);
+  });
+});
+
+async function readAsOnSql<T>(read: () => Promise<T>): Promise<T> {
+  ImplementInterface(queries, {
+    ...mongoQueries,
+    RunQuery: async (stages) => {
+      refuseAsSqlAdapters(stages);
+      const result: unknown = await mongoQueries.RunQuery(stages);
+      return result;
+    },
+  });
+  return read().finally(() => ImplementInterface(queries, mongoQueries));
+}
+
+type BilledSeed = Pick<Invoice, "amount" | "issuedAt"> &
+  Partial<Pick<Invoice, "currency" | "total">>;
+
+async function insertBilled(
+  tenantId: string,
+  status: BillingDocumentStatus,
+  seeds: readonly BilledSeed[],
+): Promise<void> {
+  for (const seed of seeds) {
+    await GetModel(InvoiceModel, tenantId)
+      .table.insert({
+        _id: randomUUID(),
+        documentType: "invoice",
+        status,
+        ...seed,
+      })
+      .run();
+  }
+}
+
+describe("the invoice totals of the platform owner's pages", () => {
+  it("count and sum the open invoices of every workspace per currency", async () => {
+    const before = await loadOpenInvoices("XTS");
+    const issuedAt = OLDER;
+    const first = await createWorkspace([]);
+    await insertBilled(first, "open", [
+      { currency: "xts", amount: 1, total: 100, issuedAt },
+      { currency: "xaa", amount: 1, total: 0, issuedAt },
+      { currency: "xbb", amount: 1, total: 0, issuedAt },
+      { currency: "xbb", amount: 1, issuedAt },
+      { amount: 1, total: 7_000, issuedAt },
+    ]);
+    const second = await createWorkspace([]);
+    await insertBilled(second, "open", [
+      { currency: "XTS", amount: 1, total: 20, issuedAt },
+      { currency: "xcc", amount: 1, total: 500, issuedAt },
+      { currency: "xcc", amount: 1, total: -500, issuedAt },
+    ]);
+
+    const open = await readAsOnSql(async () => loadOpenInvoices("XTS"));
+
+    expect(open.count - before.count).toBe(8);
+    expect(open.awaiting.amountMinor).toBe(120);
+    expect(open.awaiting.otherCurrencies).toEqual([
+      { currency: "XBB", amountMinor: 0 },
+      { currency: "XCC", amountMinor: 0 },
+    ]);
+  });
+
+  it("sum a workspace's paid invoices, the amount standing for a total of 0 or none", async () => {
+    const tenantId = await createWorkspace([]);
+    const other = await createWorkspace([]);
+    await insertTenant(tenantId);
+    await insertBilled(other, "paid", [
+      { currency: "eur", amount: 1, total: 9_000_000, issuedAt: OLDER },
+    ]);
+    await insertBilled(tenantId, "paid", [
+      { currency: "eur", amount: 3, total: 1_000, issuedAt: OLDER },
+      { currency: "eur", amount: 200, total: 0, issuedAt: NEWER },
+      { currency: "eur", amount: 40, issuedAt: NEWER },
+      { currency: "eur", amount: 0, total: 0, issuedAt: NEWER },
+      { currency: "EUR", amount: 1, total: 50_000, issuedAt: NEWER },
+    ]);
+
+    const { items } = await readAsOnSql(async () =>
+      new SaasWorkspaceDetailController().facts(
+        fromPartial<User>({ _id: "operator" }),
+        tenantId,
+      ),
+    );
+
+    expect(items.find(({ id }) => id === "lifetime")).toMatchObject({
+      value: { params: { value: { currency: "EUR", value: 1_240 } } },
+      detail: {
+        params: {
+          count: { value: 5 },
+          since: { value: OLDER.toISOString() },
+        },
+      },
+    });
+  });
+});
+
+describe("a workspace's own subscription and billing details", () => {
+  it.each<[string, DatedSeed[], string]>([
+    [
+      "a dated row over the rows with no date",
+      [["0"], ["dated", BEFORE_EPOCH], ["1"]],
+      "dated",
+    ],
+    [
+      "the newest of the dated rows",
+      [
+        ["new", NEWER],
+        ["old", OLDER],
+      ],
+      "new",
+    ],
+    [
+      "the lowest id of the rows sharing the newest date",
+      [
+        ["b", NEWER],
+        ["0", OLDER],
+        ["a", NEWER],
+        ["c", NEWER],
+      ],
+      "a",
+    ],
+    ["the lowest id of rows with no date", [["b"], ["a"], ["c"]], "a"],
+  ])("are %s", async (_rule, seeds, picked) => {
+    const tenantId = await createWorkspace(seeds);
+
+    const [subscription, billingInfo] = await Promise.all([
+      GetModel(TenantSubscriptionModel, tenantId).findOne(),
+      GetModel(TenantBillingInfoModel, tenantId).findOne(),
+    ]);
+
+    expect(subscription?._id).toBe(`${tenantId}/${picked}`);
+    expect(billingInfo?._id).toBe(`${tenantId}/${picked}`);
   });
 });
