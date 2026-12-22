@@ -11,42 +11,40 @@ import {
 
 const workspaceListing = z.array(z.object({ planName: z.string().nullish() }));
 
-test("a-wrong-option-stops-the-module-at-start", async ({ journey }) => {
-  const admission = await refusedAtStart(journey, {
-    E2E_SAAS_ADMISSION: "closed",
-  });
-  const method = await refusedAtStart(journey, {
-    E2E_SAAS_PAYMENT_METHOD: "sometimes",
-  });
-  const negative = await refusedAtStart(journey, {
-    E2E_SAAS_PREVIEW_TTL: "-1",
-  });
-  expect
-    .soft(admission, "admissionMode other than open and invitation-only")
-    .toMatchObject({ started: false });
-  expect
-    .soft(
-      method,
-      "registration.paymentMethod other than required, optional and none",
-    )
-    .toMatchObject({ started: false });
-  expect
-    .soft(negative, "a negative upcomingInvoicePreviewCacheTtlSeconds")
-    .toMatchObject({ started: false });
+test.for<[string, Record<string, string>]>([
+  [
+    "admissionMode other than open and invitation-only",
+    { E2E_SAAS_ADMISSION: "closed" },
+  ],
+  [
+    "registration.paymentMethod other than required, optional and none",
+    { E2E_SAAS_PAYMENT_METHOD: "sometimes" },
+  ],
+  [
+    "a negative upcomingInvoicePreviewCacheTtlSeconds",
+    { E2E_SAAS_PREVIEW_TTL: "-1" },
+  ],
+])(
+  "a-wrong-option-stops-the-module-at-start: %s",
+  async ([, env], { journey }) => {
+    expect(await refusedAtStart(journey, env)).toMatchObject({
+      started: false,
+    });
+  },
+);
 
-  const zero = await refusedAtStart(journey, { E2E_SAAS_PREVIEW_TTL: "0" });
-  const open = await refusedAtStart(journey, { E2E_SAAS_ADMISSION: "open" });
-  const invitation = await refusedAtStart(journey, {
-    E2E_SAAS_ADMISSION: "invitation-only",
-    E2E_SAAS_PAYMENT_METHOD: "optional",
-  });
-  expect
-    .soft(zero, "a lifetime of 0 (price every request) starts")
-    .toMatchObject({ started: true });
-  expect.soft(open, "open starts").toMatchObject({ started: true });
-  expect
-    .soft(invitation, "invitation-only with optional starts")
-    .toMatchObject({ started: true });
+test.for<[string, Record<string, string>]>([
+  ["a lifetime of 0 (price every request)", { E2E_SAAS_PREVIEW_TTL: "0" }],
+  ["open", { E2E_SAAS_ADMISSION: "open" }],
+  [
+    "invitation-only with optional",
+    {
+      E2E_SAAS_ADMISSION: "invitation-only",
+      E2E_SAAS_PAYMENT_METHOD: "optional",
+    },
+  ],
+])("an-accepted-option-starts-the-module: %s", async ([, env], { journey }) => {
+  expect(await refusedAtStart(journey, env)).toMatchObject({ started: true });
 });
 
 test("a-default-plan-slug-picks-among-the-free-plans", async ({ journey }) => {
