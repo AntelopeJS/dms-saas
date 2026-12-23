@@ -49,12 +49,11 @@ export async function loadWorkspaceOperatorView(
     subscription?.planId
       ? GetModel(PlanModel).get(subscription.planId)
       : undefined,
-    loadWorkspaceDirectoryFields(
-      tenantId,
+    loadWorkspaceDirectoryFields(tenantId, {
       billingState,
       subscription,
       existing,
-    ),
+    }),
   ]);
   return {
     tenant,

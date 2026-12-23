@@ -7,6 +7,10 @@ import {
   TenantSubscriptionModel,
 } from "../db";
 import {
+  loadPlatformOwners,
+  type PlatformOwnerDirectory,
+} from "../plans/seat-capacity";
+import {
   type DirectoryDepartures,
   loadWorkspaceDirectoryFields,
 } from "./directory";
@@ -48,6 +52,14 @@ export async function recomputeTenantBillingState(
   tenantId: string,
   departures: DirectoryDepartures = {},
 ): Promise<void> {
+  await publishBillingState(tenantId, departures);
+}
+
+async function publishBillingState(
+  tenantId: string,
+  departures: DirectoryDepartures,
+  platformOwners?: PlatformOwnerDirectory,
+): Promise<void> {
   const model = GetModel(TenantBillingStateModel);
   for (let attempt = 0; attempt < PUBLICATION_ATTEMPTS; attempt++) {
     const existing = await model.findByTenant(tenantId);
@@ -60,10 +72,9 @@ export async function recomputeTenantBillingState(
     const billingState = deriveBillingState(subscription);
     const directory = await loadWorkspaceDirectoryFields(
       tenantId,
-      billingState,
-      subscription,
-      existing,
+      { billingState, subscription, existing },
       departures,
+      platformOwners,
     );
     if (
       await model.upsertForTenant(tenantId, billingState, existing, directory)
@@ -84,10 +95,13 @@ export async function recomputeTenantBillingState(
 }
 
 export async function recomputeAllTenantBillingStates(): Promise<void> {
-  const tenants = await GetModel(TenantModel).table.pluck("_id").run();
+  const [tenants, platformOwners] = await Promise.all([
+    GetModel(TenantModel).table.pluck("_id").run(),
+    loadPlatformOwners(),
+  ]);
   for (const tenant of tenants) {
     if (!tenant._id) continue;
-    await recomputeTenantBillingState(tenant._id);
+    await publishBillingState(tenant._id, {}, platformOwners);
   }
 }
 

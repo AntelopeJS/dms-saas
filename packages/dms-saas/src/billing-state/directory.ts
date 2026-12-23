@@ -19,7 +19,11 @@ import {
   planUnitAmountMinor,
   reportingMajorUnits,
 } from "../metrics/normalised-mrr";
-import { type SeatUsage, getSeatUsage } from "../plans/seat-capacity";
+import {
+  getSeatUsage,
+  type PlatformOwnerDirectory,
+  type SeatUsage,
+} from "../plans/seat-capacity";
 import { MS_PER_DAY } from "../utils/time";
 import {
   findPendingOwnerInvite,
@@ -315,17 +319,22 @@ async function loadDirectoryPolicy(): Promise<DirectoryPolicy> {
 /** Reads what the directory row of a workspace is derived from, and derives it. */
 export async function loadWorkspaceDirectoryFields(
   tenantId: string,
-  billingState: BillingState,
-  subscription: TenantSubscription | undefined,
-  existing: TenantBillingState | undefined,
+  billing: Pick<DirectoryInputs, "billingState" | "subscription" | "existing">,
   departures: DirectoryDepartures = {},
+  platformOwners?: PlatformOwnerDirectory,
 ): Promise<WorkspaceDirectoryFields> {
+  const { billingState, subscription, existing } = billing;
   const now = new Date();
   const [plan, seats, owner, policy, paid] = await Promise.all([
     subscription?.planId
       ? GetModel(PlanModel).get(subscription.planId)
       : undefined,
-    getSeatUsage(tenantId, departures.inviteeEmail, departures.userIds),
+    getSeatUsage(
+      tenantId,
+      departures.inviteeEmail,
+      departures.userIds,
+      platformOwners,
+    ),
     loadDirectoryOwner(tenantId, now, departures),
     loadDirectoryPolicy(),
     shouldLookUpPaidInvoice(billingState, existing)
@@ -333,13 +342,11 @@ export async function loadWorkspaceDirectoryFields(
       : false,
   ]);
   return buildWorkspaceDirectoryFields({
-    billingState,
-    subscription,
+    ...billing,
     plan: plan ?? null,
     seats,
     owner,
     policy,
-    existing,
     hasPaidInvoice: paid,
     reportingCurrency: getReportingCurrency(),
     now,
