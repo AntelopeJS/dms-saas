@@ -186,11 +186,25 @@ export function planMrrShare(
   return total > 0 ? mrr / total : 0;
 }
 
+const USAGE_FIELDS = [
+  "_id",
+  "tenantId",
+  "planId",
+  "billingState",
+  "isComplimentary",
+  "seats",
+  "members",
+  "pendingPlanId",
+  "deletedAt",
+] as const satisfies readonly (keyof TenantBillingState)[];
+
+type UsageFields = Pick<TenantBillingState, (typeof USAGE_FIELDS)[number]>;
+
 /**
  * A live workspace's directory row, the one the dashboard reads too: keyed by
  * its tenant, not deleted, holding a plan.
  */
-function toUsageRow(row: TenantBillingState): PlanUsageRow | undefined {
+function toUsageRow(row: UsageFields): PlanUsageRow | undefined {
   if (!row.planId || row.deletedAt || row._id !== row.tenantId)
     return undefined;
   return {
@@ -214,7 +228,9 @@ export async function loadPlanUsageRows(
   planId?: string,
 ): Promise<PlanUsageRow[]> {
   const model = GetModel(TenantBillingStateModel);
-  const rows = planId ? await model.findByPlan(planId) : await model.getAll();
+  const rows = planId
+    ? await model.findByPlan(planId)
+    : await model.table.pluck(...USAGE_FIELDS).run();
   return rows
     .map(toUsageRow)
     .filter((row): row is PlanUsageRow => row !== undefined);
