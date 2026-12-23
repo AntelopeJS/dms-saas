@@ -1,14 +1,27 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { hasSegmentConditions } from './tree'
-import type { SegmentPreview } from './types'
+import { hasSegmentConditions, readSegmentGroup } from './tree'
+import type {
+	SegmentConditionGroup,
+	SegmentPreview,
+	StoredSegmentRules,
+} from './types'
 import { useSegmentDraft } from './useSegmentDraft'
 
-const PREVIEW_URL = '/api/saas/segments/preview'
+const SEGMENTS_URL = '/api/saas/segments'
+const PREVIEW_URL = `${SEGMENTS_URL}/preview`
 const RECOUNT_DELAY_MS = 500
 
+/** A segment's saved rules and what they match. */
+interface SavedCount {
+	conditions: SegmentConditionGroup
+	preview: SegmentPreview
+}
+
 /**
- * Recounts the rules being edited, without saving them: on each edit, once
- * typing pauses, and after the form saved (the saved version changed).
+ * Recounts the rules being edited, without saving them: as soon as they are
+ * known, on each edit once typing pauses, and after the form saved (the saved
+ * version changed). A server render counts the saved rules, and the browser
+ * shows that count instead of asking for it again.
  */
 export function useSegmentPreview(segmentId: () => string | undefined) {
 	const { $authFetch } = useAuthFetch()
@@ -18,16 +31,55 @@ export function useSegmentPreview(segmentId: () => string | undefined) {
 	let timer: ReturnType<typeof setTimeout> | null = null
 	let latestRequest = 0
 
-	const hasRules = computed(
-		() =>
-			!!draft.conditions.value && hasSegmentConditions(draft.conditions.value),
+	const saved = useApiData<SavedCount | null>(
+		() => (segmentId() ? `saas:segment-count:${segmentId()}` : null),
+		async ({ $authFetch, signal }) => {
+			const segment = await $authFetch<{ conditions: StoredSegmentRules }>(
+				`${SEGMENTS_URL}/${segmentId()}`,
+				{ signal },
+			)
+			const conditions = readSegmentGroup(segment.conditions)
+			if (!conditions || !hasSegmentConditions(conditions)) return null
+			const preview = await $authFetch<SegmentPreview>(PREVIEW_URL, {
+				method: 'POST',
+				body: { conditions, segmentId: segmentId() },
+				signal,
+			})
+			return { conditions, preview }
+		},
+		{ immediate: typeof window === 'undefined', refreshOnPageRefresh: false },
 	)
+	const shownRules = computed(
+		() => draft.conditions.value ?? saved.data.value?.conditions ?? null,
+	)
+	const shownCount = computed(
+		() => draft.preview.value ?? saved.data.value?.preview ?? null,
+	)
+
+	const hasRules = computed(
+		() => !!shownRules.value && hasSegmentConditions(shownRules.value),
+	)
+
+	function show(count: SegmentPreview): void {
+		draft.preview.value = count
+		recountedAt.value = new Date()
+		hasFailed.value = false
+	}
 
 	async function recount(): Promise<void> {
 		const conditions = draft.conditions.value
 		if (!conditions || !hasSegmentConditions(conditions)) {
 			draft.preview.value = null
 			draft.isRecounting.value = false
+			return
+		}
+		const count = saved.data.value
+		saved.clear()
+		if (
+			count &&
+			JSON.stringify(count.conditions) === JSON.stringify(conditions)
+		) {
+			show(count.preview)
 			return
 		}
 		const request = ++latestRequest
@@ -37,10 +89,7 @@ export function useSegmentPreview(segmentId: () => string | undefined) {
 				method: 'POST',
 				body: { conditions, segmentId: segmentId() },
 			})
-			if (request !== latestRequest) return
-			draft.preview.value = preview
-			recountedAt.value = new Date()
-			hasFailed.value = false
+			if (request === latestRequest) show(preview)
 		} catch {
 			if (request === latestRequest) hasFailed.value = true
 		} finally {
@@ -56,10 +105,16 @@ export function useSegmentPreview(segmentId: () => string | undefined) {
 
 	const onSaved = () => void recount()
 
-	watch(() => JSON.stringify(draft.conditions.value), scheduleRecount)
 	onMounted(() => {
 		window.addEventListener(FormEvents.SUBMIT_SUCCESS, onSaved)
-		scheduleRecount()
+		watch(
+			() => draft.conditions.value && JSON.stringify(draft.conditions.value),
+			(_rules, previous) => {
+				if (previous) scheduleRecount()
+				else void recount()
+			},
+			{ immediate: true },
+		)
 	})
 	onBeforeUnmount(() => {
 		if (timer) clearTimeout(timer)
@@ -67,9 +122,9 @@ export function useSegmentPreview(segmentId: () => string | undefined) {
 	})
 
 	return {
-		preview: draft.preview,
+		preview: shownCount,
 		isRecounting: draft.isRecounting,
-		conditions: draft.conditions,
+		conditions: shownRules,
 		hasRules,
 		hasFailed,
 		recountedAt,

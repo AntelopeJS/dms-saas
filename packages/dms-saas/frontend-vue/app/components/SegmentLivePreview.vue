@@ -87,11 +87,10 @@ const universalRule = computed(() => {
 })
 
 const recountedText = computed(() => {
-	if (!recountedAt.value) return ''
-	const seconds = Math.max(
-		0,
-		Math.round((now.value - recountedAt.value.getTime()) / MS_PER_SECOND),
-	)
+	const elapsed = recountedAt.value
+		? now.value - recountedAt.value.getTime()
+		: 0
+	const seconds = Math.max(0, Math.round(elapsed / MS_PER_SECOND))
 	return new Intl.RelativeTimeFormat(locale.value, { numeric: 'auto' }).format(
 		-seconds,
 		'second',
