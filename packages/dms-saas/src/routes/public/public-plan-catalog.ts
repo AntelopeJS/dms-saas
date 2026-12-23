@@ -14,6 +14,7 @@ import {
   localizePlan,
   type TenantPlanFeature,
 } from "../../plans";
+import { findReplacementPlan } from "../../plans/retired-plan";
 import { loadBillingSettings } from "../../operator-billing/billing-settings-store";
 import { isString } from "../../utils/primitive-guards";
 import type { QueryParameterValue } from "../../utils/query-parameter";
@@ -123,6 +124,16 @@ export function toPublicBillingRules(
   };
 }
 
+function plansByReference(
+  plans: Plan[],
+  reference: QueryParameterValue | string[],
+): Plan[] {
+  if (!isString(reference) || reference.length === 0) return [];
+  const bySlug = plans.filter((plan) => plan.slug === reference);
+  if (bySlug.length === 1) return bySlug;
+  return [...plans.filter((plan) => plan._id === reference), ...bySlug];
+}
+
 /**
  * The plan a sign-up link names, by slug or id. `/pricing` links by id the
  * plans that share a slug, so an id wins over a shared slug, which otherwise
@@ -135,10 +146,28 @@ export function findPlanByReference(
   plans: Plan[],
   reference: QueryParameterValue | string[],
 ): Plan | undefined {
-  if (!isString(reference) || reference.length === 0) return;
-  const bySlug = plans.filter((plan) => plan.slug === reference);
-  if (bySlug.length === 1) return bySlug[0];
-  return plans.find((plan) => plan._id === reference) ?? bySlug[0];
+  return plansByReference(plans, reference)[0];
+}
+
+/**
+ * The public plan a sign-up link opens: the one it names, or the one that
+ * replaced it once it is retired.
+ *
+ * @param publicPlans Public plans on sale, the oldest first
+ * @param reference Slug or id from the `plan` query parameter
+ */
+export async function findLinkedPlan(
+  publicPlans: Plan[],
+  reference: QueryParameterValue,
+): Promise<Plan | undefined> {
+  if (!reference) return undefined;
+  return (
+    findPlanByReference(publicPlans, reference) ??
+    (await findReplacementPlan(
+      (plans) => plansByReference(plans, reference),
+      (plan) => plan.isPublic,
+    ))
+  );
 }
 
 /**

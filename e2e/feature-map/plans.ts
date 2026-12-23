@@ -8,6 +8,7 @@ export const covers = [
   "packages/dms-saas/src/plans/plan-diff.ts",
   "packages/dms-saas/src/plans/plan-audience.ts",
   "packages/dms-saas/src/plans/plan-write.ts",
+  "packages/dms-saas/src/plans/retired-plan.ts",
   "packages/dms-saas/src/plans/stripe-sync.ts",
   "packages/dms-saas/src/plans/catalogue-summary.ts",
   "packages/dms-saas/src/plans/catalogue-usage.ts",

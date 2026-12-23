@@ -10,6 +10,7 @@ import {
   PlanModel,
   TenantSubscriptionModel,
 } from "../db";
+import { findReplacementPlan } from "../plans/retired-plan";
 import { isFreePlan } from "./free-plan";
 
 const LOG_PREFIX = "[dms-saas:default-plan]";
@@ -61,10 +62,27 @@ export function selectDefaultPlan(
  */
 let hasWarnedMissingPlan = false;
 
+/** The default plan that replaced the one `defaultPlanSlug` names, once that one is retired. */
+async function findConfiguredReplacement(
+  plans: Plan[],
+  configuredSlug: string | undefined,
+): Promise<Plan | undefined> {
+  const isConfigured = (plan: Plan) => plan.slug === configuredSlug;
+  if (!configuredSlug) return undefined;
+  if (plans.filter(isDefaultPlanCandidate).some(isConfigured)) return undefined;
+  return findReplacementPlan(
+    (catalogue) => catalogue.filter(isConfigured),
+    isDefaultPlanCandidate,
+  );
+}
+
 /** The catalogue's default free plan, or null when it offers none. */
 export async function resolveDefaultPlan(): Promise<Plan | null> {
   const plans = await GetModel(PlanModel).findActiveNotDeleted();
-  const plan = selectDefaultPlan(plans, getDefaultPlanSlug());
+  const configuredSlug = getDefaultPlanSlug();
+  const plan =
+    (await findConfiguredReplacement(plans, configuredSlug)) ??
+    selectDefaultPlan(plans, configuredSlug);
   if (plan) hasWarnedMissingPlan = false;
   return plan;
 }
