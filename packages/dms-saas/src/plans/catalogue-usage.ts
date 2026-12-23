@@ -12,6 +12,7 @@ import {
   planUnitAmountMinor,
 } from "../metrics/normalised-mrr";
 import { fromMinorUnits } from "../utils/money";
+import { shareRead } from "../utils/shared-read";
 
 const TRIALING_STATE: BillingState = "trialing";
 const FREE_STATE: BillingState = "free";
@@ -186,11 +187,25 @@ export function planMrrShare(
   return total > 0 ? mrr / total : 0;
 }
 
+const USAGE_FIELDS = [
+  "_id",
+  "tenantId",
+  "planId",
+  "billingState",
+  "isComplimentary",
+  "seats",
+  "members",
+  "pendingPlanId",
+  "deletedAt",
+] as const satisfies readonly (keyof TenantBillingState)[];
+
+type UsageFields = Pick<TenantBillingState, (typeof USAGE_FIELDS)[number]>;
+
 /**
  * A live workspace's directory row, the one the dashboard reads too: keyed by
  * its tenant, not deleted, holding a plan.
  */
-function toUsageRow(row: TenantBillingState): PlanUsageRow | undefined {
+function toUsageRow(row: UsageFields): PlanUsageRow | undefined {
   if (!row.planId || row.deletedAt || row._id !== row.tenantId)
     return undefined;
   return {
@@ -214,7 +229,9 @@ export async function loadPlanUsageRows(
   planId?: string,
 ): Promise<PlanUsageRow[]> {
   const model = GetModel(TenantBillingStateModel);
-  const rows = planId ? await model.findByPlan(planId) : await model.getAll();
+  const rows = planId
+    ? await model.findByPlan(planId)
+    : await model.table.pluck(...USAGE_FIELDS).run();
   return rows
     .map(toUsageRow)
     .filter((row): row is PlanUsageRow => row !== undefined);
@@ -228,19 +245,8 @@ async function readCatalogueUsage(): Promise<CatalogueUsage> {
   return summariseCatalogueUsage(plans, rows);
 }
 
-let sharedUsage: Promise<CatalogueUsage> | undefined;
-
 /**
- * {@link summariseCatalogueUsage} over the stored plans and workspaces. A
- * listing reads it from every usage getter of every plan row, one getter after
- * the other: the reads made while one runs, or before the event loop moves on
- * from its result, share it.
+ * {@link summariseCatalogueUsage} over the stored plans and workspaces, read
+ * once for every usage getter of every plan row of a listing.
  */
-export function loadCatalogueUsage(): Promise<CatalogueUsage> {
-  sharedUsage ??= readCatalogueUsage().finally(() => {
-    setImmediate(() => {
-      sharedUsage = undefined;
-    });
-  });
-  return sharedUsage;
-}
+export const loadCatalogueUsage = shareRead(readCatalogueUsage);

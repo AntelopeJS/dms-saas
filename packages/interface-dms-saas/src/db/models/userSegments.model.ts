@@ -110,31 +110,25 @@ export class UserSegmentModel extends BasicDataModel(
   async cleanupUnpublishable(segmentId: string): Promise<void> {
     const rows = await this.getBy("segmentId", segmentId);
     const current = await GetModel(SegmentModel).get(segmentId);
-    for (const row of rows) {
-      if (
-        current &&
-        (row.generation === current.membershipGeneration ||
-          row.sourceRevision === current.revision)
-      )
-        continue;
-      await this.deleteMembership(row);
-    }
+    await this.deleteMembership(
+      rows.filter(
+        (row) =>
+          !current ||
+          (row.generation !== current.membershipGeneration &&
+            row.sourceRevision !== current.revision),
+      ),
+    );
   }
 
-  private async deleteMembership(row: UserSegment): Promise<void> {
-    const outcome = await this.table
-      .atomicMutation(row._id, {
-        type: "delete",
-        revisionField: "revision",
-        expectedRevision: row.revision,
-      })
+  private async deleteMembership(rows: UserSegment[]): Promise<void> {
+    if (rows.length === 0) return;
+    await this.table
+      .getAll(rows.map((row) => row._id))
+      .delete()
       .run();
-    if (outcome === "unknown")
-      throw new Error("Membership deletion outcome is unknown");
   }
 
   async deleteAllForUser(userId: string): Promise<void> {
-    for (const row of await this.getBy("userId", userId))
-      await this.deleteMembership(row);
+    await this.deleteMembership(await this.getBy("userId", userId));
   }
 }

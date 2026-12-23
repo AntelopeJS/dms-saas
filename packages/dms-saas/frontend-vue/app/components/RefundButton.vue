@@ -95,8 +95,8 @@ const guarantee = useApiData<RefundGuarantee>(
 const eligibility = computed(() => guarantee.data.value?.eligibility ?? null)
 const isOwner = computed(() => !!guarantee.data.value?.isOwner)
 const isBlocked = computed(() => !!guarantee.data.value?.isBlocked)
-const isLoading = computed(() => guarantee.pending.value)
 const loadFailed = computed(() => !!guarantee.data.value?.hasFailed)
+const isRetrying = computed(() => loadFailed.value && guarantee.pending.value)
 
 /**
  * A refund blocks the workspace (it cancels the subscription): a refunded
@@ -236,7 +236,7 @@ async function requestRefund(): Promise<void> {
 
 <template>
 	<DmsCardPanel
-		v-if="isOwner && (isLoading || loadFailed || state)"
+		v-if="isOwner && (loadFailed || state)"
 		class="grow"
 		:title="$t(`${KEY_PREFIX}.title`)"
 	>
@@ -244,7 +244,7 @@ async function requestRefund(): Promise<void> {
 			<DmsStatusPill :tone="pill.tone" :label="pill.label" />
 		</template>
 
-		<div v-if="isLoading" class="flex flex-col gap-3">
+		<div v-if="isRetrying" class="flex flex-col gap-3">
 			<USkeleton class="h-4 w-1/3" />
 			<USkeleton class="h-2 w-full" />
 			<USkeleton class="h-4 w-full" />

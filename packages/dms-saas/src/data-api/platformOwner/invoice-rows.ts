@@ -5,9 +5,10 @@ import {
   type InvoiceLine,
   InvoiceModel,
   PlanModel,
-  TenantSubscriptionModel,
+  TenantBillingStateModel,
 } from "../../db";
 import { sumIssuedCredits } from "../../operator-billing/credit-allowance";
+import { batchRead } from "../../utils/shared-read";
 
 interface InvoiceRowInstance {
   table: Invoice;
@@ -18,6 +19,20 @@ export function invoiceRow(self: InvoiceRowInstance): Invoice {
   return self.table;
 }
 
+const readPlanName = batchRead(async (tenantIds) => {
+  const [workspaces, plans] = await Promise.all([
+    GetModel(TenantBillingStateModel).getBy("_id", ...tenantIds),
+    GetModel(PlanModel).getAll(),
+  ]);
+  const planNames = new Map(plans.map((plan) => [plan._id, plan.name]));
+  return new Map(
+    workspaces.map(({ _id, planId, deletedAt }) => [
+      _id,
+      planId && !deletedAt ? planNames.get(planId) : undefined,
+    ]),
+  );
+});
+
 /**
  * The name of the plan the workspace is on, the subtitle of its invoices.
  *
@@ -26,13 +41,7 @@ export function invoiceRow(self: InvoiceRowInstance): Invoice {
 export async function workspacePlanName(
   tenantId: string,
 ): Promise<string | null> {
-  const subscription = await GetModel(
-    TenantSubscriptionModel,
-    tenantId,
-  ).findOne();
-  if (!subscription?.planId) return null;
-  const plan = await GetModel(PlanModel).get(subscription.planId);
-  return plan?.name ?? null;
+  return (await readPlanName(tenantId)) ?? null;
 }
 
 /**

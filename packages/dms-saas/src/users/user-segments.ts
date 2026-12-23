@@ -8,8 +8,44 @@ import {
   explainSegmentGroup,
   loadUserProjection,
 } from "../utils";
+import { batchRead } from "../utils/shared-read";
 
 const HTTP_NOT_FOUND = 404;
+
+function publicationKey(segmentId: string, generation?: string): string {
+  return JSON.stringify([segmentId, generation]);
+}
+
+/**
+ * The names of the segments a user belongs to, as last evaluated, in
+ * alphabetical order; none for a user without a segment. An evaluation may
+ * publish new memberships during the read: those published before it or by its
+ * end both count.
+ */
+export const segmentNamesOf = batchRead(async (userIds) => {
+  const segments = GetModel(SegmentModel);
+  const before = await segments.getAll();
+  const links = await GetModel(UserSegmentModel).getBy("userId", ...userIds);
+  const published = new Map(
+    [...before, ...(await segments.getAll())].map((segment) => [
+      publicationKey(segment._id, segment.membershipGeneration),
+      segment.name,
+    ]),
+  );
+  const names = new Map<string, Map<string, string>>();
+  for (const { userId, segmentId, generation } of links) {
+    const name = published.get(publicationKey(segmentId, generation));
+    if (!name) continue;
+    const userNames = names.get(userId) ?? new Map<string, string>();
+    names.set(userId, userNames.set(segmentId, name));
+  }
+  return new Map(
+    [...names].map(([userId, userNames]) => [
+      userId,
+      [...userNames.values()].sort((a, b) => a.localeCompare(b)),
+    ]),
+  );
+});
 
 /** A segment a user belongs to, and why. */
 export interface UserSegmentMatch {

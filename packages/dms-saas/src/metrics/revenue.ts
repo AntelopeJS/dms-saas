@@ -5,6 +5,20 @@ import { type ReportingTotal, sumInReportingCurrency } from "./normalised-mrr";
 import { fromMinorUnits } from "../utils/money";
 import { isString } from "../utils/primitive-guards";
 
+export const SETTLED_DOCUMENT_FIELDS = [
+  "documentType",
+  "status",
+  "currency",
+  "total",
+  "paidAt",
+  "issuedAt",
+] as const satisfies readonly (keyof Invoice)[];
+
+export type SettledDocument = Pick<
+  Invoice,
+  (typeof SETTLED_DOCUMENT_FIELDS)[number]
+>;
+
 /** A date range a `PeriodSelector` sends (`from`, `to`). */
 export interface PeriodRange {
   from: Date;
@@ -158,24 +172,27 @@ function bucketKeys(range: PeriodRange, length: number): string[] {
   return [...keys];
 }
 
-function documentDate(document: Invoice): Date {
+function documentDate(document: SettledDocument): Date {
   return new Date(document.paidAt ?? document.issuedAt);
 }
 
-function inReportingCurrency(document: Invoice, currency: string): boolean {
+function inReportingCurrency(
+  document: SettledDocument,
+  currency: string,
+): boolean {
   return document.currency.toUpperCase() === currency;
 }
 
-function majorUnitsOf(document: Invoice): number {
+function majorUnitsOf(document: SettledDocument): number {
   return fromMinorUnits(document.total, document.currency);
 }
 
-function sumMajorUnits(documents: Invoice[]): number {
+function sumMajorUnits(documents: SettledDocument[]): number {
   return documents.reduce((sum, document) => sum + majorUnitsOf(document), 0);
 }
 
 function seriesOf(
-  documents: Invoice[],
+  documents: SettledDocument[],
   keys: string[],
   length: number,
 ): SeriesPoint[] {
@@ -193,7 +210,7 @@ function seriesOf(
  * the axis. Buckets beyond the current ones (a leap day) are left out.
  */
 function alignedSeriesOf(
-  documents: Invoice[],
+  documents: SettledDocument[],
   comparison: PeriodRange,
   currentKeys: string[],
   length: number,
@@ -216,10 +233,10 @@ function totalOf(points: SeriesPoint[]): number {
 }
 
 function collectedIn(
-  documents: Invoice[],
+  documents: SettledDocument[],
   range: PeriodRange,
   currency: string,
-): Invoice[] {
+): SettledDocument[] {
   return documents.filter(
     (document) =>
       document.documentType !== CREDIT_NOTE_DOCUMENT &&
@@ -230,10 +247,10 @@ function collectedIn(
 }
 
 function creditedIn(
-  documents: Invoice[],
+  documents: SettledDocument[],
   range: PeriodRange,
   currency: string,
-): Invoice[] {
+): SettledDocument[] {
   return documents.filter(
     (document) =>
       document.documentType === CREDIT_NOTE_DOCUMENT &&
@@ -255,7 +272,7 @@ function percentChange(current: number, previous: number): number | undefined {
  * series named after `comparisonMode` (`previous-period`, `previous-year`).
  */
 export function paidInvoicesChart(
-  documents: Invoice[],
+  documents: SettledDocument[],
   range: PeriodRange,
   comparison: PeriodRange | null,
   reportingCurrency: string,

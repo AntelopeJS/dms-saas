@@ -25,9 +25,9 @@ import {
   TableViewRoutes,
 } from "@antelopejs/interface-dms/base";
 import { DefaultDataTypes } from "@antelopejs/interface-dms/base/data-types/default-types";
-import { UserSegmentModel } from "../../db";
 import { composed, countParam, dotList } from "../../i18n/composed-text";
-import { getSegmentNamesCached } from "../../utils";
+import { segmentNamesOf } from "../../users/user-segments";
+import { batchRead } from "../../utils/shared-read";
 
 const ACTIVE_NOW_MS = 5 * 60 * 1000;
 const IDENTITY_COLUMN_SIZE = 245;
@@ -47,6 +47,8 @@ interface UserWorkspaceCounts {
   member: number;
 }
 
+const NO_WORKSPACE: UserWorkspaceCounts = { owned: 0, member: 0 };
+
 function userIdOf(self: UserRowInstance): string {
   return self.table._id;
 }
@@ -54,15 +56,28 @@ function userIdOf(self: UserRowInstance): string {
 /** The three workspace getters read the same row, so they share one lookup. */
 const countsByRow = new WeakMap<object, Promise<UserWorkspaceCounts>>();
 
+const readWorkspaceCounts = batchRead(async (userIds) => {
+  const members = await GetModel(TenantMemberModel, CROSS_INSTANCE).getBy(
+    "userId",
+    ...userIds,
+  );
+  const counts = new Map<string, UserWorkspaceCounts>();
+  for (const { userId, isTenantOwner } of members) {
+    const { owned, member } = counts.get(userId) ?? NO_WORKSPACE;
+    counts.set(
+      userId,
+      isTenantOwner
+        ? { owned: owned + 1, member }
+        : { owned, member: member + 1 },
+    );
+  }
+  return counts;
+});
+
 async function loadWorkspaceCounts(
   userId: string,
 ): Promise<UserWorkspaceCounts> {
-  const memberships = await GetModel(
-    TenantMemberModel,
-    CROSS_INSTANCE,
-  ).listByUserWithTenantIds(userId);
-  const owned = memberships.filter((m) => m.member.isTenantOwner).length;
-  return { owned, member: memberships.length - owned };
+  return (await readWorkspaceCounts(userId)) ?? NO_WORKSPACE;
 }
 
 const WORKSPACE_SPLIT_KINDS = [
@@ -261,16 +276,7 @@ export class saasUsersDataAPI extends DataController(
   })
   @Access(AccessMode.ReadOnly)
   get segments(): PromiseLike<string[]> {
-    return GetModel(UserSegmentModel)
-      .listByUser(userIdOf(this))
-      .then(async (links) => {
-        if (links.length === 0) return [];
-        const namesById = await getSegmentNamesCached();
-        return links
-          .map((link) => namesById.get(link.segmentId))
-          .filter((name): name is string => !!name)
-          .sort((a, b) => a.localeCompare(b));
-      });
+    return segmentNamesOf(userIdOf(this)).then((names) => names ?? []);
   }
 
   @Select()

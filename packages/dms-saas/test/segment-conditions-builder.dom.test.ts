@@ -1,6 +1,7 @@
 import { mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { defineComponent, h, ref, type Ref } from "vue";
+import { defineComponent, h, nextTick, ref, type Ref } from "vue";
+import { useSegmentPreview } from "../frontend-vue/app/build/segments/useSegmentPreview";
 import SegmentConditionsBuilder from "../frontend-vue/app/components/SegmentConditionsBuilder.vue";
 
 type SharedState = object | boolean | null;
@@ -22,6 +23,12 @@ const Group = defineComponent({
 interface LegacyRules {
   logical: string;
   conditions: { field: string; operator: string }[];
+}
+
+/** What a page rendered with a segment's rules knows of their matches. */
+interface SavedCount {
+  conditions: LegacyRules;
+  preview: { matchCount: number };
 }
 
 const UNREADABLE_RULES: LegacyRules = {
@@ -155,5 +162,95 @@ describe("SegmentConditionsBuilder", () => {
     expect(builder.emitted("update:modelValue")).toEqual([
       [JSON.stringify(EDITED_GROUP)],
     ]);
+  });
+});
+
+describe("useSegmentPreview", () => {
+  const rulesOn = (value: string) => ({
+    logical: "and",
+    conditions: [{ field: "email", operator: "contains", value }],
+  });
+
+  function mountPreview(savedCount: SavedCount | null) {
+    const $authFetch = vi.fn().mockResolvedValue({ matchCount: 1 });
+    vi.stubGlobal("useAuthFetch", () => ({ $authFetch }));
+    vi.stubGlobal("FormEvents", { SUBMIT_SUCCESS: "submit-success" });
+    vi.stubGlobal("useApiData", () => {
+      const data = ref(savedCount);
+      return { data, clear: () => (data.value = null) };
+    });
+    const preview = mount(
+      defineComponent({
+        setup() {
+          const { preview: count } = useSegmentPreview(() => "segment");
+          return () => h("p", count.value?.matchCount);
+        },
+      }),
+    );
+    const conditions = states.get("saas-segment-draft:conditions");
+    if (!conditions) throw new Error("the preview shares no rules");
+    return { preview, conditions, $authFetch };
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("counts the rules at once when they load, and an edit once typing pauses", async () => {
+    const { conditions, $authFetch } = mountPreview(null);
+
+    conditions.value = rulesOn("a");
+    await nextTick();
+    expect($authFetch).toHaveBeenCalledTimes(1);
+
+    conditions.value = rulesOn("ab");
+    await nextTick();
+    await vi.advanceTimersByTimeAsync(400);
+    conditions.value = rulesOn("abc");
+    await nextTick();
+    await vi.advanceTimersByTimeAsync(400);
+    expect($authFetch).toHaveBeenCalledTimes(1);
+
+    await vi.advanceTimersByTimeAsync(100);
+    expect($authFetch).toHaveBeenCalledTimes(2);
+    expect($authFetch).toHaveBeenLastCalledWith("/api/saas/segments/preview", {
+      method: "POST",
+      body: { conditions: rulesOn("abc"), segmentId: "segment" },
+    });
+  });
+
+  it("shows the count the page came with, and asks for one once the rules change", async () => {
+    const { preview, conditions, $authFetch } = mountPreview({
+      conditions: rulesOn("a"),
+      preview: { matchCount: 7 },
+    });
+    expect(preview.text()).toBe("7");
+
+    conditions.value = rulesOn("a");
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(preview.text()).toBe("7");
+    expect($authFetch).not.toHaveBeenCalled();
+
+    conditions.value = rulesOn("ab");
+    await vi.advanceTimersByTimeAsync(1000);
+    expect($authFetch).toHaveBeenCalledTimes(1);
+    expect(preview.text()).toBe("1");
+  });
+
+  it("counts loaded rules that are not the ones the page counted", async () => {
+    const { preview, conditions, $authFetch } = mountPreview({
+      conditions: rulesOn("a"),
+      preview: { matchCount: 7 },
+    });
+
+    conditions.value = rulesOn("b");
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect($authFetch).toHaveBeenCalledTimes(1);
+    expect(preview.text()).toBe("1");
   });
 });

@@ -26,7 +26,7 @@ export interface SeatUsage {
  * Platform owners, keyed both ways a seat can be held: by user for a
  * membership, by email for an invitation.
  */
-interface PlatformOwnerDirectory {
+export interface PlatformOwnerDirectory {
   byUserId: Map<string, User>;
   emails: string[];
 }
@@ -35,7 +35,7 @@ function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }
 
-async function loadPlatformOwners(): Promise<PlatformOwnerDirectory> {
+export async function loadPlatformOwners(): Promise<PlatformOwnerDirectory> {
   const owners = await GetModel(UserModel).getOwners();
   return {
     byUserId: new Map(owners.map((owner) => [owner._id, owner])),
@@ -140,14 +140,16 @@ function countPendingInvitees(
  * two incarnations of a resent invitation hold a single seat.
  * `releasedInviteeEmail` leaves out the seat of an invitee whose invitation is
  * about to be replaced or deleted, `departingUserIds` the members about to be
- * removed: the DMS runs its removal hooks before it deletes.
+ * removed: the DMS runs its removal hooks before it deletes. `platformOwners`
+ * are read when the caller holds none.
  */
 export async function getSeatUsage(
   tenantId: string,
   releasedInviteeEmail?: string,
   departingUserIds: readonly string[] = [],
+  platformOwners?: PlatformOwnerDirectory,
 ): Promise<SeatUsage> {
-  const owners = await loadPlatformOwners();
+  const owners = platformOwners ?? (await loadPlatformOwners());
   const [members, supportUserIds, pendingInvites] = await Promise.all([
     GetModel(TenantMemberModel, tenantId)
       .table.filter((member) => isStaying(member, departingUserIds))

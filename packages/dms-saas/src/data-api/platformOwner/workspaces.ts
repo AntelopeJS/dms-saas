@@ -1,4 +1,6 @@
 import { Controller } from "@antelopejs/interface-api";
+import { assert } from "@antelopejs/interface-api-util";
+import { GetMetadata } from "@antelopejs/interface-core";
 import {
   DataController,
   RegisterDataController,
@@ -6,13 +8,14 @@ import {
 import {
   Access,
   AccessMode,
+  Filter,
   Joined,
   Listable,
   ModelReference,
   Sortable,
 } from "@antelopejs/interface-data-api/metadata";
 import { Model } from "@antelopejs/interface-database-decorators";
-import { Tenant, TenantModel } from "@antelopejs/interface-dms/db";
+import { Tenant } from "@antelopejs/interface-dms/db";
 import { AuthOwnerOnly } from "@antelopejs/interface-dms/auth";
 import {
   type CellSubline,
@@ -22,6 +25,8 @@ import {
   Exported,
   Searchable,
   Select,
+  type TableViewGuards,
+  TableViewMeta,
   TableViewRoutes,
 } from "@antelopejs/interface-dms/base";
 import { DefaultDataTypes } from "@antelopejs/interface-dms/base/data-types/default-types";
@@ -30,12 +35,14 @@ import {
   type PlanBillingMode,
   type PlanInterval,
   TenantBillingState,
+  TenantBillingStateModel,
   type WorkspaceOwnerStatus,
   type WorkspaceRenewalKind,
   WORKSPACE_RENEWAL_KINDS,
 } from "../../db";
 import { statusPillDisplay, statusType } from "../../utils/status-vocabulary";
 import { HiddenStringFilter } from "./hidden-filter";
+import { type TableScope, withTableScope } from "./table-scope";
 import {
   workspaceMrrAmount,
   workspaceMrrNote,
@@ -59,20 +66,28 @@ const OWNER_COLUMN_SIZE = 185;
 const RENEWS_COLUMN_SIZE = 170;
 const CREATED_COLUMN_SIZE = 130;
 
-/**
- * Every directory field is read off the workspace's billing state row, which
- * is keyed by the tenant id: one join per column, sortable and filterable in
- * the database.
- */
-const DIRECTORY_JOIN = {
-  table: TenantBillingState,
+const HTTP_NOT_FOUND = 404;
+
+const LIVE_WORKSPACES_SCOPE = {
+  filters: { deletedAt: ["null", "eq"] },
+} satisfies TableScope;
+const withLiveWorkspaces = withTableScope(LIVE_WORKSPACES_SCOPE);
+
+const LIVE_WORKSPACE_GUARDS: TableViewGuards = {
+  get(_ctx, { current }) {
+    assert(
+      !current.deletedAt,
+      HTTP_NOT_FOUND,
+      "saas.errors.workspace.not_found",
+    );
+  },
+};
+
+const TENANT_JOIN = {
+  table: Tenant,
   localKey: "_id",
   remoteIndex: "_id",
 } as const;
-
-function directoryField(remoteField: string): ReturnType<typeof Joined> {
-  return Joined({ ...DIRECTORY_JOIN, remoteField });
-}
 
 const RENEWAL_KIND_TYPE = new DefaultDataTypes.SelectType({
   items: WORKSPACE_RENEWAL_KINDS.map((kind) => ({
@@ -88,20 +103,26 @@ const RENEWAL_KIND_TYPE = new DefaultDataTypes.SelectType({
 @RegisterDataController()
 @AuthOwnerOnly()
 export class workspacesDataAPI extends DataController(
-  Tenant,
+  TenantBillingState,
   {
     get: TableViewRoutes.Get,
-    list: TableViewRoutes.List,
-    select: TableViewRoutes.Select,
-    count: TableViewRoutes.Count,
-    countBatch: TableViewRoutes.CountBatch,
-    summary: TableViewRoutes.Summary,
+    list: withLiveWorkspaces(TableViewRoutes.List),
+    select: withLiveWorkspaces(TableViewRoutes.Select),
+    count: withLiveWorkspaces(TableViewRoutes.Count),
+    countBatch: withLiveWorkspaces(TableViewRoutes.CountBatch),
+    summary: withLiveWorkspaces(TableViewRoutes.Summary),
   },
   Controller("/api/saas/tables/workspaces"),
 ) {
+  static {
+    GetMetadata(workspacesDataAPI, TableViewMeta).setControllerGuards(
+      LIVE_WORKSPACE_GUARDS,
+    );
+  }
+
   @ModelReference()
-  @Model(TenantModel)
-  declare model: TenantModel;
+  @Model(TenantBillingStateModel)
+  declare model: TenantBillingStateModel;
 
   @Select()
   @Listable()
@@ -109,11 +130,14 @@ export class workspacesDataAPI extends DataController(
   @Access(AccessMode.ReadOnly)
   declare _id: string;
 
+  @Filter((_context, deletedAt) => deletedAt.default(null).eq(null))
+  declare deletedAt: Date | null;
+
   @Select()
-  @Listable()
+  @Listable(["_id"])
   @Searchable()
   @Exported()
-  @Sortable()
+  @Sortable({ noIndex: true })
   @Column({
     name: `${COLUMN}.workspace`,
     type: new DefaultDataTypes.StringType(),
@@ -121,12 +145,13 @@ export class workspacesDataAPI extends DataController(
     size: NAME_COLUMN_SIZE,
     display: new DefaultDisplays.IdentityDisplay({ subtitleField: "_id" }),
   })
+  @Joined({ ...TENANT_JOIN, remoteField: "name" })
   @Access(AccessMode.ReadOnly)
   declare name: string;
 
-  @Listable(["_id"])
+  @Listable()
   @Exported()
-  @Sortable({ noIndex: true })
+  @Sortable()
   @Column({
     name: `${COLUMN}.status`,
     type: statusType("workspace"),
@@ -134,18 +159,16 @@ export class workspacesDataAPI extends DataController(
     display: statusPillDisplay("workspace"),
     size: STATUS_COLUMN_SIZE,
   })
-  @directoryField("billingState")
   @Access(AccessMode.ReadOnly)
   declare billingState: BillingState;
 
   /** The plan's id, filtered on by the Plans page's "View workspaces" link. */
-  @Listable(["_id"])
+  @Listable()
   @HiddenStringFilter()
-  @directoryField("planId")
   @Access(AccessMode.ReadOnly)
   declare planId: string | null;
 
-  @Listable(["_id"])
+  @Listable()
   @Exported()
   @Sortable({ noIndex: true })
   @Column({
@@ -155,13 +178,12 @@ export class workspacesDataAPI extends DataController(
     display: new DefaultDisplays.TwoLineDisplay({ subField: "planDetail" }),
     size: PLAN_COLUMN_SIZE,
   })
-  @directoryField("planName")
   @Access(AccessMode.ReadOnly)
   declare planName: string | null;
 
-  @Listable(["_id"])
+  @Listable()
   @Exported()
-  @Sortable({ noIndex: true })
+  @Sortable()
   @Column({
     name: `${COLUMN}.mrr`,
     type: new DefaultDataTypes.NumberType(),
@@ -172,22 +194,20 @@ export class workspacesDataAPI extends DataController(
     }),
     size: MRR_COLUMN_SIZE,
   })
-  @directoryField("mrrMinor")
   @Access(AccessMode.ReadOnly)
   declare mrrMinor: number;
 
   /** What the footer totals: the MRR billed in the reporting currency. */
-  @Listable(["_id"])
+  @Listable()
   @Column({
     name: `${COLUMN}.reporting_mrr`,
     type: new DefaultDataTypes.NumberType(),
     isVisible: false,
   })
-  @directoryField("reportingMrr")
   @Access(AccessMode.ReadOnly)
   declare reportingMrr: number;
 
-  @Listable(["_id"])
+  @Listable()
   @Searchable()
   @Exported()
   @Sortable({ noIndex: true })
@@ -201,11 +221,10 @@ export class workspacesDataAPI extends DataController(
     }),
     size: OWNER_COLUMN_SIZE,
   })
-  @directoryField("ownerName")
   @Access(AccessMode.ReadOnly)
   declare ownerName: string | null;
 
-  @Listable(["_id"])
+  @Listable()
   @Searchable()
   @Exported()
   @Column({
@@ -214,11 +233,10 @@ export class workspacesDataAPI extends DataController(
     filterable: true,
     isVisible: false,
   })
-  @directoryField("ownerEmail")
   @Access(AccessMode.ReadOnly)
   declare ownerEmail: string | null;
 
-  @Listable(["_id"])
+  @Listable()
   @Exported()
   @Column({
     name: `${COLUMN}.owner_status`,
@@ -226,24 +244,22 @@ export class workspacesDataAPI extends DataController(
     filterable: true,
     isVisible: false,
   })
-  @directoryField("ownerStatus")
   @Access(AccessMode.ReadOnly)
   declare ownerStatus: WorkspaceOwnerStatus;
 
-  @Listable(["_id"])
+  @Listable()
   @Column({
     name: `${COLUMN}.owner_never_joined`,
     type: new DefaultDataTypes.BooleanType(),
     filterable: true,
     isVisible: false,
   })
-  @directoryField("ownerNeverJoined")
   @Access(AccessMode.ReadOnly)
   declare ownerNeverJoined: boolean;
 
-  @Listable(["_id"])
+  @Listable()
   @Exported()
-  @Sortable({ noIndex: true })
+  @Sortable()
   @Column({
     name: `${COLUMN}.renews`,
     type: new DefaultDataTypes.DateType(),
@@ -254,65 +270,56 @@ export class workspacesDataAPI extends DataController(
     }),
     size: RENEWS_COLUMN_SIZE,
   })
-  @directoryField("renewsAt")
   @Access(AccessMode.ReadOnly)
   declare renewsAt: Date | null;
 
-  @Listable(["_id"])
+  @Listable()
   @Column({
     name: `${COLUMN}.renewal_kind`,
     type: RENEWAL_KIND_TYPE,
     filterable: true,
     isVisible: false,
   })
-  @directoryField("renewalKind")
   @Access(AccessMode.ReadOnly)
   declare renewalKind: WorkspaceRenewalKind | null;
 
-  @Listable(["_id"])
+  @Listable()
   @Column({
     name: `${COLUMN}.state_since`,
     type: new DefaultDataTypes.DateType(),
     filterable: true,
     isVisible: false,
   })
-  @directoryField("stateSince")
   @Access(AccessMode.ReadOnly)
   declare stateSince: Date | null;
 
-  @Listable(["_id"])
+  @Listable()
   @Column({
     name: `${COLUMN}.complimentary`,
     type: new DefaultDataTypes.BooleanType(),
     filterable: true,
     isVisible: false,
   })
-  @directoryField("isComplimentary")
   @Access(AccessMode.ReadOnly)
   declare isComplimentary: boolean;
 
-  @Listable(["_id"])
-  @directoryField("currency")
+  @Listable()
   @Access(AccessMode.ReadOnly)
   declare currency: string | null;
 
-  @Listable(["_id"])
-  @directoryField("planUnitAmountMinor")
+  @Listable()
   @Access(AccessMode.ReadOnly)
   declare planUnitAmountMinor: number | null;
 
-  @Listable(["_id"])
-  @directoryField("planInterval")
+  @Listable()
   @Access(AccessMode.ReadOnly)
   declare planInterval: PlanInterval | null;
 
-  @Listable(["_id"])
-  @directoryField("planBillingMode")
+  @Listable()
   @Access(AccessMode.ReadOnly)
   declare planBillingMode: PlanBillingMode | null;
 
-  @Listable(["_id"])
-  @directoryField("seats")
+  @Listable()
   @Access(AccessMode.ReadOnly)
   declare seats: number;
 
@@ -363,8 +370,8 @@ export class workspacesDataAPI extends DataController(
   }
 
   @Select()
-  @Listable()
-  @Sortable()
+  @Listable(["_id"])
+  @Sortable({ noIndex: true })
   @Exported()
   @Column({
     name: `${COLUMN}.created_at`,
@@ -372,6 +379,7 @@ export class workspacesDataAPI extends DataController(
     filterable: true,
     size: CREATED_COLUMN_SIZE,
   })
+  @Joined({ ...TENANT_JOIN, remoteField: "createdAt" })
   @Access(AccessMode.ReadOnly)
   declare createdAt: Date;
 }

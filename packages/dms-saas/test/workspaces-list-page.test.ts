@@ -106,16 +106,16 @@ describe("workspace list", () => {
     });
   });
 
-  it("reads the directory fields as joins the database sorts and filters", () => {
+  it("filters and sorts the directory fields on the row that stores them", () => {
     const meta = GetDataControllerMeta(new workspacesDataAPI());
 
-    for (const column of DIRECTORY_COLUMNS) {
-      expect(meta.fields[column]?.joined).toMatchObject({
-        localKey: "_id",
-        remoteField: column === "billingState" ? "billingState" : column,
-      });
-    }
-    expect(meta.fields.mrrMinor?.sortable).toBeDefined();
-    expect(meta.fields.renewsAt?.sortable).toBeDefined();
+    expect(
+      DIRECTORY_COLUMNS.filter((column) => meta.fields[column]?.joined),
+    ).toEqual([]);
+    expect(Object.keys(meta.filters)).toEqual(
+      expect.arrayContaining(DIRECTORY_COLUMNS),
+    );
+    expect(meta.fields.mrrMinor?.sortable).toMatchObject({ indexed: true });
+    expect(meta.fields.renewsAt?.sortable).toMatchObject({ indexed: true });
   });
 });

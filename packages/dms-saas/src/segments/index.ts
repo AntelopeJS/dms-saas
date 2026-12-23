@@ -10,7 +10,6 @@ import {
 } from "../db";
 import {
   computeSegmentPreview,
-  invalidateSegmentNamesCache,
   loadAllUserProjections,
   recomputeSegmentsByIds,
   type SegmentInput,
@@ -106,7 +105,6 @@ export async function createSegment(
     countHistory: [],
   });
   assert(id, HTTP_CONFLICT, "saas.errors.segments.edit_conflict");
-  invalidateSegmentNamesCache();
   return evaluateSegment(id);
 }
 
@@ -125,7 +123,6 @@ export async function saveSegment(
     Logging.Warn("[dms-saas] segment save refused", error);
     assert(false, HTTP_CONFLICT, "saas.errors.segments.edit_conflict");
   }
-  invalidateSegmentNamesCache();
   return evaluateSegment(id);
 }
 

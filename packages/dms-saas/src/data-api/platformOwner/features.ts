@@ -37,9 +37,10 @@ import {
   type FeatureValueType,
   PlanModel,
 } from "../../db";
-import { plansUsingFeature } from "../../plans/feature-usage";
+import { featureUsage } from "../../plans/feature-usage";
 import { composed, countParam } from "../../i18n/composed-text";
 import { CONTENT_LANGUAGE_HEADER } from "../../utils/content-language";
+import { shareRead } from "../../utils/shared-read";
 
 const TEXTS = "$saas.catalog.features";
 
@@ -87,10 +88,12 @@ function featureIdOf(self: FeatureRowInstance): string {
   return featureRowOf(self)._id;
 }
 
-function countPlansUsing(featureId: string): Promise<number> {
-  return GetModel(PlanModel)
-    .findNotDeleted()
-    .then((plans) => plansUsingFeature(plans, featureId).length);
+const loadFeatureUsage = shareRead(async () =>
+  featureUsage(await GetModel(PlanModel).findNotDeleted()),
+);
+
+async function countPlansUsing(featureId: string): Promise<number> {
+  return (await loadFeatureUsage()).get(featureId)?.length ?? 0;
 }
 
 /**

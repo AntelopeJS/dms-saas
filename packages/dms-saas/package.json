@@ -24,6 +24,7 @@
   "files": [
     "dist",
     "!dist/.tsbuildinfo",
+    "!dist/**/*.map",
     "frontend-vue",
     "!frontend-vue/tsconfig.json",
     "skills",

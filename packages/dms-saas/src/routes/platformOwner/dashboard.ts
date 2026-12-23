@@ -17,7 +17,7 @@ import type {
   TopListItem,
 } from "@antelopejs/interface-dms/base";
 import { getReportingCurrency } from "../../config";
-import { type Invoice, InvoiceModel, PlanMigrationModel } from "../../db";
+import { InvoiceModel, PlanMigrationModel } from "../../db";
 import { buildActivityFeed, parseActivityKind } from "../../metrics/activity";
 import {
   type DirectoryRow,
@@ -40,6 +40,8 @@ import {
   type KpiCardPayload,
   paidInvoicesChart,
   readPeriodQuery,
+  SETTLED_DOCUMENT_FIELDS,
+  type SettledDocument,
 } from "../../metrics/revenue";
 import { workspaceDetailPath } from "../../pages/platform/paths";
 import { migrationTotals } from "../../plans/migration-detail";
@@ -96,13 +98,14 @@ export async function loadOpenInvoices(
   };
 }
 
-async function loadSettledDocuments(since: Date): Promise<Invoice[]> {
+async function loadSettledDocuments(since: Date): Promise<SettledDocument[]> {
   const cutoff = new Date(
     since.getTime() - LATE_PAYMENT_LOOKBACK_DAYS * MS_PER_DAY,
   );
   return GetModel(InvoiceModel, CROSS_INSTANCE)
     .table.getAll(["paid", "issued"], "status")
     .filter((row) => row.key("issuedAt").ge(cutoff))
+    .pluck(...SETTLED_DOCUMENT_FIELDS)
     .run();
 }
 

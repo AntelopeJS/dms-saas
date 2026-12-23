@@ -1,14 +1,19 @@
 import { randomUUID } from "node:crypto";
 import { GetModel } from "@antelopejs/interface-database-decorators";
-import { UserInviteModel } from "@antelopejs/interface-dms/db";
+import { UserModel } from "@antelopejs/interface-dms/auth/db";
+import { USERS_TABLE_NAME } from "@antelopejs/interface-dms/auth/db/tables/users.table";
+import { TenantModel, UserInviteModel } from "@antelopejs/interface-dms/db";
 import { ExecuteHooks, Hook } from "@antelopejs/interface-dms/hooks";
 import { describe, expect, it, vi } from "vitest";
+import { recomputeAllTenantBillingStates } from "../src/billing-state";
 import { registerWorkspaceDirectoryHooks } from "../src/billing-state/directory-hooks";
 import { type TenantBillingState, TenantBillingStateModel } from "../src/db";
 import { addTenantMember, createUser } from "./helpers/dms";
 import { useMongoDatabase } from "./helpers/mongo";
+import { useQueryGate } from "./helpers/query-gate";
 
 useMongoDatabase();
+const gate = useQueryGate();
 registerWorkspaceDirectoryHooks();
 
 const INVITEE_EMAIL = "a@b.c";
@@ -86,5 +91,31 @@ describe("workspace directory hooks", () => {
       reason: "resent",
     });
     await expectDirectoryRow(tenantId, { members: 1, seats: 2 });
+  });
+});
+
+describe("the periodic recomputation", () => {
+  it("reads the platform owners once for every workspace, anew on each pass", async () => {
+    const admin = await createUser({ owner: true });
+    const colleague = await createUser();
+    const tenantIds = [randomUUID(), randomUUID(), randomUUID()];
+    for (const tenantId of tenantIds) {
+      await GetModel(TenantModel).insert({ _id: tenantId, name: tenantId });
+      await addTenantMember(tenantId, admin);
+      await addTenantMember(tenantId, colleague);
+    }
+    const users = gate.reads(USERS_TABLE_NAME);
+
+    await recomputeAllTenantBillingStates();
+
+    expect(gate.reads(USERS_TABLE_NAME) - users).toBe(1);
+    for (const tenantId of tenantIds)
+      await expectDirectoryRow(tenantId, { members: 1, seats: 1 });
+
+    await GetModel(UserModel).update(colleague._id, { owner: true });
+    await recomputeAllTenantBillingStates();
+
+    for (const tenantId of tenantIds)
+      await expectDirectoryRow(tenantId, { members: 0, seats: 0 });
   });
 });
