@@ -24,6 +24,7 @@
     "./public-pricing-read.test.ts",
     "./public-screens-frontend.test.ts",
     "./read-only-presenters.dom.test.ts",
+    "./refund-guarantee-card.dom.test.ts",
     "./saas-registration.test.ts",
     "./segment-conditions-builder.dom.test.ts",
     "./status-vocabulary.test.ts",
