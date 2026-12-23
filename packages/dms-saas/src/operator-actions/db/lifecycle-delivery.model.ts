@@ -74,7 +74,7 @@ export class LifecycleDeliveryModel extends BasicDataModel(
   }
 
   async findByOperation(operationId: string): Promise<LifecycleDelivery[]> {
-    return this.getBy("operationId", operationId);
+    return (await this.getBy("operationId", operationId)).sort(byConsumer);
   }
 
   /** Deliveries no live attempt holds; a claim can still be lost to a concurrent reconciler. */
@@ -167,4 +167,8 @@ export class LifecycleDeliveryModel extends BasicDataModel(
       })
       .run();
   }
+}
+
+function byConsumer(left: LifecycleDelivery, right: LifecycleDelivery): number {
+  return left.consumer.localeCompare(right.consumer);
 }

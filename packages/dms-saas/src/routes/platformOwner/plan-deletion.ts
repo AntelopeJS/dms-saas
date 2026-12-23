@@ -12,7 +12,11 @@ import { GetModel, Model } from "@antelopejs/interface-database-decorators";
 import { Logging } from "@antelopejs/interface-core/logging";
 import { AuthOwnerOnly } from "@antelopejs/interface-dms/auth";
 import type { User } from "@antelopejs/interface-dms/auth/db";
-import { TenantMemberModel, TenantModel } from "@antelopejs/interface-dms/db";
+import {
+  type Tenant,
+  TenantMemberModel,
+  TenantModel,
+} from "@antelopejs/interface-dms/db";
 import {
   type BillingState,
   type Feature,
@@ -118,6 +122,22 @@ interface RetirePreparation {
   permissions: PermissionChange[];
   recipients: number;
   sample: { workspaceName: string; members: number } | null;
+}
+
+interface PlanWorkspace {
+  usage: PlanUsageRow;
+  tenant: Tenant | undefined;
+}
+
+function creationTime(tenant: Tenant | undefined): number {
+  return tenant?.createdAt.getTime() ?? Number.MAX_SAFE_INTEGER;
+}
+
+function byMembersThenAge(left: PlanWorkspace, right: PlanWorkspace): number {
+  return (
+    right.usage.members - left.usage.members ||
+    creationTime(left.tenant) - creationTime(right.tenant)
+  );
 }
 
 function summarisePlan(plan: Plan): RetirePlanSummary {
@@ -275,27 +295,35 @@ export class SaasPlanDeletionController extends Controller(
     return plan;
   }
 
+  /** The workspaces on the plan, sorted by {@link byMembersThenAge}. */
+  private async largestFirst(usage: PlanUsageRow[]): Promise<PlanWorkspace[]> {
+    const tenants = await this.tenantModel.getMany(
+      usage.map((row) => row.tenantId),
+    );
+    const byId = new Map(tenants.map((tenant) => [tenant._id, tenant]));
+    return usage
+      .map((row) => ({ usage: row, tenant: byId.get(row.tenantId) }))
+      .sort(byMembersThenAge);
+  }
+
   private async describeWorkspaces(
     planId: string,
     usage: PlanUsageRow[],
   ): Promise<RetireWorkspace[]> {
-    const subscriptions = await this.tenantSubscriptionModel.findByPlan(planId);
+    const [subscriptions, workspaces] = await Promise.all([
+      this.tenantSubscriptionModel.findByPlan(planId),
+      this.largestFirst(usage),
+    ]);
     const byTenant = new Map(
       subscriptions.map((row) => [getRowInstance(row), row]),
     );
-    const rows = await Promise.all(
-      usage.map(async (row) => {
-        const tenant = await this.tenantModel.get(row.tenantId);
-        return {
-          tenantId: row.tenantId,
-          name: tenant?.name ?? row.tenantId,
-          members: row.members,
-          status: row.status,
-          renewsAt: byTenant.get(row.tenantId)?.currentPeriodEnd ?? null,
-        };
-      }),
-    );
-    return rows.sort((left, right) => right.members - left.members);
+    return workspaces.map(({ usage: row, tenant }) => ({
+      tenantId: row.tenantId,
+      name: tenant?.name ?? row.tenantId,
+      members: row.members,
+      status: row.status,
+      renewsAt: byTenant.get(row.tenantId)?.currentPeriodEnd ?? null,
+    }));
   }
 
   private async retireTargets(fromPlanId: string): Promise<Plan[]> {
@@ -401,12 +429,11 @@ export class SaasPlanDeletionController extends Controller(
   private async sampleWorkspace(
     usage: PlanUsageRow[],
   ): Promise<RetirePreparation["sample"]> {
-    const largest = [...usage].sort((a, b) => b.members - a.members)[0];
+    const [largest] = await this.largestFirst(usage);
     if (!largest) return null;
-    const tenant = await this.tenantModel.get(largest.tenantId);
     return {
-      workspaceName: tenant?.name ?? largest.tenantId,
-      members: largest.members,
+      workspaceName: largest.tenant?.name ?? largest.usage.tenantId,
+      members: largest.usage.members,
     };
   }
 
