@@ -126,6 +126,35 @@ describe("registration card policy", () => {
     expect(await world.users()).toHaveLength(2);
   });
 
+  it.each([
+    { oldest: "plan_z", newest: "plan_a" },
+    { oldest: "plan_a", newest: "plan_z" },
+  ])(
+    "opens the oldest of two public plans sharing the chosen slug: $oldest before $newest",
+    async ({ oldest, newest }) => {
+      applyPolicy("required");
+      await world.capFreeWorkspacesPerCard();
+      await buildController().register(buildRegisterBody());
+      for (const [_id, createdAt] of [
+        [newest, new Date("2026-02-01")],
+        [oldest, new Date("2026-01-01")],
+      ] as const) {
+        const plans = GetModel(PlanModel);
+        await plans.insert({ ...PAID_PLAN, _id, slug: "team" });
+        await plans.table.get(_id).update({ createdAt }).run();
+      }
+
+      const result = await buildController().register(
+        buildRegisterBody({ requestedPlanId: "team" }),
+      );
+
+      expect(await world.subscriptionOf(result.tenantId)).toMatchObject({
+        planId: oldest,
+        status: "pending_payment",
+      });
+    },
+  );
+
   it("still refuses the card when the plan chosen on Pricing is free", async () => {
     applyPolicy("required");
     await world.capFreeWorkspacesPerCard();
