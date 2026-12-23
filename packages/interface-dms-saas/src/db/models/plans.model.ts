@@ -37,6 +37,9 @@ function readPlans(rows: unknown[]): Plan[] {
  * `borderLabel`) are unlocked in {@link PLAN_FALLBACK_LOCALE}, the language
  * Stripe, journals and e-mails without a reader use. A screen re-reads them in
  * its reader's locale with `localizePlan()` from `/plans`.
+ *
+ * The `find*` reads list the oldest plan first, so a caller that takes the
+ * first match takes the oldest: two plans may share a slug or an `order`.
  */
 export class PlanModel extends BasicDataModel(Plan, plansTableName) {
   override async get(id: string): Promise<Plan | undefined> {
@@ -58,6 +61,7 @@ export class PlanModel extends BasicDataModel(Plan, plansTableName) {
   async findNotDeleted(): Promise<Plan[]> {
     const rows = await this.table
       .filter((row) => row.key("isDeleted").eq(false))
+      .orderBy("createdAt", "asc")
       .run();
     return readPlans(rows);
   }
@@ -67,6 +71,7 @@ export class PlanModel extends BasicDataModel(Plan, plansTableName) {
       .filter((row) =>
         row.key("isDeleted").eq(false).and(row.key("isActive").eq(true)),
       )
+      .orderBy("createdAt", "asc")
       .run();
     return readPlans(rows);
   }
@@ -80,6 +85,7 @@ export class PlanModel extends BasicDataModel(Plan, plansTableName) {
           .and(row.key("isActive").eq(true))
           .and(row.key("isPublic").eq(true)),
       )
+      .orderBy("createdAt", "asc")
       .run();
     return readPlans(rows);
   }

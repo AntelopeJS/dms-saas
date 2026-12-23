@@ -32,13 +32,14 @@ export class ProvisioningAttemptModel extends BasicDataModel(
       );
   }
 
-  /** List the first page of unresolved reservations for authenticated operator reconciliation. */
+  /** List the oldest unresolved reservations, one page of them, for authenticated operator reconciliation. */
   async findUnresolved(): Promise<ProvisioningAttempt[]> {
     const rows = await this.table
       .getAll(
         ["preparing", "awaiting_payment", "reconciliation_required"],
         "state",
       )
+      .orderBy("createdAt", "asc")
       .slice(0, UNRESOLVED_PAGE_SIZE)
       .run();
     return rows
