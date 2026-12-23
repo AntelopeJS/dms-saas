@@ -87,7 +87,8 @@ export interface DmsSaasConfig {
   /**
    * Slug of the free plan every workspace falls back to, so none is ever left
    * without a plan. Defaults to the lowest-ordered active free plan open to
-   * individuals; a slug naming no such plan is ignored with a warning.
+   * individuals. A slug that names a retired plan gives the plan it was
+   * retired to; one naming no such plan is ignored with a warning.
    */
   defaultPlanSlug?: string;
   /**

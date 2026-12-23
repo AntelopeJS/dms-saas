@@ -63,7 +63,7 @@ import {
   rollbackWorkspaceProvisioning,
 } from "../../workspaces";
 import {
-  findPlanByReference,
+  findLinkedPlan,
   loadPublicBillingRules,
   loadPublicPlanCatalog,
   type PublicBillingRules,
@@ -230,7 +230,7 @@ async function resolveRequestedPaidPlan(
   reference: QueryParameterValue,
 ): Promise<Plan | null> {
   const publicPlans = await GetModel(PlanModel).findPubliclyVisible();
-  const plan = findPlanByReference(publicPlans, reference);
+  const plan = await findLinkedPlan(publicPlans, reference);
   const isPayable =
     !!plan &&
     plan.isActive &&
@@ -407,10 +407,10 @@ export class SaasRegisterApiController extends Controller(
 
   /**
    * The plan a registration opens the workspace on, plus the one the visitor
-   * chose on the pricing page when it is another public plan. Registration
-   * lands on the default plan, unless the card already backs every free
-   * workspace it may: the chosen paid plan then opens it, waiting for its
-   * first payment (see `admitPendingPaymentRegistration`).
+   * chose on the pricing page when it is another public plan, or the plan
+   * that replaced it. Registration lands on the default plan, unless the card
+   * already backs every free workspace it may: the chosen paid plan then opens
+   * it, waiting for its first payment (see `admitPendingPaymentRegistration`).
    *
    * @param reference Slug or id of the chosen plan, from `?plan=`
    * @param language Reader's locale, for the feature labels
@@ -426,7 +426,7 @@ export class SaasRegisterApiController extends Controller(
       this.planModel.findPubliclyVisible(),
       loadPublicBillingRules(),
     ]);
-    const requested = findPlanByReference(publicPlans, reference);
+    const requested = await findLinkedPlan(publicPlans, reference);
     const isAnotherPlan = !!requested && requested._id !== plan._id;
     const shown = isAnotherPlan && requested ? [plan, requested] : [plan];
     const catalog = await loadPublicPlanCatalog(shown, requestLocale(language));
