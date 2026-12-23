@@ -12,6 +12,7 @@ import {
   planUnitAmountMinor,
 } from "../metrics/normalised-mrr";
 import { fromMinorUnits } from "../utils/money";
+import { shareRead } from "../utils/shared-read";
 
 const TRIALING_STATE: BillingState = "trialing";
 const FREE_STATE: BillingState = "free";
@@ -244,19 +245,8 @@ async function readCatalogueUsage(): Promise<CatalogueUsage> {
   return summariseCatalogueUsage(plans, rows);
 }
 
-let sharedUsage: Promise<CatalogueUsage> | undefined;
-
 /**
- * {@link summariseCatalogueUsage} over the stored plans and workspaces. A
- * listing reads it from every usage getter of every plan row, one getter after
- * the other: the reads made while one runs, or before the event loop moves on
- * from its result, share it.
+ * {@link summariseCatalogueUsage} over the stored plans and workspaces, read
+ * once for every usage getter of every plan row of a listing.
  */
-export function loadCatalogueUsage(): Promise<CatalogueUsage> {
-  sharedUsage ??= readCatalogueUsage().finally(() => {
-    setImmediate(() => {
-      sharedUsage = undefined;
-    });
-  });
-  return sharedUsage;
-}
+export const loadCatalogueUsage = shareRead(readCatalogueUsage);

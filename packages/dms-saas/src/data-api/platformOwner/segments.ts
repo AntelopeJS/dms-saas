@@ -32,11 +32,7 @@ import {
   UserSegmentModel,
 } from "../../db";
 import { composed } from "../../i18n/composed-text";
-import {
-  invalidateSegmentNamesCache,
-  MS_PER_DAY,
-  SegmentConditionsType,
-} from "../../utils";
+import { MS_PER_DAY, SegmentConditionsType } from "../../utils";
 
 const SEGMENTS_API_BASE = "/api/saas/segments";
 const CHANGE_WINDOW_DAYS = 7;
@@ -124,7 +120,6 @@ function wrapDeleteWithCascade(
       ...rest: unknown[]
     ) {
       const result: unknown = await base.func.call(this, ctx, params, ...rest);
-      invalidateSegmentNamesCache();
       const ids = Array.isArray(params.id) ? params.id : [params.id];
       const userSegmentModel = GetModel(UserSegmentModel);
       await Promise.all(

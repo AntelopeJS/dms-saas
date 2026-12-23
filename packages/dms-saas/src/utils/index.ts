@@ -18,7 +18,6 @@ export * from "./segment-evaluator";
 export * from "./segment-explain";
 export * from "./segment-fields";
 export * from "./segment-matching";
-export * from "./segment-name-cache";
 export * from "./segment-preview";
 export * from "./segment-user-projection";
 export * from "./segment-validation";

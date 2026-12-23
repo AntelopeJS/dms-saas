@@ -1,0 +1,189 @@
+import { randomUUID } from "node:crypto";
+import {
+  type DataControllerInstance,
+  GetDataControllerMeta,
+} from "@antelopejs/interface-data-api";
+import { Query } from "@antelopejs/interface-data-api/components";
+import { CROSS_INSTANCE } from "@antelopejs/interface-database";
+import { GetModel } from "@antelopejs/interface-database-decorators";
+import { UserModel } from "@antelopejs/interface-dms/auth/db";
+import { TenantMemberModel } from "@antelopejs/interface-dms/db";
+import { tenantMembersTableName } from "@antelopejs/interface-dms/db/tables/tenantMembers.table";
+import { assert, beforeAll, describe, expect, it } from "vitest";
+import { featuresDataAPI } from "../src/data-api/platformOwner/features";
+import { invoicesDataAPI } from "../src/data-api/platformOwner/invoices";
+import { saasUsersDataAPI } from "../src/data-api/platformOwner/users";
+import {
+  FeatureModel,
+  InvoiceModel,
+  plansTableName,
+  SegmentModel,
+  TenantBillingStateModel,
+  tenantBillingStateTableName,
+  UserSegmentModel,
+  userSegmentsTableName,
+} from "../src/db";
+import { defined } from "./helpers/defined";
+import { useMongoDatabase } from "./helpers/mongo";
+import { insertPlan } from "./helpers/plans";
+import { useQueryGate } from "./helpers/query-gate";
+
+useMongoDatabase();
+const gate = useQueryGate();
+
+const PLAN_NAME_GETTERS = ["planName", "planDetail"];
+
+async function listRows(controller: DataControllerInstance, ids: string[]) {
+  const meta = GetDataControllerMeta(controller);
+  const { table } = Query.GetModel(controller, meta);
+  const stored = await Promise.all(ids.map((id) => Query.Get(table, id).run()));
+  return Promise.all(
+    stored.map((row) => {
+      assert(row);
+      return Query.ReadProperties(controller, meta, row, undefined, true);
+    }),
+  );
+}
+
+async function join(tenantId: string, userId: string, isTenantOwner: boolean) {
+  await GetModel(TenantMemberModel, tenantId).insert({
+    _id: randomUUID(),
+    userId,
+    roleIds: [],
+    isTenantOwner,
+    joinedAt: new Date(),
+    invitedBy: null,
+  });
+}
+
+async function publishSegment(name: string, userIds: string[]) {
+  const segments = GetModel(SegmentModel);
+  const [id] = await segments.insert({
+    name,
+    description: "",
+    conditions: { logical: "and", conditions: [] },
+    estimatedCount: 0,
+    lastEvaluatedAt: null,
+    lastEvaluationMs: null,
+    countHistory: [],
+  });
+  await GetModel(UserSegmentModel).replaceForSegment(
+    defined(await segments.get(defined(id))),
+    userIds,
+    new Date(),
+  );
+}
+
+describe("the users listing", () => {
+  const USERS = ["ada", "bob", "cleo"];
+  const controller = new saasUsersDataAPI();
+
+  beforeAll(async () => {
+    controller.model = GetModel(UserModel);
+    await GetModel(UserModel).insert(
+      USERS.map((id) => ({
+        _id: id,
+        name: id,
+        email: `${id}@example.test`,
+        owner: false,
+      })),
+    );
+    await join("acme", "ada", true);
+    await join("globex", "ada", false);
+    await join("acme", "bob", false);
+    await publishSegment("Trialists", ["ada"]);
+    await publishSegment("Admins", ["ada", "bob"]);
+  });
+
+  it("reads the memberships and segments of every row at once", async () => {
+    const members = gate.reads(tenantMembersTableName);
+    const links = gate.reads(userSegmentsTableName);
+
+    const rows = await listRows(controller, USERS);
+
+    expect(rows.map((row) => [row.workspaces, row.segments])).toEqual([
+      [2, ["Admins", "Trialists"]],
+      [1, ["Admins"]],
+      [0, []],
+    ]);
+    expect(gate.reads(tenantMembersTableName) - members).toBe(1);
+    expect(gate.reads(userSegmentsTableName) - links).toBe(1);
+  });
+
+  it("names only the segment of a membership stored without a generation", async () => {
+    const [joined] = await GetModel(SegmentModel).insert([
+      { _id: "legacy-joined", name: "Joined" },
+      { _id: "legacy-other", name: "Other" },
+    ]);
+    await GetModel(UserSegmentModel).insert({
+      userId: "legacy",
+      segmentId: defined(joined),
+    });
+    await GetModel(UserModel).insert({ _id: "legacy", name: "legacy" });
+
+    const [legacy] = await listRows(controller, ["legacy"]);
+
+    expect(legacy?.segments).toEqual(["Joined"]);
+  });
+
+  it("shows a membership and an evaluation that followed an earlier listing", async () => {
+    await listRows(controller, USERS);
+    await join("globex", "cleo", true);
+    await publishSegment("Owners", ["cleo"]);
+
+    const [cleo] = await listRows(controller, ["cleo"]);
+
+    expect(cleo).toMatchObject({ workspaces: 1, segments: ["Owners"] });
+  });
+});
+
+describe("the features listing", () => {
+  it("reads the plans once for every row", async () => {
+    const controller = new featuresDataAPI();
+    controller.model = GetModel(FeatureModel);
+    await GetModel(FeatureModel).insert(
+      ["seats", "sso"].map((id) => ({ _id: id, valueType: "boolean" })),
+    );
+    await insertPlan({
+      _id: "team",
+      features: [{ featureId: "sso", value: true }],
+    });
+    const plans = gate.reads(plansTableName);
+
+    const rows = await listRows(controller, ["seats", "sso"]);
+
+    expect(rows.map((row) => row.usedBy)).toEqual([0, 1]);
+    expect(gate.reads(plansTableName) - plans).toBe(1);
+  });
+});
+
+describe("the invoices listing", () => {
+  it("reads the plan names of every workspace at once", async () => {
+    const controller = new invoicesDataAPI();
+    controller.model = GetModel(InvoiceModel, CROSS_INSTANCE);
+    await insertPlan({ _id: "pro", name: "Pro" });
+    await GetModel(TenantBillingStateModel).insert([
+      { _id: "acme", tenantId: "acme", planId: "pro" },
+      { _id: "globex", tenantId: "globex", planId: null },
+      { _id: "gone", tenantId: "gone", planId: "pro", deletedAt: new Date() },
+    ]);
+    for (const tenantId of ["acme", "globex", "gone"])
+      await GetModel(InvoiceModel, tenantId).insert({
+        _id: `${tenantId}-invoice`,
+        documentType: "invoice",
+        status: "paid",
+      });
+    const workspaces = gate.reads(tenantBillingStateTableName);
+
+    const rows = await listRows(controller, [
+      "acme-invoice",
+      "globex-invoice",
+      "gone-invoice",
+    ]);
+
+    expect(rows.map((row) => row.planName)).toEqual(["Pro", null, null]);
+    expect(gate.reads(tenantBillingStateTableName) - workspaces).toBe(
+      PLAN_NAME_GETTERS.length,
+    );
+  });
+});
