@@ -200,7 +200,7 @@ export class plansDataAPI extends DataController(
   @Exported()
   @Column({
     name: `${TEXTS}.field.price`,
-    type: new DefaultDataTypes.PriceType(),
+    type: new DefaultDataTypes.PriceType({ unit: "major" }),
     display: new DefaultDisplays.TwoLineDisplay({ primaryField: "priceText" }),
   })
   @Access(AccessMode.ReadOnly)
@@ -349,7 +349,7 @@ export class plansDataAPI extends DataController(
   @Column({
     name: `${TEXTS}.column.mrr`,
     description: `${TEXTS}.column.mrr_description`,
-    type: new DefaultDataTypes.PriceType(),
+    type: new DefaultDataTypes.PriceType({ unit: "major" }),
     display: new DefaultDisplays.TwoLineDisplay({ primaryField: "mrrText" }),
   })
   @Access(AccessMode.ReadOnly)

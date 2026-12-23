@@ -1,3 +1,4 @@
+import { setTimeout as sleep } from "node:timers/promises";
 import { z } from "zod";
 import { type Answer, expect, test } from "./journeys/journey.ts";
 import {
@@ -15,6 +16,10 @@ import {
   register,
   saas,
 } from "./journeys/saas.ts";
+
+const EXPORT_ATTEMPTS = 30;
+const EXPORT_POLL_MS = 1000;
+const PLANS_EXPORT = "/tables/plans/export";
 
 const chart = z.object({
   series: z.array(
@@ -406,4 +411,50 @@ test("plans-by-mrr-ignores-trialing-workspaces-and-the-change-plan-list-fits-the
       "a workspace with no customer type is offered every plan, Bizonly included",
     )
     .toMatchObject({ isOfferedToCustomerType: true });
+});
+
+test("the-plans-csv-export-writes-amounts-in-the-currency's-main-unit", async ({
+  journey,
+}) => {
+  await createPlan(journey, "free", { order: 0 });
+  const pro = await createPlan(journey, "pro", { price: 20, order: 1 });
+  const payer = await register(journey, "payer");
+  await putSubscription(journey, payer.tenantId, pro.id, "active");
+
+  const started = await saas(
+    journey,
+    "start the plans export",
+    "GET",
+    `${PLANS_EXPORT}/start?format=csv`,
+  );
+  const { jobId } = z.object({ jobId: z.string() }).parse(started.body);
+  for (let attempt = 0; attempt < EXPORT_ATTEMPTS; attempt += 1) {
+    const status = await saas(
+      journey,
+      "export status",
+      "GET",
+      `${PLANS_EXPORT}/status/${jobId}`,
+    );
+    const job = z.object({ status: z.string() }).safeParse(status.body);
+    if (job.data?.status === "completed") break;
+    await sleep(EXPORT_POLL_MS);
+  }
+  const file = await saas(
+    journey,
+    "download the export",
+    "GET",
+    `${PLANS_EXPORT}/download/${jobId}`,
+  );
+
+  const [header = [], ...rows] = z
+    .string()
+    .parse(file.body)
+    .trim()
+    .split(/\r?\n/)
+    .map((line) => line.split(","));
+  const exported = rows.find((row) => row[0] === pro.id) ?? [];
+  const amount = (column: RegExp) =>
+    exported[header.findIndex((title) => column.test(title))];
+  expect.soft(amount(/price/i), "the price of a 20 euro plan").toBe("20");
+  expect.soft(amount(/mrr/i), "the MRR of its one paying workspace").toBe("20");
 });
