@@ -4,6 +4,7 @@ import {
   findParentPlan,
   isIncludedValue,
   paidIntervals,
+  planReference,
   plansForInterval,
   type PublicPlan,
   seatExample,
@@ -174,6 +175,16 @@ describe("public routes", () => {
     expect(
       isPublicScreenServed({ publicScreens: ["register"] }, "pricing"),
     ).toBe(false);
+  });
+
+  it("names a plan by its slug, and by its id when the slug is shared or empty", () => {
+    const team = plan({ _id: "plan-team", slug: "team" });
+    const twin = plan({ _id: "plan-twin", slug: "team", interval: "year" });
+
+    expect(planReference(team, [FREE, team])).toBe("team");
+    expect(planReference(team, [team, twin])).toBe("plan-team");
+    expect(planReference(twin, [team, twin])).toBe("plan-twin");
+    expect(planReference(BUSINESS_YEARLY, [BUSINESS_YEARLY])).toBe("business");
   });
 
   it("builds the sign-up and upgrade links", () => {

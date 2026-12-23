@@ -15,7 +15,10 @@ import {
   PlanModel,
   TenantSubscriptionModel,
 } from "../src/db";
-import type { PlanInheritanceInput } from "../src/plans/plan-write";
+import type {
+  PlanInheritanceInput,
+  PlanWriteBody,
+} from "../src/plans/plan-write";
 import { SaasPlanDeletionController } from "../src/routes/platformOwner/plan-deletion";
 import {
   SaasPlansApiController,
@@ -280,6 +283,16 @@ describe("plan writes from the editor", () => {
     },
   );
 
+  it("stores the slug a save carries, and keeps the stored one otherwise", async () => {
+    await storePlan();
+    await storePlan({ _id: "pro", name: "Pro", slug: "pro" });
+    stubProductWrites();
+    await plansController().update(OWNER, PLAN_ID, { name: { en: "Pro" } });
+    expect((await storedPlan())?.slug).toBe("growth-2024");
+    await plansController().update(OWNER, PLAN_ID, { slug: " pro " });
+    expect((await storedPlan())?.slug).toBe("pro");
+  });
+
   it("returns a plan's values without its identity for a duplicate", async () => {
     await storePlan({ features: [{ featureId: "domains", value: true }] });
     const draft = await plansController().duplicate(OWNER, PLAN_ID);
@@ -317,6 +330,49 @@ describe("creating a plan", () => {
     expect(result).toMatchObject({ notice: { color: "warning" } });
     expect(result._id).toEqual(expect.any(String));
     expect(await storedPlan(result._id)).toBeDefined();
+  });
+
+  async function createdSlug(
+    fields: Partial<PlanWriteBody> = {},
+  ): Promise<string | undefined> {
+    const { _id } = await plansController().create(OWNER, {
+      ...NEW_PLAN,
+      ...fields,
+    });
+    return (await storedPlan(_id))?.slug;
+  }
+
+  it("gives each plan of one name the next free slug", async () => {
+    expect(await createdSlug()).toBe("starter");
+    expect(await createdSlug()).toBe("starter-2");
+    expect(await createdSlug({ name: { en: "Starter 3" } })).toBe("starter-3");
+    expect(await createdSlug()).toBe("starter-4");
+  });
+
+  it("keeps a sent slug that is free, and frees one in use", async () => {
+    await storePlan({ slug: "pro" });
+    expect(await createdSlug({ slug: " crew " })).toBe("crew");
+    expect(await createdSlug({ slug: " pro " })).toBe("pro-2");
+  });
+
+  it.each([
+    ["off sale, as a retired plan is", { isActive: false }, "starter-2"],
+    ["hidden", { isPublic: false }, "starter-2"],
+    ["deleted", { isActive: false, isDeleted: true }, "starter"],
+  ])("reads the slug of a plan that is %s", async (_state, stored, slug) => {
+    await storePlan({ slug: "starter", ...stored });
+    expect(await createdSlug()).toBe(slug);
+    expect((await storedPlan())?.slug).toBe("starter");
+  });
+
+  it("never takes the id of another plan, which sign-up links also name", async () => {
+    await storePlan({ _id: "starter", slug: "first" });
+    expect(await createdSlug()).toBe("starter-2");
+  });
+
+  it("leaves the slug of a name without a Latin letter or digit empty", async () => {
+    expect(await createdSlug({ name: { en: "团队" } })).toBe("");
+    expect(await createdSlug({ name: { en: "团队" } })).toBe("");
   });
 
   it("refuses an access it cannot read, under its field", async () => {

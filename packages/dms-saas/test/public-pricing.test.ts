@@ -153,6 +153,15 @@ describe("findPlanByReference", () => {
     expect(findPlanByReference([FREE, PRO], "plan-free")).toBe(FREE);
   });
 
+  it("reads an id before a slug several plans share, then the first of them", () => {
+    const twin = plan({ _id: "plan-twin", slug: "pro" });
+    const seeded = plan({ _id: "pro", slug: "pro" });
+
+    expect(findPlanByReference([PRO, twin], "plan-twin")).toBe(twin);
+    expect(findPlanByReference([PRO, twin], "pro")).toBe(PRO);
+    expect(findPlanByReference([PRO, twin, seeded], "pro")).toBe(seeded);
+  });
+
   it("finds nothing for an unknown or missing reference", () => {
     expect(findPlanByReference([FREE, PRO], "enterprise")).toBeUndefined();
     expect(findPlanByReference([FREE, PRO], undefined)).toBeUndefined();
