@@ -177,7 +177,7 @@ function loadPricing(): void {
 					:plan="plan"
 					:features="pricing.features"
 					:parent="findParentPlan(plan, shownPlans)"
-					:to="registerPathFor(planReference(plan))"
+					:to="registerPathFor(planReference(plan, pricing.plans))"
 				/>
 			</div>
 
@@ -196,6 +196,7 @@ function loadPricing(): void {
 
 			<PricingComparison
 				:plans="shownPlans"
+				:public-plans="pricing.plans"
 				:features="pricing.features"
 				:rules="pricing.rules"
 			/>
@@ -219,7 +220,7 @@ function loadPricing(): void {
 					</p>
 				</div>
 				<UButton
-					:to="registerPathFor(planReference(freePlan))"
+					:to="registerPathFor(planReference(freePlan, pricing.plans))"
 					:label="$t('saas.public.pricing.card.cta_free')"
 				/>
 			</DmsCardPanel>

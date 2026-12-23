@@ -14,7 +14,10 @@ import { usePublicPlanFormat } from './usePublicPlanFormat'
 import { ownFeatureValue, PLAN_UNLIMITED } from '../plan-catalog'
 
 interface PricingComparisonProps {
+	/** The plans compared, those of the interval shown. */
 	plans: PublicPlan[]
+	/** Every public plan, which the sign-up links tell a plan apart from. */
+	publicPlans: PublicPlan[]
 	features: TenantPlanFeature[]
 	rules: PublicBillingRules
 }
@@ -177,7 +180,7 @@ const columns = computed<TableColumn<ComparisonRow>[]>(() => [
 						{{ priceLabel(plan) }}
 					</p>
 					<UButton
-						:to="registerPathFor(planReference(plan))"
+						:to="registerPathFor(planReference(plan, publicPlans))"
 						:label="$t('saas.public.pricing.compare.choose')"
 						size="xs"
 						color="neutral"

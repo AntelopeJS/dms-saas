@@ -224,6 +224,24 @@ export function slugify(value: string): string {
     .slice(0, SLUG_MAX_LENGTH);
 }
 
+/**
+ * The slug a new plan is stored with: `team`, or `team-2`, then `team-3` when
+ * the catalogue already uses it. A plan's id is in use too: sign-up links name
+ * a plan by either.
+ *
+ * @param slug Slug the plan asks for
+ * @param catalogue Plans whose slug stays theirs
+ */
+export function freeSlug(
+  slug: string,
+  catalogue: Pick<Plan, "_id" | "slug">[],
+): string {
+  const used = new Set(catalogue.flatMap((plan) => [plan._id, plan.slug]));
+  let free = slug;
+  for (let copy = 2; used.has(free); copy += 1) free = `${slug}-${copy}`;
+  return free;
+}
+
 function isNumberFeatureValue(entry: PlanFeatureValue): boolean {
   const { value } = entry;
   return (

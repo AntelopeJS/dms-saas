@@ -21,6 +21,7 @@
     "./plan-downgrade.test.ts",
     "./plan-feature-display.test.ts",
     "./plan-write-validation.test.ts",
+    "./pricing-sign-up-links.test.ts",
     "./public-access-screens.test.ts",
     "./public-fetch-locale.test.ts",
     "./public-pricing-read.test.ts",

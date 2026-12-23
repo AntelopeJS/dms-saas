@@ -45,6 +45,7 @@ import {
   type PlanWrite,
   type PlanWriteBody,
   assertWritableBillingMode,
+  freeSlug,
   invalidFeatureValues,
   isValidMemberCap,
   pickPlanWrite,
@@ -268,6 +269,10 @@ export function stripeSyncNotice(
   };
 }
 
+function nextOrder(plans: Plan[]): number {
+  return plans.reduce((highest, plan) => Math.max(highest, plan.order + 1), 0);
+}
+
 /** A plan's fields as a new plan starts from them, without its identity. */
 function toDuplicateDraft(plan: Plan): PlanWriteBody {
   return {
@@ -456,6 +461,8 @@ export class SaasPlansApiController extends Controller("/api/saas/plans") {
       null,
       sanitized.inheritsFromPlanId,
     );
+    const catalogue = await this.planModel.findNotDeleted();
+    if (sanitized.slug) sanitized.slug = freeSlug(sanitized.slug, catalogue);
     const inserted = await this.planModel.insert([
       toPlanRow({
         ...sanitized,
@@ -464,7 +471,7 @@ export class SaasPlansApiController extends Controller("/api/saas/plans") {
         isDeleted: false,
         isPublic: sanitized.isPublic ?? true,
         maxMembers: sanitized.maxMembers ?? PLAN_UNLIMITED,
-        order: sanitized.order ?? (await this.nextOrder()),
+        order: sanitized.order ?? nextOrder(catalogue),
         paymentProviderRefs: {},
         createdAt: new Date(),
         updatedAt: new Date(),
@@ -478,14 +485,6 @@ export class SaasPlansApiController extends Controller("/api/saas/plans") {
       _id: planId,
       notice: stripeSyncNotice(await planStripeSyncState(synced)),
     };
-  }
-
-  private async nextOrder(): Promise<number> {
-    const plans = await this.planModel.findNotDeleted();
-    return plans.reduce(
-      (highest, plan) => Math.max(highest, plan.order + 1),
-      0,
-    );
   }
 
   @Put("/:id")

@@ -90,9 +90,21 @@ export function isPaidPlan(plan: PublicPlan): boolean {
 	return plan.price > 0
 }
 
-/** What a sign-up link names the plan by: its slug, else its id. */
-export function planReference(plan: PublicPlan): string {
-	return plan.slug || plan._id
+/**
+ * What a sign-up link names the plan by: its slug, or its id when the slug is
+ * empty or another public plan has it too.
+ *
+ * @param plan Plan the link is for
+ * @param publicPlans Every public plan, those of the interval not shown included
+ */
+export function planReference(
+	plan: PublicPlan,
+	publicPlans: PublicPlan[],
+): string {
+	const isShared = publicPlans.some(
+		(other) => other._id !== plan._id && other.slug === plan.slug,
+	)
+	return isShared || !plan.slug ? plan._id : plan.slug
 }
 
 /** 0 / false / empty mean "not included"; −1 and every other value do not. */

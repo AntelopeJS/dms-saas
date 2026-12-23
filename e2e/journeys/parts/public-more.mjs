@@ -3,6 +3,26 @@ import { allPermissionIds, check, createPlan, fixture, holdsValue, list, pick, s
 
 /** @typedef {import("../../saas.mjs").Ctx} Ctx */
 
+const INTERVAL_ATTEMPTS = 20;
+
+/**
+ * Switches Pricing to a billing interval, clicking until its plan shows: a click before the page hydrated is lost.
+ *
+ * @param {import("../../saas.mjs").Tab} tab The tab on Pricing
+ * @param {string} interval The interval's label
+ * @param {string} plan The name of a paid plan sold on that interval alone
+ * @returns {Promise<import("../../saas.mjs").Check>} Whether the plan's card shows
+ */
+async function showsInterval(tab, interval, plan) {
+  const card = { role: "link", name: `Choose ${plan}` };
+  for (let attempt = 1; attempt < INTERVAL_ATTEMPTS; attempt += 1) {
+    await tab.click({ role: "radio", name: interval });
+    const shown = await tab.visible(card, { timeoutMs: 1500 });
+    if (shown.pass) return shown;
+  }
+  return tab.visible(card, { timeoutMs: 1500 });
+}
+
 /** The extras, sign-in completion and pricing journeys of the public feature. */
 export const moreJourneys = [
   {
@@ -83,6 +103,34 @@ export const moreJourneys = [
         tab.shows(/Choose Premium/, { timeoutMs: 10_000 }),
         tab.shows(/Choose Basic/, { timeoutMs: 10_000 }),
       ]);
+    },
+  },
+  {
+    id: "each-plan-of-a-shared-slug-opens-its-own-sign-up",
+    title: "a monthly and a yearly plan stored under one slug each open their own sign-up, from the card and from the comparison table",
+    entryPoint: "/pricing, /register",
+    async run(/** @type {Ctx} */ ctx) {
+      await createPlan(ctx, "free");
+      await createPlan(ctx, "team", { order: 1, price: 20, name: { en: "Team Monthly" } });
+      const yearly = await createPlan(ctx, "team-yearly", { order: 2, price: 200, interval: "year", name: { en: "Team Yearly" } });
+      const shared = await saas(ctx, "store the yearly plan under the monthly plan's slug", "PUT", `/plans/${yearly.id}`, { body: { slug: "team" } });
+      await ctx.verify("the two plans share a slug", [check("PUT answers 200", shared.status === 200, shared.body)], { critical: true });
+      for (const { interval, name } of [
+        { interval: "Monthly", name: "Team Monthly" },
+        { interval: "Yearly", name: "Team Yearly" },
+      ]) {
+        for (const { place, link } of [
+          { place: "card", link: { role: "link", name: `Choose ${name}` } },
+          { place: "comparison", link: { role: "link", name: "Choose", exact: true, nth: 1 } },
+        ]) {
+          const tab = await ctx.tab("anon", `${interval} ${place}`);
+          await tab.goto("/pricing");
+          await ctx.verify(`${interval} shows ${name}`, [showsInterval(tab, interval, name)], { critical: true });
+          await tab.click(link);
+          await ctx.verify("the link leads to the sign-up", [tab.at(/^\/register$/, { timeoutMs: 60_000 })], { critical: true });
+          await ctx.verify(`the ${place} under ${interval} opens the sign-up of ${name}`, [tab.shows(new RegExp(`You chose ${name}`), { timeoutMs: 30_000 })]);
+        }
+      }
     },
   },
 ];
