@@ -47,6 +47,7 @@ import type {
   WorkspaceProvisioningHandles,
 } from "../../workspaces";
 import {
+  assertLegalAccepted,
   buildWorkspaceCreateOptions,
   buildWorkspaceOverview,
   cardRequirementOf,
@@ -74,6 +75,8 @@ interface WorkspaceCreateBody {
   workspaceName?: string;
   planId: string;
   paymentMethodId?: string;
+  /** The legal checkbox, which the form only submits ticked. */
+  hasAcceptedLegal?: boolean;
 }
 
 interface SelfServeCreationInput extends SelfServeCardUse {
@@ -161,6 +164,7 @@ async function provisionSelfServeWorkspace(
         workspaceName: input.workspaceName,
         planId: input.planId,
         paymentMethodId: input.paymentMethodId,
+        legalAcceptance: "workspace_creation",
       },
       stripeCustomerProfile: {
         ...input.billingProfile,
@@ -230,6 +234,7 @@ export class SaasWorkspacesController extends Controller(
     @JSONBody() body: WorkspaceCreateBody,
   ): Promise<CreatedWorkspace> {
     assertAdmissionOpen(user.owner);
+    assertLegalAccepted(body.hasAcceptedLegal);
     return withStripeAvailability(async () => {
       const card = await resolveCardDetails(body.paymentMethodId);
       return withCardHold(card.fingerprint, async () => {

@@ -1,5 +1,5 @@
 import { waitForHydration } from "../../guard.mjs";
-import { allPermissionIds, check, createPlan, list, pick, saas, text } from "../../saas.mjs";
+import { allPermissionIds, check, createPlan, fixture, holdsValue, list, pick, saas, text } from "../../saas.mjs";
 
 /** @typedef {import("../../saas.mjs").Ctx} Ctx */
 
@@ -43,6 +43,24 @@ export const moreJourneys = [
         tab.visible({ role: "link", name: /^Plan Free/ }, { timeoutMs: 15_000 }),
         tab.visible({ role: "button", name: "Form Visitor" }, { timeoutMs: 15_000 }),
       ]);
+    },
+  },
+  {
+    id: "the-no-workspace-page-opens-with-a-workspace-name-built-from-the-accounts-name",
+    title: "an account without a workspace opens the sign-in completion page with the workspace name filled in from its own name, in English and in French",
+    entryPoint: "/auth/no-workspace",
+    async run(/** @type {Ctx} */ ctx) {
+      await createPlan(ctx, "free");
+      const account = await fixture(ctx, "an account without a workspace", "POST", "/account-without-workspace", { email: ctx.email("grace"), name: "Grace", password: ctx.password() });
+      const tab = await ctx.tab("anon");
+      for (const { locale, label, name } of [
+        { locale: "en", label: "Workspace name", name: "Grace's workspace" },
+        { locale: "fr", label: "Nom de l'espace de travail", name: "Espace de travail de Grace" },
+      ]) {
+        await tab.page.context().addCookies([{ name: "dms_locale", value: locale, url: ctx.state.webUrl }]);
+        await tab.goto(`/auth/no-workspace?token=${encodeURIComponent(text(account.body, "token"))}`);
+        await ctx.verify(`the page opens with the name filled in (${locale})`, [holdsValue(tab, { role: "textbox", name: label }, name)]);
+      }
     },
   },
   {

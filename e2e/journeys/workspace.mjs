@@ -172,6 +172,43 @@ export const journeys = guarded([
     },
   },
   {
+    id: "an-owner-creates-a-workspace-only-after-accepting-the-legal-documents",
+    tag: "@smoke",
+    title: "the API refuses a creation without the acceptance, the Create workspace form opens unticked and refuses Enter and the button with a message under the checkbox, and once ticked it opens the new workspace",
+    entryPoint: "Sidebar › Switch workspace › Create workspace, POST /api/saas/workspaces",
+    async run(/** @type {Ctx} */ ctx) {
+      const free = await createPlan(ctx, "free", { name: { en: "Free" }, permissions: await allPermissionIds(ctx) });
+      await register(ctx, "founder", { workspaceName: "First Co" });
+      const workspaceNames = async () => list((await saas(ctx, "the workspaces of the account", "GET", "/workspaces/mine", { as: "founder" })).body).map((workspace) => text(workspace, "name")).sort();
+      const unaccepted = await saas(ctx, "create a workspace without the acceptance", "POST", "/workspaces", { as: "founder", body: { workspaceName: "Unaccepted Co", planId: free.id } });
+      await ctx.verify("the API refuses a creation without the acceptance", [check("400 saas.errors.workspace.legal_acceptance_required", unaccepted.status === 400 && JSON.stringify(unaccepted.body).includes("saas.errors.workspace.legal_acceptance_required"), unaccepted.body)]);
+
+      const tab = await ctx.tab("founder");
+      await tab.signIn("founder");
+      await ctx.verify("the switcher shows the first workspace", [switcherShows(tab, "First Co", 60_000)], { critical: true });
+      await tab.click({ role: "button", name: "Switch workspace" });
+      await tab.click({ role: "button", name: "Create workspace" });
+      const dialog = { role: "dialog", name: "Create a workspace" };
+      const acceptance = tab.locator({ role: "checkbox", name: /I accept the Terms and conditions and the Privacy policy/, within: dialog });
+      const refusal = /You must accept the terms and conditions and the privacy policy\./;
+      await tab.fill({ role: "textbox", name: "Workspace name", within: dialog }, "Second Co");
+      await ctx.verify("the form opens with the checkbox unticked and no message", [check("unticked", (await acceptance.isChecked()) === false, await acceptance.isChecked()), tab.shows(refusal, { not: true })]);
+
+      await tab.press("Enter", { role: "textbox", name: "Workspace name", within: dialog });
+      await ctx.verify("Enter is refused with a message under the checkbox", [tab.shows(refusal)]);
+      await tab.check({ role: "checkbox", name: /I accept/, within: dialog });
+      await ctx.verify("ticking the checkbox clears the message", [tab.shows(refusal, { not: true })]);
+      await acceptance.uncheck();
+      await tab.click({ role: "button", name: "Create Second Co on Free", within: dialog });
+      await ctx.verify("the button is refused the same way and nothing is created", [tab.shows(refusal), check("the account still has its first workspace only", (await workspaceNames()).join() === "First Co", await workspaceNames())]);
+
+      await tab.check({ role: "checkbox", name: /I accept/, within: dialog });
+      await tab.click({ role: "button", name: "Create Second Co on Free", within: dialog });
+      await ctx.verify("once ticked the form opens the new workspace", [switcherShows(tab, "Second Co", 60_000)], { critical: true });
+      await ctx.verify("the account has both workspaces", [check("First Co and Second Co", (await workspaceNames()).join() === "First Co,Second Co", await workspaceNames())]);
+    },
+  },
+  {
     id: "an-account-change-in-another-tab-leaves-the-switcher-listing-the-new-accounts-workspaces",
     title: "a tab shows the first account's dashboard, a second tab of the same browser signs in a second account, and once the first tab navigates its switcher lists the second account's workspace instead of loading forever",
     entryPoint: "Sidebar › Switch workspace, Switch account › Add an account, GET /api/saas/workspaces/mine",

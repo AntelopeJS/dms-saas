@@ -11,6 +11,7 @@ import {
 } from "../db";
 import { cancelWorkspaceCreated } from "../operator-actions/lifecycle-outbox";
 import { getStripeClient } from "../stripe";
+import { LegalAcceptanceModel } from "./db/legal-acceptance.model";
 import { getWorkspaceDeletionOperationId } from "./deletion";
 import type { WorkspaceProvisioningHandles } from "./provisioning";
 import { recordProvisioningState } from "./provisioning-state";
@@ -74,7 +75,10 @@ async function admitRollbackCancellation(
   };
 }
 
-/** Fires the tenant deletion hook, then deletes the tenant row, billing info and subscription. */
+/**
+ * Fires the tenant deletion hook, then deletes the tenant row, billing info,
+ * subscription and legal acceptance.
+ */
 async function deleteTenantRecords(
   tenantId: string,
   deletionOperationId?: string,
@@ -87,6 +91,7 @@ async function deleteTenantRecords(
   await GetModel(TenantModel).delete(tenantId);
   await tenantBillingInfoModel.deleteAll();
   await tenantSubscriptionModel.deleteAll();
+  await GetModel(LegalAcceptanceModel).delete(tenantId);
 }
 
 /**

@@ -33,7 +33,9 @@ import { useMongoDatabase } from "./helpers/mongo";
 import { ANY_STRING } from "./helpers/asymmetric-matchers";
 import { latch } from "./helpers/latch";
 import { useMemoryFileStorage } from "./helpers/file-storage";
+import { LegalAcceptanceModel } from "../src/workspaces/db/legal-acceptance.model";
 import { WorkspaceBrandingModel } from "../src/workspaces/db/workspace-branding.model";
+import { recordLegalAcceptance } from "../src/workspaces/legal-acceptance";
 
 useMongoDatabase();
 useMemoryFileStorage();
@@ -177,6 +179,21 @@ describe("retention deletion replay", () => {
     await vi.waitFor(async () => expect(await model.get(id)).toBeUndefined());
     await expect(branding.get(tenantId)).resolves.toBeUndefined();
     await expect(FileExists(resourceKey)).resolves.toBe(false);
+  });
+
+  it("keeps the legal acceptance of the workspace it deletes", async () => {
+    const { model, id, tenantId, ownerId } = await subscriptionFixture({
+      status: "cancelled",
+      deletionStartedAt: BEFORE,
+    });
+    await recordLegalAcceptance(tenantId, ownerId, "workspace_creation");
+
+    await task.execute();
+
+    await vi.waitFor(async () => expect(await model.get(id)).toBeUndefined());
+    expect(await GetModel(LegalAcceptanceModel).get(tenantId)).toMatchObject({
+      userId: ownerId,
+    });
   });
 
   it("does not admit active or unmarked orphan pending subscriptions", async () => {
