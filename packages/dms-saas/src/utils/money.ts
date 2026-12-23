@@ -1,8 +1,7 @@
 const DEFAULT_MINOR_DIGITS = 2;
 const DECIMAL_BASE = 10;
 
-/** Decimal places of a currency's minor unit, as Stripe counts them: 2 for EUR, 0 for JPY. */
-function currencyMinorDigits(currency: string): number {
+function readMinorDigits(currency: string): number {
   try {
     return (
       new Intl.NumberFormat("en", {
@@ -13,6 +12,17 @@ function currencyMinorDigits(currency: string): number {
   } catch {
     return DEFAULT_MINOR_DIGITS;
   }
+}
+
+const minorDigitsByCurrency = new Map<string, number>();
+
+/** Decimal places of a currency's minor unit, as Stripe counts them: 2 for EUR, 0 for JPY. */
+function currencyMinorDigits(currency: string): number {
+  const known = minorDigitsByCurrency.get(currency);
+  if (known !== undefined) return known;
+  const digits = readMinorDigits(currency);
+  minorDigitsByCurrency.set(currency, digits);
+  return digits;
 }
 
 /**
