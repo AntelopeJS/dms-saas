@@ -75,7 +75,22 @@ const entryFailure = ref<EntryFailure | null>(
 )
 const entryErrorMessage = ref<string | null>(null)
 const isEntryLoading = ref(!entryFailure.value)
-const workspaceName = ref('')
+const typedWorkspaceName = ref<string | null>(null)
+/**
+ * The default name until the user types one. The server render reads no
+ * message for it, so `t` answers an empty text until the browser has loaded
+ * the full locale catalog.
+ */
+const workspaceName = computed({
+	get: () =>
+		typedWorkspaceName.value ??
+		(pending.value
+			? t(DEFAULT_WORKSPACE_NAME_KEY, { name: pending.value.name })
+			: ''),
+	set: (name: string) => {
+		typedWorkspaceName.value = name
+	},
+})
 const hasAcceptedLegal = ref(false)
 const skipsPaymentMethod = ref(false)
 const hasTriedSubmit = ref(false)
@@ -148,9 +163,6 @@ async function loadPendingRegistration(): Promise<void> {
 		pending.value = await publicFetch<PendingRegistration>(PENDING_ENDPOINT, {
 			method: 'POST',
 			body: { tenant_assignment_token: tenantAssignmentToken.value },
-		})
-		workspaceName.value = t(DEFAULT_WORKSPACE_NAME_KEY, {
-			name: pending.value.name,
 		})
 	} catch (error) {
 		entryFailure.value =
