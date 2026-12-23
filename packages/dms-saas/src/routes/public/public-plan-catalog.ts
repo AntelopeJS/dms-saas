@@ -124,9 +124,11 @@ export function toPublicBillingRules(
 }
 
 /**
- * The plan a sign-up link names, by slug (what `/pricing` links with) or id.
+ * The plan a sign-up link names, by slug or id. `/pricing` links by id the
+ * plans that share a slug, so an id wins over a shared slug, which otherwise
+ * names the first plan that has it.
  *
- * @param plans Plans the visitor may pick from
+ * @param plans Plans the visitor may pick from, the oldest first
  * @param reference Slug or id from the `plan` query parameter
  */
 export function findPlanByReference(
@@ -134,10 +136,9 @@ export function findPlanByReference(
   reference: QueryParameterValue | string[],
 ): Plan | undefined {
   if (!isString(reference) || reference.length === 0) return;
-  return (
-    plans.find((plan) => plan.slug === reference) ??
-    plans.find((plan) => plan._id === reference)
-  );
+  const bySlug = plans.filter((plan) => plan.slug === reference);
+  if (bySlug.length === 1) return bySlug[0];
+  return plans.find((plan) => plan._id === reference) ?? bySlug[0];
 }
 
 /**
