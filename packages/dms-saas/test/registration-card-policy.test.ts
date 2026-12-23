@@ -13,6 +13,7 @@ import {
   setRuntimeConfig,
 } from "../src/config";
 import {
+  PlanMigrationModel,
   PlanModel,
   type TenantSubscription,
   TenantSubscriptionModel,
@@ -154,6 +155,32 @@ describe("registration card policy", () => {
       });
     },
   );
+
+  it("opens the plan the chosen one was retired to since the form was drawn", async () => {
+    applyPolicy("required");
+    await world.capFreeWorkspacesPerCard();
+    await buildController().register(buildRegisterBody());
+    await GetModel(PlanModel).insert({
+      ...PAID_PLAN,
+      _id: "retired",
+      slug: "retired",
+      isActive: false,
+    });
+    await GetModel(PlanMigrationModel).insert({
+      fromPlanId: "retired",
+      toPlanId: PAID_PLAN._id,
+      status: "completed",
+    });
+
+    const result = await buildController().register(
+      buildRegisterBody({ requestedPlanId: "retired" }),
+    );
+
+    expect(await world.subscriptionOf(result.tenantId)).toMatchObject({
+      planId: PAID_PLAN._id,
+      status: "pending_payment",
+    });
+  });
 
   it("still refuses the card when the plan chosen on Pricing is free", async () => {
     applyPolicy("required");
