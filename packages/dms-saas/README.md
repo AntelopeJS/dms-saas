@@ -66,19 +66,19 @@ Then point a Stripe webhook at `https://<api>/api/saas/webhooks/stripe`, and pub
 
 <!-- antelopejs-docs-compat:start -->
 
-| Package                                     | Supported | Tested with |
-| ------------------------------------------- | --------- | ----------- |
-| `@antelopejs/interface-api`                 | `~0.4.0`  | `0.4.0`     |
-| `@antelopejs/interface-api-util`            | `~0.4.0`  | `0.4.0`     |
-| `@antelopejs/interface-core`                | `~0.5.2`  | `0.5.5`     |
-| `@antelopejs/interface-data-api`            | `~0.9.2`  | `0.9.2`     |
-| `@antelopejs/interface-database`            | `~0.4.6`  | `0.4.6`     |
-| `@antelopejs/interface-database-decorators` | `~0.6.0`  | `0.6.0`     |
-| `@antelopejs/interface-dms`                 | `~0.22.0` | `0.22.0`    |
-| `@antelopejs/interface-dms-automation`      | `~0.7.5`  | `0.7.5`     |
-| `@antelopejs/interface-dms-saas`            | `~0.17.0` | `0.17.0`    |
-| `@antelopejs/interface-email`               | `~0.2.2`  | `0.2.3`     |
-| `@antelopejs/interface-file-storage`        | `~0.1.8`  | `0.1.11`    |
+| Package                                     | Supported                                                             | Tested with                                                           |
+| ------------------------------------------- | --------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `@antelopejs/interface-api`                 | `~0.4.0`                                                              | `0.4.0`                                                               |
+| `@antelopejs/interface-api-util`            | `~0.4.0`                                                              | `0.4.0`                                                               |
+| `@antelopejs/interface-core`                | `~0.5.2`                                                              | `0.5.5`                                                               |
+| `@antelopejs/interface-data-api`            | `~0.9.2`                                                              | `0.9.2`                                                               |
+| `@antelopejs/interface-database`            | `~0.4.6`                                                              | `0.4.6`                                                               |
+| `@antelopejs/interface-database-decorators` | `~0.6.0`                                                              | `0.6.0`                                                               |
+| `@antelopejs/interface-dms`                 | `https://pkg.pr.new/AntelopeJS/dms/@antelopejs/interface-dms@3506d24` | `https://pkg.pr.new/AntelopeJS/dms/@antelopejs/interface-dms@3506d24` |
+| `@antelopejs/interface-dms-automation`      | `~0.7.5`                                                              | `0.7.5`                                                               |
+| `@antelopejs/interface-dms-saas`            | `~0.17.0`                                                             | `0.17.0`                                                              |
+| `@antelopejs/interface-email`               | `~0.2.2`                                                              | `0.2.3`                                                               |
+| `@antelopejs/interface-file-storage`        | `~0.1.8`                                                              | `0.1.11`                                                              |
 
 <!-- antelopejs-docs-compat:end -->
 
