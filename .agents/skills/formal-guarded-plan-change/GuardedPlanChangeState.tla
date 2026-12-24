@@ -75,7 +75,7 @@ TypeOK ==
   /\ stripe \in [cancelAtEnd: BOOLEAN, status: {"active", "canceled"},
                  periodEnded: BOOLEAN, renewed: BOOLEAN]
   /\ pending \in [Calls -> [kind: {"none", "schedule", "cancel"}, op: Ops]]
-  /\ writer \in [Writers -> {"idle", "active", "failedHeld", "done", "refused"}]
+  /\ writer \in [Writers -> {"idle", "active", "failedHeld", "stopped", "done", "refused"}]
   /\ deadline \in BOOLEAN /\ elapsed \in BOOLEAN
   /\ faults \in 0..MaxFaults /\ closes \in 0..MaxCloses /\ writes \in 0..MaxWrites
   /\ started \subseteq Schedulers

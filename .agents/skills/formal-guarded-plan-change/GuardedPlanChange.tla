@@ -26,11 +26,31 @@ WriterFinishes(w) ==
   /\ UNCHANGED <<sub, stripe, pc, own, snap, obs, pending, deadline, elapsed, faults,
                  closes, writes, History>>
 
-(* A failed attempt keeps its admission for good (formal-tenant-lifecycle). *)
+(* An attempt that fails in a process that runs keeps its admission for good
+   (formal-tenant-lifecycle). *)
 WriterFails(w) ==
   /\ writer[w] = "active"
   /\ writer' = [writer EXCEPT ![w] = "failedHeld"]
   /\ UNCHANGED <<sub, life, stripe, pc, own, snap, obs, pending, deadline, elapsed, faults,
+                 closes, writes, History>>
+
+(* The writer's process is killed, which leaves its admission. *)
+WriterStops(w) ==
+  /\ writer[w] = "active"
+  /\ writer' = [writer EXCEPT ![w] = "stopped"]
+  /\ UNCHANGED <<sub, life, stripe, pc, own, snap, obs, pending, deadline, elapsed, faults,
+                 closes, writes, History>>
+
+(* retireStoppedTenantLifecycleAttempts of interface-dms, which a scheduler
+   (free.ts:127) and a landing (landing.ts:228) call before they publish their
+   phase. Several calls can overlap, so it is a step of the environment, at the
+   compare-and-set that retires the admission, in any phase and under any
+   barrier. *)
+WriterRetired(w) ==
+  /\ writer[w] = "stopped"
+  /\ writer' = [writer EXCEPT ![w] = "done"]
+  /\ life' = [life EXCEPT !.rev = @ + 1, !.active = @ \ {w}]
+  /\ UNCHANGED <<sub, stripe, pc, own, snap, obs, pending, deadline, elapsed, faults,
                  closes, writes, History>>
 
 (* closeTenantLifecycleAdmission, from the tenant deletion hook. *)
@@ -111,7 +131,9 @@ ReconcilerStep(r) ==
   \/ LandLatest(r) \/ RecComplete(r) \/ Crash(r)
 
 Environment ==
-  \/ \E w \in Writers : WriterAdmit(w) \/ WriterFinishes(w) \/ WriterFails(w)
+  \/ \E w \in Writers :
+       \/ WriterAdmit(w) \/ WriterFinishes(w) \/ WriterFails(w)
+       \/ WriterStops(w) \/ WriterRetired(w)
   \/ Close \/ OrdinaryWrite \/ DeadlinePasses \/ Tick \/ StripePeriodEnds
 
 Busy ==
@@ -137,13 +159,16 @@ Spec == Init /\ [][Next]_vars
 NoStaleProviderEffect == ~staleEffect
 
 (* From a drain's return until its compare-and-set or the revocation of its phase,
-   the barrier stays and no writer is active, so the count it validated stands. *)
+   the barrier stays and no writer is active, so the count it validated stands.
+   The admissions alone do not say so: one can be retired. *)
 InventoryFrozen ==
   \A c \in Calls :
     (pc[c] \in {"validate", "admitCas", "landValidate", "landCommit", "landBlock"}
        /\ sub.barrier = own[c].barrier
        /\ sub.phase = own[c].phase)
-      => (life.barrier = own[c].barrier /\ life.active = {})
+      => /\ life.barrier = own[c].barrier
+         /\ life.active = {}
+         /\ \A w \in Writers : writer[w] # "active"
 
 (* Each prepared operation ends exactly once unless it is still the row's, and
    only the landing moves the plan. *)
