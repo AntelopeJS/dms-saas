@@ -135,6 +135,9 @@ importers:
       '@antelopejs/dms-frontend':
         specifier: ~0.13.0
         version: 0.13.5(@antelopejs/core@1.26.2(mocha@12.0.3))
+      '@antelopejs/event-store-database':
+        specifier: ~0.1.0
+        version: 0.1.0
       '@antelopejs/interface-mongodb':
         specifier: ~0.0.8
         version: 0.0.9(socks@2.8.10)
@@ -333,6 +336,10 @@ packages:
         optional: true
       typescript:
         optional: true
+
+  '@antelopejs/event-store-database@0.1.0':
+    resolution: {integrity: sha512-6Nfjk02pJMA3i7d5hVeHTWBMm1BttUBnJuc13Y3WG8C8TBHjVPBiaqzy3NOEE7DhQRNb0+ew4krKr1U2b70tug==}
+    engines: {node: '>=24'}
 
   '@antelopejs/interface-api-util@0.4.0':
     resolution: {integrity: sha512-zeZKfyVrZ4O1//3Dj2Uz0HipnwfP7PAETgQAGGHHO9sxtr5q2Wqvrs/rw/cn4/ly4RbfO3JxOSEdJuYTebFIQg==}
@@ -6364,6 +6371,12 @@ snapshots:
       - canvas
       - eslint
       - supports-color
+
+  '@antelopejs/event-store-database@0.1.0':
+    dependencies:
+      '@antelopejs/interface-core': 0.5.5
+      '@antelopejs/interface-database': 0.4.6(@antelopejs/interface-core@0.5.5)
+      '@antelopejs/interface-event-store': 0.1.0(@antelopejs/interface-core@0.5.5)
 
   '@antelopejs/interface-api-util@0.4.0(@antelopejs/interface-api@0.4.0(@antelopejs/interface-core@0.5.5))(@antelopejs/interface-core@0.5.5)':
     dependencies:
