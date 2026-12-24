@@ -52,7 +52,7 @@ A module may seed plans straight into the `db` plan table. It writes `name`, `de
 | ------------------------------------------- | --------- | ----------- |
 | `@antelopejs/interface-core`                | `~0.5.2`  | `0.5.5`     |
 | `@antelopejs/interface-data-api`            | `~0.9.2`  | `0.9.2`     |
-| `@antelopejs/interface-database`            | `~0.4.3`  | `0.4.6`     |
+| `@antelopejs/interface-database`            | `~0.4.3`  | `0.4.7`     |
 | `@antelopejs/interface-database-decorators` | `~0.6.0`  | `0.6.0`     |
 | `@antelopejs/interface-dms`                 | `~0.22.0` | `0.22.0`    |
 
