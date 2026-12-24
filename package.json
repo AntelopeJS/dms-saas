@@ -6,7 +6,7 @@
     "build": "pnpm --filter @antelopejs/dms-saas build",
     "lint": "pnpm --filter @antelopejs/dms-saas run -s types:prepare && oxlint && pnpm --dir packages/dms-saas/frontend-vue lint && node packages/dms-saas/scripts/checks/index.mts && node packages/dms-saas/node_modules/@antelopejs/dms/frontend-vue/scripts/check-api-error-presentation.mjs packages/dms-saas/frontend-vue/app",
     "typecheck": "pnpm run build && antelopejs-tsc --noEmit -p e2e && antelopejs-tsc --noEmit -p docs && antelopejs-tsc --noEmit -p e2e/playground && antelopejs-tsc --noEmit -p packages/dms-saas/scripts && antelopejs-tsc --noEmit -p packages/dms-saas/scripts/checks",
-    "test": "pnpm --filter @antelopejs/interface-dms-saas check:exports",
+    "test": "pnpm --filter @antelopejs/dms-saas test",
     "e2e": "playwright test -c e2e",
     "e2e:build": "pnpm build && ln -sfn ../../packages/dms-saas/node_modules e2e/playground/node_modules && antelopejs-tsc -p e2e/playground/tsconfig.build.json",
     "prepare": "node -e \"const{existsSync}=require('fs'),{spawnSync}=require('child_process');const env=Object.assign({},process.env,{GIT_DIR:'.git',GIT_WORK_TREE:'.'});const run=(command,stdio)=>spawnSync(command,{env,stdio,shell:true}).status;if(existsSync('.git')&&run('git rev-parse --git-dir','ignore')===0&&run('lefthook version','ignore')===0)process.exitCode=run('lefthook install','inherit')\"",

@@ -22,11 +22,12 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# Three independent jobs instead of one sequence: the wall-clock is the
-# slowest of them, not their sum.
+# Independent jobs instead of one sequence: the wall-clock is the slowest of
+# them, not their sum.
 jobs:
-  # `pnpm run checks` builds both packages once (its `typecheck` step); lint
-  # and `check:exports` (its `test` step) then read that build. The docs
+  # `pnpm run checks` builds both packages (its `typecheck` step) and lint reads
+  # that build. The tests, `pnpm test`, run beside it in two jobs of their own,
+  # each building the packages and running half of the Vitest files. The docs
   # tsconfig maps the interface onto its sources, so the docs check, which
   # runs before the build, needs no `dist`.
   ci:
@@ -41,8 +42,14 @@ jobs:
         packages/interface-dms-saas/docs
       docs-typescript-project: packages/interface-dms-saas/docs/tsconfig.json
       renovate-sync: false
-      test-job: false
+      single-job: false
+      test-shards: 2
+      # The Mongo-backed tests pin mongod 8.0.8, a 208 MB download every run
+      # without this.
+      cache-paths: ~/.cache/mongodb-binaries
       nightly: ${{ inputs.nightly == true }}
+      test-job: true
+      affected-tests: true
     permissions:
       contents: read
 
@@ -106,38 +113,6 @@ jobs:
             echo "shard-total=${shard_total}"
           } >> "$GITHUB_OUTPUT"
           echo "Tier \`${tier}\`: tests ${tests}, runners ${os}, e2e ${e2e} on shards ${shards}" >> "$GITHUB_STEP_SUMMARY"
-
-  # The Vitest suite is not part of `checks`: in its own job it runs alongside
-  # the build and lint instead of after them, and keeps the mongod cache that
-  # the reusable workflow has no input for.
-  # The longest job: two runners, each running half of the test files.
-  unit:
-    needs: select
-    if: needs.select.outputs.tests == 'true'
-    runs-on: ${{ matrix.os == 'windows-latest' && (vars.RUNNER_CI_WINDOWS || (github.event.repository.visibility == 'public' && 'windows-latest' || 'blacksmith-2vcpu-windows-2025')) || (vars.RUNNER_CI || (github.event.repository.visibility == 'public' && 'ubuntu-latest' || vars.RUNNER_CI_PRIVATE || 'blacksmith-2vcpu-ubuntu-2404')) }}
-    timeout-minutes: 30
-    defaults:
-      run:
-        shell: bash
-    strategy:
-      fail-fast: false
-      matrix:
-        os: ${{ fromJSON(needs.select.outputs.os) }}
-        shard: [1, 2]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ./.github/actions/setup
-
-      # The Mongo-backed tests pin mongod 8.0.8, a 208 MB download every run
-      # without this. mongodb-memory-server stores it in this home directory
-      # by default.
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/mongodb-binaries
-          key: mongodb-binaries-8.0.8-${{ runner.os }}
-
-      # vitest aliases both packages to their sources: no build needed.
-      - run: pnpm --filter @antelopejs/dms-saas test:unit --shard=${{ matrix.shard }}/2
 
   frontend:
     needs: select
@@ -368,7 +343,6 @@ jobs:
     needs:
       - select
       - ci
-      - unit
       - frontend
       - playground
       - test-types
@@ -404,7 +378,6 @@ jobs:
     needs:
       - ci
       - select
-      - unit
       - frontend
       - playground
       - test-types
@@ -420,5 +393,5 @@ jobs:
     uses: AntelopeJS/.github/.github/workflows/ci-verdict.yml@v2
     with:
       needs: ${{ toJSON(needs) }}
-      required: ${{ format('["ci"{0}{1}{2}{3}{4}{5}{6}]', (needs.select.outputs.tests == 'true') && ',"unit"' || '', (needs.select.outputs.tests == 'true') && ',"frontend"' || '', (needs.select.outputs.tests == 'true') && ',"playground"' || '', (needs.select.outputs.tests == 'true') && ',"test-types"' || '', (needs.select.outputs.tests == 'true') && ',"formal"' || '', (needs.select.outputs.e2e != 'none') && ',"e2e"' || '', (needs.select.outputs.e2e != 'none') && ',"journeys"' || '') }}
+      required: ${{ format('["ci"{0}{1}{2}{3}{4}{5}]', (needs.select.outputs.tests == 'true') && ',"frontend"' || '', (needs.select.outputs.tests == 'true') && ',"playground"' || '', (needs.select.outputs.tests == 'true') && ',"test-types"' || '', (needs.select.outputs.tests == 'true') && ',"formal"' || '', (needs.select.outputs.e2e != 'none') && ',"e2e"' || '', (needs.select.outputs.e2e != 'none') && ',"journeys"' || '') }}
       draft: ${{ needs.select.outputs.tier == 'draft' }}
