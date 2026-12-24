@@ -1,3 +1,4 @@
+import { expect } from "vitest";
 import { z } from "zod";
 import type { Answer, Journey } from "./journey.ts";
 import { createdId, planBody, saas } from "./saas.ts";
@@ -33,6 +34,30 @@ export async function settledPlan(
     }
   }
   return current;
+}
+
+/**
+ * Waits for a migration to show as completed: every workspace it captured has
+ * then been handled, where one workspace's plan says nothing of the others.
+ */
+export async function completedMigration(
+  journey: Journey,
+  migrationId: string,
+): Promise<void> {
+  await expect
+    .poll(
+      async () => {
+        const header = await saas(
+          journey,
+          "the migration's status",
+          "GET",
+          `/plan-migrations/${migrationId}/header`,
+        );
+        return JSON.stringify(header.body);
+      },
+      { interval: 500, timeout: 40_000 },
+    )
+    .toContain("saas.status.migration.completed");
 }
 
 /** The slugs of the plans an answer lists, in order. */
