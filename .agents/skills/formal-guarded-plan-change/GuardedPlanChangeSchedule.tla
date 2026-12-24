@@ -1,9 +1,9 @@
 ---- MODULE GuardedPlanChangeSchedule ----
 EXTENDS GuardedPlanChangeState
 
-(* ---- prepareFreeChange (free.ts:64-106) ----------------------------------- *)
+(* ---- prepareFreeChange (free.ts:71-113) ----------------------------------- *)
 
-(* readSubscription, and the paid active check (free.ts:74-76). *)
+(* readSubscription, and the paid active check (free.ts:81-83). *)
 PrepRead(s) ==
   /\ pc[s] = "idle"
   /\ IF sub.plan = "paid" /\ stripe.status = "active"
@@ -11,7 +11,7 @@ PrepRead(s) ==
        ELSE Go(s, "done")
   /\ UNCHANGED <<sub, life, faults, History, World>>
 
-(* stripe.subscriptions.retrieve and its checks (free.ts:78-92). *)
+(* stripe.subscriptions.retrieve and its checks (free.ts:85-99). *)
 PrepCheck(s) ==
   /\ pc[s] = "prepCheck"
   /\ IF deadline \/ stripe.status # "active" \/ stripe.cancelAtEnd
@@ -50,9 +50,9 @@ PrepCas(s) ==
   /\ UNCHANGED <<life, ends, landed, staleEffect, lateCancel, lateProvider, badLanding,
                  stripe, pending, writer, deadline, closes, writes>>
 
-(* ---- scheduleGuardedFreeChange (free.ts:116-179) -------------------------- *)
+(* ---- scheduleGuardedFreeChange (free.ts:123-187) -------------------------- *)
 
-(* validateGuardedPlanChange (free.ts:125-138). Issues throw into the catch. *)
+(* validateGuardedPlanChange (free.ts:133-146). Issues throw into the catch. *)
 ValidatePasses(s) ==
   /\ pc[s] = "validate"
   /\ Move(s, "admitCas", snap[s], NoObs, own[s])
@@ -64,7 +64,7 @@ ValidateRefuses(s) ==
   /\ UNCHANGED <<sub, life, faults, History, World>>
 
 (* admitGuardedProviderEffect (state.ts:115-125), on the revision read under the
-   barrier (free.ts:139). Past the deadline it throws before its CAS
+   barrier (free.ts:147). Past the deadline it throws before its CAS
    (state.ts:120), as admitGuardedCancellation does (state.ts:145). *)
 AdmitCas(s) ==
   /\ pc[s] = "admitCas"
@@ -75,7 +75,7 @@ AdmitCas(s) ==
   /\ lateProvider' = (lateProvider \/ (sub' # sub /\ deadline))
   /\ UNCHANGED <<life, started, ends, landed, lateCancel, badLanding, World>>
 
-(* free.ts:141-146. *)
+(* free.ts:149-154. *)
 CatchRead(s) ==
   /\ pc[s] = "catchRead"
   /\ IF sub.op = own[s].op /\ sub.phase = "preparing"
@@ -90,13 +90,13 @@ CatchAbort(s) ==
   /\ Cas(s, Patched(s, "aborting"), "catchRelease", "done")
   /\ UNCHANGED <<life, History, World>>
 
-(* free.ts:148. *)
+(* free.ts:156. *)
 CatchRelease(s) ==
   /\ pc[s] = "catchRelease"
   /\ Release(s, "catchFinalRead", "done")
   /\ UNCHANGED <<sub, History, World>>
 
-(* free.ts:149-155. *)
+(* free.ts:157-163. *)
 CatchFinalRead(s) ==
   /\ pc[s] = "catchFinalRead"
   /\ IF sub.op = own[s].op /\ sub.phase = "aborting"
@@ -111,21 +111,21 @@ CatchComplete(s) ==
   /\ EndsOp(s, "aborted")
   /\ UNCHANGED <<life, started, staleEffect, lateCancel, lateProvider, badLanding, World>>
 
-(* free.ts:158: inventory reopens before Stripe is called. A throw ends the call
+(* free.ts:166: inventory reopens before Stripe is called. A throw ends the call
    with the row at provider_pending and no emitter. *)
 EmitRelease(s) ==
   /\ pc[s] = "emitRelease"
   /\ Release(s, "emit", "done")
   /\ UNCHANGED <<sub, History, World>>
 
-(* free.ts:160-166: cancel_at_period_end true. *)
+(* free.ts:168-174: cancel_at_period_end true. *)
 EmitSchedule(s) ==
   /\ pc[s] = "emit"
   /\ pending' = [pending EXCEPT ![s] = [kind |-> "schedule", op |-> own[s].op]]
   /\ Go(s, "emitWait")
   /\ UNCHANGED <<sub, life, faults, History, stripe, writer, deadline, elapsed, closes, writes>>
 
-(* free.ts:167-176: confirmed only with the same period end. *)
+(* free.ts:175-184: confirmed only with the same period end. *)
 ScheduleCheck(s) ==
   /\ pc[s] = "scheduleCheck"
   /\ IF stripe.cancelAtEnd /\ ~stripe.renewed
@@ -133,7 +133,7 @@ ScheduleCheck(s) ==
        ELSE Go(s, "done")
   /\ UNCHANGED <<sub, life, faults, History, World>>
 
-(* free.ts:177 or free.ts:219: a fresh read, then requirePhase (state.ts:95-109). *)
+(* free.ts:185 or free.ts:227: a fresh read, then requirePhase (state.ts:95-109). *)
 ConfirmRead(c) ==
   /\ pc[c] = "confirmRead"
   /\ IF sub.phase = (IF c \in Schedulers THEN "provider_pending" ELSE "cancel_pending")

@@ -1,13 +1,13 @@
 ---- MODULE GuardedPlanChangeReconcile ----
 EXTENDS GuardedPlanChangeState
 
-(* ---- reconcileGuardedFreeChange (landing.ts:172-219) ----------------------- *)
+(* ---- reconcileGuardedFreeChange (landing.ts:173-220) ----------------------- *)
 
 OthersEnded ==
   /\ \A c \in Schedulers \cup Cancellers \cup Reconcilers : pc[c] = "done"
 
-(* landing.ts:175-177, then the branches of recoverInventoryPreparation
-   (landing.ts:114-160). The webhook of a Stripe cancellation (deferred.ts:321)
+(* landing.ts:176-178, then the branches of recoverInventoryPreparation
+   (landing.ts:115-161). The webhook of a Stripe cancellation (deferred.ts:321)
    and the cron (crons/reconcile-guarded-downgrades.ts) both call this. *)
 ReconcileRead(r) ==
   /\ pc[r] = "idle"
@@ -24,19 +24,19 @@ ReconcileRead(r) ==
        ELSE Move(r, "recRelease", Read, NoObs, w)
   /\ UNCHANGED <<sub, life, faults, History, World>>
 
-(* landing.ts:125. *)
+(* landing.ts:126. *)
 RecAbort(r) ==
   /\ pc[r] = "recAbort"
   /\ Cas(r, Patched(r, "aborting"), "recAbortRelease", "done")
   /\ UNCHANGED <<life, History, World>>
 
-(* landing.ts:126. *)
+(* landing.ts:127. *)
 RecAbortRelease(r) ==
   /\ pc[r] = "recAbortRelease"
   /\ Release(r, "recAbortRead", "done")
   /\ UNCHANGED <<sub, History, World>>
 
-(* landing.ts:127-133: this site does compare the operation. *)
+(* landing.ts:128-134: this site does compare the operation. *)
 RecAbortRead(r) ==
   /\ pc[r] = "recAbortRead"
   /\ IF sub.op = own[r].op /\ sub.phase = "aborting"
@@ -50,7 +50,7 @@ RecAbortComplete(r) ==
   /\ EndsOp(r, "aborted")
   /\ UNCHANGED <<life, started, staleEffect, lateCancel, lateProvider, badLanding, World>>
 
-(* landing.ts:137-140: the phase was read at the start of this call. *)
+(* landing.ts:138-141: the phase was read at the start of this call. *)
 RecAbortingRelease(r) ==
   /\ pc[r] = "recAbortingRelease"
   /\ \/ /\ life' = Resumed(own[r].barrier)
@@ -70,19 +70,19 @@ RecAbortingComplete(r) ==
   /\ EndsOp(r, "aborted")
   /\ UNCHANGED <<life, started, staleEffect, lateCancel, lateProvider, badLanding, World>>
 
-(* landing.ts:148-153: recordBlocked, whose patch clears domainTransition. *)
+(* landing.ts:149-154: recordBlocked, whose patch clears domainTransition. *)
 RecExpire(r) ==
   /\ pc[r] = "recExpire"
   /\ Cas(r, WithTransition(Patched(r, "blocked"), FALSE), "recExpireRelease", "done")
   /\ UNCHANGED <<life, History, World>>
 
-(* landing.ts:154. *)
+(* landing.ts:155. *)
 RecExpireRelease(r) ==
   /\ pc[r] = "recExpireRelease"
   /\ Release(r, "done", "done")
   /\ UNCHANGED <<sub, History, World>>
 
-(* landing.ts:179-199. The deadline is read after the release. *)
+(* landing.ts:180-200. The deadline is read after the release. *)
 RecRelease(r) ==
   /\ pc[r] = "recRelease"
   /\ LET next == IF own[r].phase = "activating" THEN "recComplete"
@@ -100,13 +100,13 @@ RecRelease(r) ==
         /\ Go(r, "done")
   /\ UNCHANGED <<sub, History, World>>
 
-(* landing.ts:186-196: recordBlocked with preserveProviderPhase. *)
+(* landing.ts:187-197: recordBlocked with preserveProviderPhase. *)
 RecPreserve(r) ==
   /\ pc[r] = "recPreserve"
   /\ Cas(r, Patched(r, own[r].phase), "done", "done")
   /\ UNCHANGED <<life, History, World>>
 
-(* landing.ts:202-206. *)
+(* landing.ts:203-207. *)
 RecStripe(r) ==
   /\ pc[r] = "recStripe"
   /\ IF stripe.status = "canceled"
@@ -114,13 +114,13 @@ RecStripe(r) ==
        ELSE Move(r, "recNotCancelled", snap[r], NoObs, own[r])
   /\ UNCHANGED <<sub, life, faults, History, World>>
 
-(* landing.ts:208-213: recordBlocked. *)
+(* landing.ts:209-214: recordBlocked. *)
 RecNotCancelled(r) ==
   /\ pc[r] = "recNotCancelled"
   /\ Cas(r, WithTransition(Patched(r, "blocked"), FALSE), "done", "done")
   /\ UNCHANGED <<life, History, World>>
 
-(* landing.ts:228-239: a fresh barrier and validationStartedAt. The write is outside
+(* landing.ts:230-241: a fresh barrier and validationStartedAt. The write is outside
    the try, so a conflict ends the call. *)
 RecEffective(r) ==
   /\ pc[r] = "recEffective"
@@ -145,7 +145,7 @@ RecEffective(r) ==
         /\ UNCHANGED <<sub, elapsed>>
   /\ UNCHANGED <<life, History, stripe, pending, writer, deadline, closes, writes>>
 
-(* landing.ts:243-262: the target plan check and validateGuardedPlanChange. *)
+(* landing.ts:245-264: the target plan check and validateGuardedPlanChange. *)
 LandPasses(r) ==
   /\ pc[r] = "landValidate"
   /\ Move(r, "landCommit", snap[r], NoObs, own[r])
@@ -161,7 +161,7 @@ LandUnavailable(r) ==
   /\ Go(r, "landCatch")
   /\ UNCHANGED <<sub, life, faults, History, World>>
 
-(* landing.ts:266-282: the plan moves in this one compare-and-set, on the row
+(* landing.ts:268-284: the plan moves in this one compare-and-set, on the row
    read under the barrier. *)
 LandCommit(r) ==
   /\ pc[r] = "landCommit"
@@ -171,13 +171,13 @@ LandCommit(r) ==
                      (sub' # sub /\ ~(deadline /\ stripe.status = "canceled")))
   /\ UNCHANGED <<life, started, ends, landed, staleEffect, lateCancel, lateProvider, World>>
 
-(* landing.ts:264: recordBlocked on the drained row. A throw goes to the catch. *)
+(* landing.ts:266: recordBlocked on the drained row. A throw goes to the catch. *)
 LandBlock(r) ==
   /\ pc[r] = "landBlock"
   /\ Cas(r, WithTransition(Patched(r, "blocked"), FALSE), "landFinally", "landCatch")
   /\ UNCHANGED <<life, History, World>>
 
-(* landing.ts:284-301. *)
+(* landing.ts:286-303. *)
 LandCatch(r) ==
   /\ pc[r] = "landCatch"
   /\ IF sub.barrier = own[r].barrier /\ sub.phase = "effective"
@@ -190,19 +190,19 @@ LandCatchBlock(r) ==
   /\ Cas(r, WithTransition(Patched(r, "blocked"), FALSE), "landFinally", "landFinallyThrown")
   /\ UNCHANGED <<life, History, World>>
 
-(* landing.ts:302-304, on the way to the read after it. *)
+(* landing.ts:304-306, on the way to the read after it. *)
 LandFinally(r) ==
   /\ pc[r] = "landFinally"
   /\ Release(r, "landLatest", "done")
   /\ UNCHANGED <<sub, History, World>>
 
-(* landing.ts:302-304, with the catch's error still propagating. *)
+(* landing.ts:304-306, with the catch's error still propagating. *)
 LandFinallyThrown(r) ==
   /\ pc[r] = "landFinallyThrown"
   /\ Release(r, "done", "done")
   /\ UNCHANGED <<sub, History, World>>
 
-(* landing.ts:305-309. *)
+(* landing.ts:307-311. *)
 LandLatest(r) ==
   /\ pc[r] = "landLatest"
   /\ IF sub.barrier = own[r].barrier /\ sub.phase = "activating"
@@ -210,7 +210,7 @@ LandLatest(r) ==
        ELSE Go(r, "done")
   /\ UNCHANGED <<sub, life, faults, History, World>>
 
-(* completeFreeActivation (landing.ts:84-111): the final compare-and-set. *)
+(* completeFreeActivation (landing.ts:85-112): the final compare-and-set. *)
 RecComplete(r) ==
   /\ pc[r] = "recComplete"
   /\ Cas(r, Cleared, "done", "done")

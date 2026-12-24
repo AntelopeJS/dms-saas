@@ -1,7 +1,7 @@
 ---- MODULE GuardedPlanChangeCancel ----
 EXTENDS GuardedPlanChangeState
 
-(* ---- cancelGuardedFreeChange (free.ts:182-220) ---------------------------- *)
+(* ---- cancelGuardedFreeChange (free.ts:190-228) ---------------------------- *)
 
 CancelRead(c) ==
   /\ pc[c] = "idle"
@@ -18,19 +18,19 @@ CancelRead(c) ==
        ELSE Go(c, "done") /\ UNCHANGED lateCancel
   /\ UNCHANGED <<sub, life, faults, started, ends, landed, staleEffect, lateProvider, badLanding, World>>
 
-(* free.ts:188-189. *)
+(* free.ts:196-197. *)
 CancelAbort(c) ==
   /\ pc[c] = "cancelAbort"
   /\ Cas(c, Patched(c, "aborting"), "cancelRelease", "done")
   /\ UNCHANGED <<life, History, World>>
 
-(* free.ts:190. *)
+(* free.ts:198. *)
 CancelRelease(c) ==
   /\ pc[c] = "cancelRelease"
   /\ Release(c, "cancelFinalRead", "done")
   /\ UNCHANGED <<sub, History, World>>
 
-(* free.ts:191-197: a fresh read, then only this operation's abort. *)
+(* free.ts:199-205: a fresh read, then only this operation's abort. *)
 CancelFinalRead(c) ==
   /\ pc[c] = "cancelFinalRead"
   /\ IF sub.op = own[c].op /\ sub.phase = "aborting"
@@ -50,14 +50,14 @@ CancelAdmit(c) ==
   /\ Cas(c, WithTransition(Patched(c, "cancel_pending"), TRUE), "cancelEmit", "done")
   /\ UNCHANGED <<life, History, World>>
 
-(* free.ts:202-208: cancel_at_period_end false. *)
+(* free.ts:216-222: cancel_at_period_end false. *)
 CancelEmit(c) ==
   /\ pc[c] = "cancelEmit"
   /\ pending' = [pending EXCEPT ![c] = [kind |-> "cancel", op |-> own[c].op]]
   /\ Go(c, "emitWait")
   /\ UNCHANGED <<sub, life, faults, History, stripe, writer, deadline, elapsed, closes, writes>>
 
-(* free.ts:209-218. *)
+(* free.ts:217-226. *)
 CancelCheck(c) ==
   /\ pc[c] = "cancelCheck"
   /\ IF stripe.status = "active" /\ ~stripe.cancelAtEnd
