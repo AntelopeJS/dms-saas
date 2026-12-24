@@ -1,5 +1,34 @@
 # Changelog
 
+## v0.17.0
+
+[compare changes](https://github.com/AntelopeJS/dms-saas/compare/interface-v0.16.2...interface-v0.17.0)
+
+### 🚀 Enhancements
+
+- Run on dms 0.32.0 and interface-dms 0.22.0 ([#443](https://github.com/AntelopeJS/dms-saas/pull/443))
+
+### 🔥 Performance
+
+- **workspaces:** Stop joining every tenant, and make listings, jobs and the segment editor faster ([#437](https://github.com/AntelopeJS/dms-saas/pull/437))
+
+### 🩹 Fixes
+
+- **plans:** Name the order of the reads that pick a plan ([#439](https://github.com/AntelopeJS/dms-saas/pull/439))
+
+### 🏡 Chore
+
+- **deps:** Update antelopejs packages ([#428](https://github.com/AntelopeJS/dms-saas/pull/428))
+- **deps:** Update antelopejs packages ([#442](https://github.com/AntelopeJS/dms-saas/pull/442))
+
+#### ⚠️ Breaking Changes
+
+- Run on dms 0.32.0 and interface-dms 0.22.0 ([#443](https://github.com/AntelopeJS/dms-saas/pull/443))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.16.2
 
 [compare changes](https://github.com/AntelopeJS/dms-saas/compare/interface-v0.16.1...interface-v0.16.2)
