@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { GetModel } from "@antelopejs/interface-database-decorators";
+import { retireStoppedTenantLifecycleAttempts } from "@antelopejs/interface-dms/tenant-lifecycle";
 import type {
   PlanChangeIncompatibility,
   PlanChangeNotice,
@@ -123,6 +124,7 @@ export async function scheduleGuardedFreeChange(
   tenantId: string,
   targetPlan: Plan,
 ): Promise<Date> {
+  await retireStoppedTenantLifecycleAttempts(tenantId);
   const change = await prepareFreeChange(tenantId, targetPlan);
   const model = GetModel(TenantSubscriptionModel, tenantId);
   const effectiveAt = change.effectiveAt;
