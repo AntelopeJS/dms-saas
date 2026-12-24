@@ -20,7 +20,7 @@
 	},
 	"devDependencies": {
 		"@antelopejs/dms-eslint-plugin": "~0.0.4",
-		"@antelopejs/tooling-configs": "~0.11.4",
+		"@antelopejs/tooling-configs": "~0.12.0",
 		"@nuxt/eslint-config": "^1.17.0",
 		"@nuxt/ui": "^4.0.1",
 		"eslint": "^10.0.0",
