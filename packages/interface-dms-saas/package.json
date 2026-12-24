@@ -61,7 +61,7 @@
   "scripts": {
     "build": "rimraf dist && antelopejs-tsc",
     "typecheck": "antelopejs-tsc --noEmit",
-    "check:exports": "node scripts/check-exports.mjs",
+    "check:exports": "antelopejs-check-exports",
     "knip": "knip",
     "release": "pnpm run build && release-it",
     "prepack": "pnpm run build"
