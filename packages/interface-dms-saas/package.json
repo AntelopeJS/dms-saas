@@ -89,6 +89,9 @@
     "@antelopejs/interface-database": "~0.4.3",
     "@antelopejs/interface-database-decorators": "~0.6.0"
   },
+  "engines": {
+    "node": ">=24"
+  },
   "packageManager": "pnpm@10.34.9",
   "antelopeJs": {}
 }

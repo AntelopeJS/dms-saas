@@ -105,6 +105,9 @@
   "optionalDependencies": {
     "@antelopejs/interface-dms-automation": "~0.7.5"
   },
+  "engines": {
+    "node": ">=24"
+  },
   "packageManager": "pnpm@10.34.9",
   "antelopeJs": {
     "baseUrl": "dist",
