@@ -4,7 +4,7 @@ import { BLOCKING_STATUSES } from "../auth/subscription-access-gate";
 import type { TenantSubscription } from "../db";
 import { composed, countParam, dateParam } from "../i18n/composed-text";
 import { MS_PER_DAY } from "../utils/time";
-import { isComplimentarySubscription } from "./complimentary";
+import { isComplimentarySubscription } from "@antelopejs/interface-dms-saas/billing";
 
 /** Where a complimentary access stands: open-ended, ending, or over. */
 type ComplimentaryState = "indefinite" | "ending" | "expired";

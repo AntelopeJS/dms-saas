@@ -26,11 +26,8 @@ import {
   STATUS_TONES,
   WORKSPACE_STATUS_ORDER,
 } from "../utils/status-vocabulary";
-import type {
-  DatedWorkspace,
-  DirectoryRow,
-  DirectorySummary,
-} from "./directory-summary";
+import type { TenantBillingState } from "../db";
+import type { DatedWorkspace, DirectorySummary } from "./directory-summary";
 import type { ReportingTotal } from "./normalised-mrr";
 import { fromMinorUnits } from "../utils/money";
 
@@ -298,10 +295,13 @@ interface PlanGroup {
   name: string;
   workspaces: number;
   mrrMinor: number;
-  row: DirectoryRow;
+  row: TenantBillingState;
 }
 
-function groupByPlan(rows: DirectoryRow[], currency: string): PlanGroup[] {
+function groupByPlan(
+  rows: TenantBillingState[],
+  currency: string,
+): PlanGroup[] {
   const groups = new Map<string, PlanGroup>();
   for (const row of rows) {
     if (!row.planId || !row.mrrMinor || row.currency !== currency) continue;
@@ -319,7 +319,7 @@ function groupByPlan(rows: DirectoryRow[], currency: string): PlanGroup[] {
   return [...groups.values()];
 }
 
-function planPriceLabel(row: DirectoryRow): ComposedText {
+function planPriceLabel(row: TenantBillingState): ComposedText {
   const key = row.planBillingMode === "seat" ? "price_per_seat" : "price_flat";
   return composed(`saas.workspaces.plan_cell.${key}`, {
     price: moneyParam(row.planUnitAmountMinor ?? 0, row.currency ?? ""),
@@ -329,7 +329,7 @@ function planPriceLabel(row: DirectoryRow): ComposedText {
 
 /** Plans ranked by the MRR they bring, in the reporting currency. */
 export function plansByMrrItems(
-  rows: DirectoryRow[],
+  rows: TenantBillingState[],
   currency: string,
 ): TopListItem[] {
   return groupByPlan(rows, currency)

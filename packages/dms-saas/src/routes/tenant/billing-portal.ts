@@ -29,7 +29,7 @@ import type { TenantSubscription, TenantSubscriptionStatus } from "../../db";
 import { TenantSubscriptionModel } from "../../db";
 import { fetchScheduledCancellation, getStripeClient } from "../../stripe";
 import { liveStripeSubscriptionId } from "../../workspaces/first-payment";
-import { isComplimentarySubscription } from "../../workspaces/complimentary";
+import { isComplimentarySubscription } from "@antelopejs/interface-dms-saas/billing";
 import {
   findWorkspaceOwnerContact,
   type WorkspaceOwnerContact,

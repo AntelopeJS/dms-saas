@@ -41,7 +41,7 @@ import {
   WORKSPACE_RENEWAL_KINDS,
 } from "../../db";
 import { statusPillDisplay, statusType } from "../../utils/status-vocabulary";
-import { HiddenStringFilter } from "./hidden-filter";
+import { HiddenStringFilter } from "@antelopejs/interface-dms-saas/hidden-filter";
 import { type TableScope, withTableScope } from "./table-scope";
 import {
   workspaceMrrAmount,

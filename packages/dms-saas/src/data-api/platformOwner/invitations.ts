@@ -26,7 +26,7 @@ import { DefaultDataTypes } from "@antelopejs/interface-dms/base/data-types/defa
 import { StatusType } from "@antelopejs/interface-dms/base/data-types/status-type";
 import { invitationStatusOf } from "../../workspaces/invitations";
 import { MS_PER_DAY } from "../../utils/time";
-import { HiddenStringFilter } from "./hidden-filter";
+import { HiddenStringFilter } from "@antelopejs/interface-dms-saas/hidden-filter";
 
 const COLUMN = "$saas.workspace_detail.invitations.column";
 const ROLE = "$saas.workspace_detail.members.role";

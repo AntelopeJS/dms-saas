@@ -39,7 +39,7 @@ import {
   creditNoteReason,
   creditNoteRow,
 } from "./credit-note-rows";
-import { HiddenStringFilter } from "./hidden-filter";
+import { HiddenStringFilter } from "@antelopejs/interface-dms-saas/hidden-filter";
 
 const COLUMN = "$saas.operator_billing.credit_notes.column";
 

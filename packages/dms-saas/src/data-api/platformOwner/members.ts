@@ -25,7 +25,7 @@ import {
   TableViewRoutes,
 } from "@antelopejs/interface-dms/base";
 import { DefaultDataTypes } from "@antelopejs/interface-dms/base/data-types/default-types";
-import { HiddenStringFilter } from "./hidden-filter";
+import { HiddenStringFilter } from "@antelopejs/interface-dms-saas/hidden-filter";
 
 const COLUMN = "$saas.workspace_detail.members.column";
 const ROLE = "$saas.workspace_detail.members.role";

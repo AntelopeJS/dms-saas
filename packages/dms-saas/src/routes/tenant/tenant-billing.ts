@@ -32,7 +32,7 @@ import {
   parseBillingIdentity,
 } from "../../workspaces/billing-identity";
 import { withBillingIdentityLock } from "../../workspaces/billing-identity-lock";
-import { isComplimentarySubscription } from "../../workspaces/complimentary";
+import { isComplimentarySubscription } from "@antelopejs/interface-dms-saas/billing";
 import {
   fetchPrimaryTaxId,
   reconcileStripeTaxId,

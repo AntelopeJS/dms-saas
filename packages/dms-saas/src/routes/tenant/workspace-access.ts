@@ -26,10 +26,8 @@ import {
   type TenantSubscriptionStatus,
 } from "../../db";
 import { MS_PER_DAY } from "../../utils/time";
-import {
-  canRecoverComplimentarySubscription,
-  isComplimentarySubscription,
-} from "../../workspaces/complimentary";
+import { isComplimentarySubscription } from "@antelopejs/interface-dms-saas/billing";
+import { canRecoverComplimentarySubscription } from "../../workspaces/complimentary";
 import { loadBillingSettings } from "../../operator-billing/billing-settings-store";
 import {
   type WorkspaceOwnerContact,

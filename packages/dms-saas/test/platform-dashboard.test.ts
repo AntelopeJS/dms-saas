@@ -1,9 +1,7 @@
 import { fromPartial } from "@total-typescript/shoehorn";
 import { assert, describe, expect, it } from "vitest";
-import {
-  type DirectoryRow,
-  summariseDirectory,
-} from "../src/metrics/directory-summary";
+import type { TenantBillingState } from "../src/db";
+import { summariseDirectory } from "../src/metrics/directory-summary";
 import {
   attentionCards,
   dashboardHeadline,
@@ -25,8 +23,8 @@ import { findChild, isOptionRecord } from "./helpers/serialized";
 const DAY_MS = 86_400_000;
 const NOW = new Date("2026-10-07T12:00:00Z");
 
-function row(overrides: Partial<DirectoryRow>): DirectoryRow {
-  return fromPartial<DirectoryRow>({
+function row(overrides: Partial<TenantBillingState>): TenantBillingState {
+  return fromPartial<TenantBillingState>({
     _id: overrides.tenantId ?? "t",
     tenantId: "t",
     billingState: "active",
@@ -42,7 +40,7 @@ function row(overrides: Partial<DirectoryRow>): DirectoryRow {
   });
 }
 
-const ROWS: DirectoryRow[] = [
+const ROWS: TenantBillingState[] = [
   row({
     tenantId: "a",
     mrrMinor: 112_700,

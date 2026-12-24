@@ -16,7 +16,7 @@ import {
 } from "@antelopejs/interface-dms/base";
 import { DefaultLayout } from "@antelopejs/interface-dms/base/layouts";
 import { ACTIVITY_KINDS } from "../../metrics/activity";
-import { SAAS_MODULE_ID } from "../module";
+import { SAAS_MODULE_ID } from "@antelopejs/interface-dms-saas/page-definitions";
 import { overviewCategory } from "./categories";
 import { PLANS_PAGE_PATH, WORKSPACES_PAGE_PATH } from "./paths";
 import {
