@@ -24,6 +24,7 @@ import { PlanModel, TenantSubscriptionModel } from "../src/db";
 import { internal } from "../src/implementations/dms-saas/plan-changes";
 import { scheduleGuardedFreeChange } from "../src/plan-changes/guarded-free";
 import { reconcileGuardedFreeChange } from "../src/plan-changes/guarded-landing";
+import { ANY_DATE } from "./helpers/asymmetric-matchers";
 import { defined } from "./helpers/defined";
 import { addTenantMember, createUser, implementWithDms } from "./helpers/dms";
 import { useLifecycleConsumer } from "./helpers/lifecycle-consumer";
@@ -139,13 +140,16 @@ describe("a Free plan change after a server was killed in the middle of a write"
     const { tenantId, free, read } = await paidWorkspace();
     await killWhileWriting(tenantId);
 
-    const [, written] = await Promise.all([
+    const outcomes = await Promise.allSettled([
       scheduleGuardedFreeChange(tenantId, free),
       delay(LEASE.staleAfterMs / 3).then(() =>
         runTenantLifecycleOperation(tenantId, async () => "written"),
       ),
     ]);
-    expect(written).toBe("written");
+    expect(outcomes).toEqual([
+      { status: "fulfilled", value: ANY_DATE },
+      { status: "fulfilled", value: "written" },
+    ]);
 
     expect(await read()).toMatchObject({
       pendingPlanId: free._id,
