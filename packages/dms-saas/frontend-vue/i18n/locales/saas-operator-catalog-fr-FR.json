@@ -210,7 +210,7 @@
 					"billing_mode": "Mode de facturation",
 					"billing_mode_description": "Par siège facture chaque membre ; les changements de sièges sont proratisés.",
 					"trial_days": "Essai gratuit",
-					"trial_days_description": "Aucune carte requise pendant l’essai. Mettez 0 pour aucun.",
+					"trial_days_description": "Une carte est requise pour démarrer l’essai ; rien n’est débité avant sa fin. Mettez 0 pour aucun.",
 					"max_members": "Membres maximum",
 					"max_members_description": "Les espaces de travail déjà au-delà de la limite gardent tout le monde mais ne peuvent plus inviter.",
 					"members_unit": "membres",
@@ -280,7 +280,7 @@
 					"context_year": "Page de tarifs · annuel",
 					"unnamed": "Nom de l’offre",
 					"excl_vat": "HT",
-					"trial": "Essai gratuit de {days} jours, sans carte",
+					"trial": "Essai gratuit de {days} jours, carte requise",
 					"start_trial": "Commencer l’essai gratuit",
 					"choose": "Choisir {name}",
 					"failed": "Impossible de charger l’aperçu. L’édition fonctionne toujours."
