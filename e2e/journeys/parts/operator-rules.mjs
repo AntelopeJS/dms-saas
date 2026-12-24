@@ -102,4 +102,28 @@ export const operatorRuleJourneys = [
       await ctx.verify("and lists only that workspace", [tab.shows(/Soon Co/, { timeoutMs: 30_000 }), tab.shows(/Later Co/, { timeoutMs: 5_000, not: true })]);
     },
   },
+  {
+    id: "issue-credit-note-with-stripe-unusable-reads-the-preview-once",
+    title: "Issue credit note on an invoice row opens one dialog that reads its preview once when Stripe cannot answer, and closing it leaves none",
+    entryPoint: "Billing › Invoices, GET /api/saas/credit-notes/preview/:invoiceId",
+    async run(/** @type {Ctx} */ ctx) {
+      await createPlan(ctx, "free", { order: 0 });
+      const owner = await register(ctx, "credited", { workspaceName: "Credited Co" });
+      await fixture(ctx, "mirror a paid invoice", "POST", "/invoice", { tenantId: owner.tenantId, number: "INV-CREDIT", documentType: "invoice", status: "paid", totalMinor: 12000, currency: "EUR", daysAgo: 2 });
+      const tab = await ctx.tab("admin");
+      await tab.signIn("admin");
+      let reads = 0;
+      tab.page.on("request", (request) => {
+        if (request.url().includes("/api/saas/credit-notes/preview/")) reads += 1;
+      });
+      await tab.goto("/modules/saas/billing/invoices");
+      await tab.click({ role: "button", name: /^Row actions/ });
+      await tab.click({ role: "menuitem", name: "Issue credit note" });
+      await ctx.verify("the dialog shows its failure with Retry", [tab.visible({ role: "button", name: "Retry" }, { timeoutMs: 60_000 })]);
+      await ctx.verify("one dialog, one preview request", [await tab.count({ role: "dialog" }, 1), check("the preview was asked once", reads === 1, reads)]);
+      await tab.press("Escape");
+      await tab.locator({ role: "dialog" }).waitFor({ state: "detached" });
+      await ctx.verify("closing it leaves no dialog", [await tab.count({ role: "dialog" }, 0)]);
+    },
+  },
 ];
