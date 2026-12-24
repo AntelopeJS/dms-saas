@@ -68,7 +68,7 @@
   },
   "dependencies": {
     "@antelopejs/interface-data-api": "~0.9.2",
-    "@antelopejs/interface-dms": "~0.22.0"
+    "@antelopejs/interface-dms": "https://pkg.pr.new/AntelopeJS/dms/@antelopejs/interface-dms@25436f3"
   },
   "devDependencies": {
     "@antelopejs/interface-api": "~0.4.0",
