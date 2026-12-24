@@ -1,5 +1,44 @@
 # Changelog
 
+## v0.21.0
+
+[compare changes](https://github.com/AntelopeJS/dms-saas/compare/v0.20.2...v0.21.0)
+
+### 🚀 Enhancements
+
+- **workspaces:** Require the legal acceptance to create a workspace and record it ([#435](https://github.com/AntelopeJS/dms-saas/pull/435))
+- **plans:** Follow a retired plan from its link and defaultPlanSlug ([#441](https://github.com/AntelopeJS/dms-saas/pull/441))
+- Run on dms 0.32.0 and interface-dms 0.22.0 ([#443](https://github.com/AntelopeJS/dms-saas/pull/443))
+
+### 🔥 Performance
+
+- **workspaces:** Stop joining every tenant, and make listings, jobs and the segment editor faster ([#437](https://github.com/AntelopeJS/dms-saas/pull/437))
+
+### 🩹 Fixes
+
+- **plans:** Export plan price and MRR in the currency's main unit ([#438](https://github.com/AntelopeJS/dms-saas/pull/438))
+- **plans:** Name the order of the reads that pick a plan ([#439](https://github.com/AntelopeJS/dms-saas/pull/439))
+- **plans:** Open the sign-up of the plan picked on Pricing ([#440](https://github.com/AntelopeJS/dms-saas/pull/440))
+
+### 🏡 Chore
+
+- **deps:** Update antelopejs packages ([#428](https://github.com/AntelopeJS/dms-saas/pull/428))
+- **deps:** Update antelopejs packages ([#442](https://github.com/AntelopeJS/dms-saas/pull/442))
+
+### ✅ Tests
+
+- **users:** Store the contract subject's display name ([#434](https://github.com/AntelopeJS/dms-saas/pull/434))
+- **journeys:** Run on the shared 30 second timeout ([#436](https://github.com/AntelopeJS/dms-saas/pull/436))
+
+#### ⚠️ Breaking Changes
+
+- **workspaces:** Require the legal acceptance to create a workspace and record it ([#435](https://github.com/AntelopeJS/dms-saas/pull/435))
+- Run on dms 0.32.0 and interface-dms 0.22.0 ([#443](https://github.com/AntelopeJS/dms-saas/pull/443))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.20.2
 
 [compare changes](https://github.com/AntelopeJS/dms-saas/compare/v0.20.1...v0.20.2)
