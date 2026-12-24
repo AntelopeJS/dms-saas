@@ -7,7 +7,11 @@ import type { Plan } from "./db/tables/plans.table";
 /** The named values a finding's translation fills in, such as a database's name. */
 export type PlanChangeMessageParams = Record<string, string | number>;
 
-/** An inventory constraint that prevents a plan change. */
+/**
+ * An inventory constraint that prevents a plan change. dms-saas adds its own
+ * for the seats, `seat_limit` with `params: { limit, occupied }`, and
+ * translates it itself.
+ */
 export interface PlanChangeIncompatibility {
   /** Absent or `"blocking"`: the entry refuses the change. */
   severity?: "blocking";
@@ -128,7 +132,13 @@ export namespace internal {
   >();
 }
 
-/** Register the sole inventory policy; missing or competing policies fail closed. */
+/**
+ * Register the sole inventory policy. Changes under a policy are refused while
+ * a second one is registered, and while the `requiredPlanChangePolicy` option
+ * of dms-saas names one that is not.
+ *
+ * @throws When `name` is blank
+ */
 export function RegisterPlanChangePolicy(policy: PlanChangePolicy): void {
   if (!policy.name.trim())
     throw new Error("Plan change policy name is required");

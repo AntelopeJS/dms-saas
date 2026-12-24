@@ -39,6 +39,7 @@ export interface TenantPlanView {
   currency: string;
   interval: PlanInterval;
   order: number;
+  /** Whether the plan has a Stripe price. It does not say who may buy it. */
   checkoutAvailable: boolean;
   featureValues: FeatureValues;
 }
@@ -72,7 +73,9 @@ function monthlyCost(plan: Plan, seats: number): number {
  * for 6 seats. Equal prices are treated as an upgrade so the change applies at
  * once.
  *
- * @param seats Seats the workspace uses; a per-seat price counts them
+ * @param current Plan the workspace leaves; without one, nothing is a downgrade
+ * @param target Plan the workspace moves to
+ * @param seats Seats the workspace uses; a per-seat price counts at least one
  */
 export function isDowngrade(
   current: Plan | null,
@@ -145,7 +148,11 @@ async function toPlanView(
 /**
  * Comparison-table payload: one column per plan with its inherited feature
  * values already resolved, and the feature catalogue carrying the display
- * metadata the table renders rows from, worded in the reader's locale.
+ * metadata the table renders rows from, worded in the reader's locale. Both are
+ * sorted by `order`, and a value whose feature no longer exists is dropped.
+ *
+ * It keeps every plan it is given: the caller picks the ones the reader may see.
+ * A failed read rejects.
  *
  * @param planModel Plan catalog
  * @param featureModel Feature catalog

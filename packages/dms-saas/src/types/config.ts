@@ -64,7 +64,7 @@ export interface DmsSaasConfig {
   requiredPlanChangePolicy?: string;
   /**
    * Whether the module schedules its ten jobs when it starts. Defaults to
-   * `true`; `false` leaves every job unscheduled, so the host runs them.
+   * `true`; `false` leaves every job unscheduled on this instance.
    */
   scheduledJobs?: boolean;
   /** Deployment-wide admission policy. Defaults to open; invitations remain available. */

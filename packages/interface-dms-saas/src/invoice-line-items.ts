@@ -14,6 +14,10 @@ import { RegisteringProxy } from "@antelopejs/interface-core";
  *
  * `quantity` and `unit` are recorded as Stripe metadata for auditability;
  * the amount charged is always `amountCents`, never a re-multiplication.
+ *
+ * A line of 0 is dropped. A line is invalid, and left out, when `key` or
+ * `description` is blank, `key` contains `:`, `amountCents` is not a safe
+ * integer, or the key prefixed with its provider id exceeds 150 characters.
  */
 export interface InvoiceLineItem {
   key: string;
@@ -25,11 +29,12 @@ export interface InvoiceLineItem {
 }
 
 /**
- * The billing window a resolver is asked to bill for.
+ * The billing window a resolver is asked to bill for. Only renewal invoices
+ * (`subscription_cycle`) reach a provider, never a first or one-off invoice.
  *
- * `periodStart` / `periodEnd` are the boundaries of the cycle that just
- * closed, taken from the Stripe invoice's usage period — not the upcoming
- * cycle the plan line covers.
+ * `periodStart` (inclusive) and `periodEnd` (exclusive) are the boundaries of
+ * the cycle that just closed, taken from the Stripe invoice's usage period — not
+ * the upcoming cycle the plan line covers.
  * For workspaces with paid usage coverage, these boundaries are clipped to
  * the invoiced subscription's paid period. Complimentary and grace usage is
  * excluded; providers are not invoked for an empty covered window.
@@ -57,14 +62,16 @@ export interface InvoiceLineItemsReady {
 /**
  * The provider cannot bill the window yet but expects to: the data it reads
  * is still being produced. The invoice stays a suspended draft and the
- * provider is asked again later, until the finalization deadline: the invoice
- * is then finalized without this provider's lines (see {@link InvoiceUsageGap}).
+ * provider is asked again later, for 48 hours after dms-saas took the invoice:
+ * it is then finalized without this provider's lines (see
+ * {@link InvoiceUsageGap}).
  */
 export interface InvoiceLineItemsNotReady {
   status: "not_ready";
   reason: string;
 }
 
+/** What a provider answers for a window: its lines, or that it cannot bill yet. */
 export type InvoiceLineItemsResolution =
   | InvoiceLineItemsReady
   | InvoiceLineItemsNotReady;
@@ -103,10 +110,12 @@ export function normalizeInvoiceLineItemsResolution(
  * A cycle invoice finalized without every line it should carry: a provider
  * still not ready at the deadline, lines Stripe refused, or a draft changed
  * outside dms-saas. The missing usage is never billed; the gap is reported so
- * the system that left it gets fixed.
+ * the system that left it gets fixed. dms-saas also logs it at error level, as
+ * `invoice finalized with missing usage`.
  *
  * Each reason starts with a stable code (`provider_not_ready`,
- * `managed_lines_unexpected_or_changed`, ...) followed by `:` and its detail.
+ * `before_finalize`, `managed_lines_unexpected_or_changed`, ...). Most codes are
+ * followed by `:` and a detail.
  */
 export interface InvoiceUsageGap {
   tenantId: string;
@@ -116,32 +125,39 @@ export interface InvoiceUsageGap {
   reasons: string[];
 }
 
+/** What {@link RegisterInvoiceLineItemsProvider} registers. */
 export interface InvoiceLineItemsProvider {
+  /** Unique across modules, without `:`. It prefixes the keys of the lines. */
   id: string;
   resolve: InvoiceLineItemsResolver;
   /** Told of every invoice it was asked to bill that was finalized with a gap. */
   onUsageGap?: (gap: InvoiceUsageGap) => void;
 }
 
+/** Joins a provider id and the key of a line. Neither may contain it. */
 export const LINE_KEY_SEPARATOR = ":";
 const MAX_LINE_KEY_LENGTH = 150;
 
+/** Why a line is left out. {@link InvoiceLineItem} says what makes one `invalid`. */
 export type SkippedLineItemReason =
   | "already_invoiced"
   | "duplicate_key"
   | "zero_amount"
   | "invalid";
 
+/** A line to add, with its provider-prefixed key. The key of `item` is trimmed. */
 export interface PreparedInvoiceLineItem {
   lineKey: string;
   item: InvoiceLineItem;
 }
 
+/** A line left out, by its provider-prefixed key. */
 export interface SkippedInvoiceLineItem {
   lineKey: string;
   reason: SkippedLineItemReason;
 }
 
+/** One provider's lines, sorted by {@link selectInvoiceLineItemsToCreate}. */
 export interface InvoiceLineItemSelection {
   accepted: PreparedInvoiceLineItem[];
   skipped: SkippedInvoiceLineItem[];
@@ -184,6 +200,7 @@ const REJECTION_RULES: readonly RejectionRule[] = [
   { reason: "zero_amount", isViolated: (item) => item.amountCents === 0 },
 ];
 
+/** The provider-prefixed key of a line. Neither part is validated. */
 export function buildInvoiceLineKey(providerId: string, key: string): string {
   return `${providerId}${LINE_KEY_SEPARATOR}${key}`;
 }
@@ -221,6 +238,10 @@ function resolveDuplicateReason(
  * injected on this invoice by a previous delivery of the webhook, keys the
  * provider returned twice in the same batch, zero amounts, and structurally
  * unusable lines. Returns the rejections so the caller can report them.
+ *
+ * It calls nothing, so two concurrent callers can accept the same line.
+ *
+ * @param alreadyInjectedKeys Provider-prefixed keys already on the invoice
  */
 export function selectInvoiceLineItemsToCreate(
   providerId: string,
@@ -275,7 +296,7 @@ export namespace internal {
  *   first suspended (`auto_advance=false`) and the lines are injected by a
  *   durable task: a provider that throws or answers `not_ready` is asked
  *   again later. The invoice is always finalized: with every provider's
- *   lines once they are on it, or past the deadline with the lines available,
+ *   lines once they are on it, or after 48 hours with the lines available,
  *   reporting the gap to `onUsageGap`.
  * - Injection is idempotent per (invoice, provider, line key): a replayed
  *   webhook, a redelivery or a concurrent worker never duplicates a line.
@@ -293,6 +314,8 @@ export namespace internal {
  *   is reloaded, and dropped when the registering module is unloaded.
  * - Call during your module's `construct()`, and call
  *   `UnregisterInvoiceLineItemsProvider` in its `stop()`.
+ *
+ * @throws When `id` contains `:`
  */
 export function RegisterInvoiceLineItemsProvider(
   provider: InvoiceLineItemsProvider,
