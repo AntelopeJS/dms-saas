@@ -10,7 +10,7 @@ tags: [saas, billing, stripe, plans, subscriptions, multi-tenant, dms-module]
 
 Self-service sign-up, plans, Stripe billing, customer workspace settings and an owner back office (`/modules/saas/...`).
 User docs: `docs/` of this package, published at https://dms.antelopejs.com/docs/modules/saas
-(`configuration`, `extending`, `stripe`, `operations`, `faq#upgrading`).
+(`configuration`, `extending`, `lifecycle-and-billing`, `stripe`, `operations`, `faq#upgrading`).
 
 ## Setup checklist
 
@@ -41,8 +41,7 @@ User docs: `docs/` of this package, published at https://dms.antelopejs.com/docs
 - New project page or block → add its permission ids to the plans that should get it, or tenants lose it.
 - Seeding plans from code: write name, price, currency, interval, billing mode; leave `paymentProviderRefs` to dms-saas.
   `name`, `description` and `borderLabel` are localized (`{ en, fr }` assigned on `.localize("*", PLAN_LOCALIZED_FIELDS)`, typed `PlanInAllLocales`), never i18n keys; Stripe gets the `en` text.
-- Features: `displayName` / `tooltip` are localized (`{ en, fr }` assigned on `.localize("*", FEATURE_LOCALIZED_FIELDS)`, typed `FeatureInAllLocales`), never i18n keys.
-- Plan `description` and `borderLabel` may be `$i18n.key` (translated on every screen); `name` stays plain text.
+- Features: `displayName`, `description`, `tooltip` and `unit` are localized (`{ en, fr }` assigned on `.localize("*", FEATURE_LOCALIZED_FIELDS)`, typed `FeatureInAllLocales`), never i18n keys.
 
 ## Extension points (`@antelopejs/interface-dms-saas`)
 
@@ -52,9 +51,9 @@ User docs: `docs/` of this package, published at https://dms.antelopejs.com/docs
 | Store sign-up answers | `extras` on the payload + `Hook.TENANT_BEING_PROVISIONED` listener (throwing cancels the sign-up; return `undefined`) |
 | Bill metered usage | `RegisterInvoiceLineItemsProvider({ id, resolve })` in `construct`, `UnregisterInvoiceLineItemsProvider(id)` in `stop`, both from `@antelopejs/interface-dms-saas/invoice-line-items` (the root only exposes them as the `invoiceLineItems` namespace); stable `key`s |
 | Show tax-exact next invoice | `GetUpcomingInvoicePreview({ tenantId, userId })` → `available` / `absent` / `unavailable` |
-| Page in workspace settings | `category: workspaceSettingsCategory` (from `/pages`) |
+| Page in workspace settings | `category: workspaceSettingsCategory` (from `@antelopejs/interface-dms/page`) |
 | Block on the billing page | `RegisterTenantBillingPageExtension({ name, components })` anchored on `tenantBillingPage.components.*` |
-| React to create/suspend/reactivate | `RegisterTenantLifecycleConsumer` from `/tenant-lifecycle` (root namespace `tenantLifecycle`); dedupe by `operationId`; gate on `IsTenantProvisioningCommitted` |
+| React to create/suspend/reactivate | `RegisterTenantLifecycleConsumer` from `/tenant-lifecycle` (root namespace `tenantLifecycle`); dedupe by `operationId`; gate on `IsTenantProvisioningCommitted`. The daily unpaid suspension, the payment that lifts it and a cancellation send nothing |
 
 Pages you add stay backend-declared blocks; only the missing block is a `CustomComponent`, with `.meta({ name, description, icon })`.
 A page with a period or live data opens with the DMS page toolbar (`pageToolbar()` / `PageToolbar()` from

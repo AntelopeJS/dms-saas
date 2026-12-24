@@ -29,7 +29,7 @@ pnpm add @antelopejs/interface-dms-saas
 
 ## Quick start
 
-The root entry holds every extension point except `db`. `invoiceLineItems`, `tenantLifecycle` and `planChanges` are namespaces at the root:
+The root entry holds every extension point except `db`. `invoiceLineItems`, `tenantLifecycle`, `planChanges` and `billingEmails` are namespaces at the root:
 
 ```ts docs-check
 import { invoiceLineItems, tenantLifecycle } from "@antelopejs/interface-dms-saas";
@@ -38,7 +38,7 @@ export const usageKey = invoiceLineItems.buildInvoiceLineKey("example.compute", 
 export const isProvisioningCommitted = tenantLifecycle.IsTenantProvisioningCommitted;
 ```
 
-The [entry-point reference](./docs/1.index.md#entry-points) lists the supported subpaths. Importing `/db` registers the SaaS tables, so it is not a types-only import. After direct subscription writes, call [`RecomputeTenantBillingState`](./docs/2.billing.md#recomputetenantbillingstate) to refresh the derived billing state and the workspace directory row.
+The [table of imports](https://dms.antelopejs.com/docs/modules/saas/extending#depend-on-the-interface) lists the supported subpaths, and the TSDoc of each export holds its contract. Importing `/db` registers the SaaS tables, so it is not a types-only import. After direct subscription writes, call [`RecomputeTenantBillingState`](https://dms.antelopejs.com/docs/modules/saas/lifecycle-and-billing#after-you-write-subscriptions-directly) to refresh the derived billing state and the workspace directory row.
 
 A module may seed plans straight into the `db` plan table. It writes `name`, `description` and `borderLabel` with one value per locale on the `PlanInAllLocales` view that `localize("*", PLAN_LOCALIZED_FIELDS)` returns. It leaves `Plan.paymentProviderRefs` empty and never rewrites it, because `@antelopejs/dms-saas` links every billed plan to Stripe itself. See [Plans and their Stripe products](https://dms.antelopejs.com/docs/modules/saas/stripe#plans-and-their-stripe-products).
 
@@ -64,8 +64,8 @@ Subpaths resolve through the `exports` map only, so compile consumers with `modu
 
 ## Documentation
 
-- The [consumer reference](./docs/1.index.md) covers billing, usage, lifecycle, pages, plans and the database boundary.
-- [Extending the SaaS module](https://dms.antelopejs.com/docs/modules/saas/extending) shows every extension point with examples.
+- [Extending](https://dms.antelopejs.com/docs/modules/saas/extending) shows the pages, sign-up, e-mail and plan extension points with examples.
+- [Lifecycle and usage billing](https://dms.antelopejs.com/docs/modules/saas/lifecycle-and-billing) covers lifecycle consumers, usage lines, balances, previews and plan change policies.
 - [Stripe](https://dms.antelopejs.com/docs/modules/saas/stripe) explains how the module drives Stripe.
 - The [SaaS module guide](https://dms.antelopejs.com/docs/modules/saas) covers installation and configuration.
 
