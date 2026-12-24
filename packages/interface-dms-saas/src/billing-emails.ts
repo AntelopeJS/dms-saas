@@ -51,7 +51,9 @@ export interface BillingEmailContext {
 
 /**
  * Text an enricher adds to a billing e-mail, under its own heading when it
- * gives one. The e-mail escapes it: it is plain text, never HTML.
+ * gives one. The e-mail escapes it: it is plain text, never HTML. Blank
+ * paragraphs are dropped, the first 10 others are kept, and every text is cut
+ * to 1,000 characters. A block without a paragraph is dropped.
  */
 export interface BillingEmailBlock {
   title?: string;
@@ -63,8 +65,16 @@ export interface BillingEmailBlock {
  * `null` to add nothing. An enricher that throws, or that has not answered
  * within the module's `billingEmails.enricherTimeoutMs`, is left out of that
  * e-mail, which leaves without its block.
+ *
+ * It is asked once per language of the recipients each time the e-mail is
+ * written. The e-mail is sent once per event and address, and one whose send
+ * failed is written again.
  */
 export interface BillingEmailEnricher {
+  /**
+   * Unique. 3 to 64 characters: a lower-case letter, then lower-case letters,
+   * digits, `.`, `_` or `-`.
+   */
   name: string;
   subjects: readonly BillingEmailSubject[];
   enrich(
@@ -94,6 +104,8 @@ export function UnregisterBillingEmailEnricher(name: string): void {
  * sends for an event, in name order, so the recipients get one e-mail per
  * event with every module's lines in it. A later registration under the same
  * name replaces the earlier one.
+ *
+ * @throws When `name` is malformed
  */
 export function RegisterBillingEmailEnricher(
   enricher: BillingEmailEnricher,

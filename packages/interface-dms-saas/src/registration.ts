@@ -1,4 +1,11 @@
-/** Limits applied to public registration extras before hooks receive them. */
+/**
+ * Limits applied to public registration extras before hooks receive them.
+ * Registration answers 400 above them, with
+ * `saas.errors.registration.extras_too_large` for the bytes and
+ * `extras_too_complex` for the keys and the depth. Extras that are not an
+ * object, or that hold a key `__proto__`, `constructor` or `prototype`, get
+ * `extras_invalid`.
+ */
 export interface RegistrationExtrasLimits {
   maxSerialisedBytes: number;
   maxKeys: number;
