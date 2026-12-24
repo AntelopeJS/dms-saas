@@ -81,7 +81,7 @@
   "devDependencies": {
     "@antelopejs/core": "~1.26.0",
     "@antelopejs/dms": "~0.32.0",
-    "@antelopejs/dms-frontend": "~0.13.0",
+    "@antelopejs/dms-frontend": "~0.14.0",
     "@antelopejs/event-store-database": "~0.1.0",
     "@antelopejs/interface-mongodb": "~0.0.8",
     "@antelopejs/mongodb": "~1.9.4",
