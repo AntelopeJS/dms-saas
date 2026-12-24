@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { construct as constructEventStore } from "@antelopejs/event-store-database";
 import {
   GetModel,
   RegisterSchema,
@@ -47,8 +48,9 @@ async function awaitSchemaBuild(): Promise<void> {
 
 /**
  * Connects the suite to its worker's database on the replica set the global
- * setup started, empties it, registers the DMS core and tenant schemas the
- * module's models live in, and disconnects once the suite has run. Call it at
+ * setup started, with an event store on it as in every DMS project, empties
+ * it, registers the DMS core and tenant schemas the module's models live in,
+ * and disconnects once the suite has run. Call it at
  * the top level of a test file; every `GetModel` of the suite then reads and
  * writes real rows, starting from no rows at all.
  */
@@ -56,6 +58,7 @@ export function useMongoDatabase(): void {
   beforeAll(async () => {
     const database = workerDatabase();
     await construct({ url: inject("mongoUri"), database });
+    constructEventStore();
     await emptyDatabase(database);
     await RegisterSchema("dms-core");
     await RegisterSchema("dms-tenant");
