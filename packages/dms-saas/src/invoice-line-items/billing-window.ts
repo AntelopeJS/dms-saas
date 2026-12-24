@@ -1,5 +1,5 @@
 import type { TenantSubscription } from "../db";
-import { isComplimentarySubscription } from "../workspaces/complimentary";
+import { isComplimentarySubscription } from "@antelopejs/interface-dms-saas/billing";
 
 /** A half-open usage window, `[periodStart, periodEnd)`. */
 interface UsageWindow {

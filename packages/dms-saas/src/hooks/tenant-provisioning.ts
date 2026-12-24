@@ -1,8 +1,6 @@
 import { ProvisionTenant } from "@antelopejs/interface-dms/tenant-provisioning";
 import type { TenantBeingProvisionedPayload } from "@antelopejs/interface-dms-saas/provisioning";
 
-export type { TenantBeingProvisionedPayload } from "@antelopejs/interface-dms-saas/provisioning";
-
 /**
  * Hand the workspace to whoever else has data to write for it.
  *

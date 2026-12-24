@@ -33,7 +33,7 @@ import { composed, listDateFormat, valueText } from "../../i18n/composed-text";
 import { dateTimeParam } from "../../plans/migration-blocks";
 import { migrationTotals } from "../../plans/migration-detail";
 import { statusPillDisplay, statusType } from "../../utils/status-vocabulary";
-import { HiddenStringFilter } from "./hidden-filter";
+import { HiddenStringFilter } from "@antelopejs/interface-dms-saas/hidden-filter";
 
 const TEXTS = "$saas.catalog.migrations";
 const ARROW = "→";

@@ -18,9 +18,6 @@ import {
 const TRIAL_ENDING_WINDOW_DAYS = 14;
 const COMPLIMENTARY_ENDING_WINDOW_DAYS = 7;
 
-/** A workspace directory row: the billing state and its denormalised fields. */
-export type DirectoryRow = TenantBillingState;
-
 /** A workspace named on a dashboard or list headline. */
 export interface DatedWorkspace {
   tenantId: string;
@@ -64,7 +61,7 @@ function emptyStateCounts(): Record<BillingState, number> {
   };
 }
 
-function mrrOf(row: DirectoryRow): MinorAmount {
+function mrrOf(row: TenantBillingState): MinorAmount {
   return { amountMinor: row.mrrMinor, currency: row.currency ?? "" };
 }
 
@@ -88,11 +85,11 @@ export function monthlyAmountAfterTrial(
 }
 
 function isDueWithin(
-  row: DirectoryRow,
+  row: TenantBillingState,
   kind: string,
   now: Date,
   days: number,
-): row is DirectoryRow & { renewsAt: Date } {
+): row is TenantBillingState & { renewsAt: Date } {
   if (row.renewalKind !== kind || !row.renewsAt) return false;
   const at = new Date(row.renewsAt).getTime();
   return at >= now.getTime() && at <= now.getTime() + days * MS_PER_DAY;
@@ -106,7 +103,7 @@ function earliest(dates: Date[]): Date | null {
 }
 
 function summarisePastDue(
-  rows: DirectoryRow[],
+  rows: TenantBillingState[],
   currency: string,
 ): PastDueSummary {
   const pastDue = rows.filter((row) => row.billingState === "past_due");
@@ -125,7 +122,7 @@ function summarisePastDue(
 
 /** Aggregates the directory rows; complimentary endings come without names. */
 export function summariseDirectory(
-  rows: DirectoryRow[],
+  rows: TenantBillingState[],
   now: Date,
   reportingCurrency: string,
 ): DirectorySummary {
@@ -163,7 +160,7 @@ export function summariseDirectory(
   };
 }
 
-async function readDirectoryRows(): Promise<DirectoryRow[]> {
+async function readDirectoryRows(): Promise<TenantBillingState[]> {
   return GetModel(TenantBillingStateModel)
     .table.filter((row) =>
       row
@@ -174,14 +171,14 @@ async function readDirectoryRows(): Promise<DirectoryRow[]> {
     .run();
 }
 
-let inFlightRows: Promise<DirectoryRow[]> | undefined;
+let inFlightRows: Promise<TenantBillingState[]> | undefined;
 
 /**
  * Every live workspace's directory row; tombstones of deleted ones are left
  * out. The dashboard's cards ask for it at once: the reads made while one
  * runs share it.
  */
-export function loadDirectoryRows(): Promise<DirectoryRow[]> {
+export function loadDirectoryRows(): Promise<TenantBillingState[]> {
   inFlightRows ??= readDirectoryRows().finally(() => {
     inFlightRows = undefined;
   });

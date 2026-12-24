@@ -61,7 +61,6 @@ const AUTH_CONFIG = {
     providers: { google: { clientId: "test", clientSecret: "test" } },
   },
 };
-const STRIPE_CONFIG = SUITE_STRIPE_KEYS;
 const CLOSED_ERROR = { status: 403, body: "saas.errors.registration_closed" };
 
 beforeAll(() => {
@@ -76,7 +75,10 @@ beforeAll(() => {
 });
 
 beforeEach(() => {
-  setRuntimeConfig({ stripe: STRIPE_CONFIG, admissionMode: "invitation-only" });
+  setRuntimeConfig({
+    stripe: SUITE_STRIPE_KEYS,
+    admissionMode: "invitation-only",
+  });
 });
 
 function userIdOf(response: { user?: Partial<User> }): string {
@@ -184,7 +186,7 @@ describe("deployment admission", () => {
     "answers registration_closed before the %s card policy is consulted",
     async (paymentMethod) => {
       setRuntimeConfig({
-        stripe: STRIPE_CONFIG,
+        stripe: SUITE_STRIPE_KEYS,
         admissionMode: "invitation-only",
         registration: { paymentMethod },
       });
@@ -206,9 +208,9 @@ describe("deployment admission", () => {
   it("is reversible and preserves the platform-owner workspace exception", () => {
     expect(() => assertAdmissionOpen()).toThrow();
     expect(() => assertAdmissionOpen(true)).not.toThrow();
-    setRuntimeConfig({ stripe: STRIPE_CONFIG, admissionMode: "open" });
+    setRuntimeConfig({ stripe: SUITE_STRIPE_KEYS, admissionMode: "open" });
     expect(() => assertAdmissionOpen()).not.toThrow();
-    setRuntimeConfig({ stripe: STRIPE_CONFIG });
+    setRuntimeConfig({ stripe: SUITE_STRIPE_KEYS });
     expect(() => assertAdmissionOpen()).not.toThrow();
   });
 
@@ -217,7 +219,7 @@ describe("deployment admission", () => {
     (admissionMode) => {
       expect(() =>
         setRuntimeConfig({
-          stripe: STRIPE_CONFIG,
+          stripe: SUITE_STRIPE_KEYS,
           admissionMode: fromAny(admissionMode),
         }),
       ).toThrow("Invalid dms-saas admissionMode");
@@ -387,7 +389,7 @@ describe("invitation sign-up never asks for a plan or a card", () => {
     "joins the inviting workspace under $admissionMode / $paymentMethod",
     async ({ admissionMode, paymentMethod }) => {
       setRuntimeConfig({
-        stripe: STRIPE_CONFIG,
+        stripe: SUITE_STRIPE_KEYS,
         admissionMode,
         registration: { paymentMethod },
       });

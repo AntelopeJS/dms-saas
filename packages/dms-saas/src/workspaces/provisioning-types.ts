@@ -1,5 +1,5 @@
 import type { TenantBillingAddress } from "../db";
-import type { TenantBeingProvisionedPayload } from "../hooks/tenant-provisioning";
+import type { TenantBeingProvisionedPayload } from "@antelopejs/interface-dms-saas/provisioning";
 import type { LegalAcceptanceSource } from "./db/legal-acceptance.table";
 
 export type WorkspaceCustomerType = "individual" | "business";

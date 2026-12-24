@@ -10,7 +10,7 @@ import { emitAutomationEvent } from "../automation/events";
 import { recomputeAllTenantBillingStates } from "../billing-state";
 import { TenantBillingStateModel } from "../db";
 import { reconcileWorkspaceLifecycleDeliveries } from "../operator-actions";
-import { SAAS_MODULE_ID } from "../pages/module";
+import { SAAS_MODULE_ID } from "@antelopejs/interface-dms-saas/page-definitions";
 import { startPlanReconciliation } from "../plans/stripe-sync";
 import { ensureLegalDocumentsSingleton } from "../routes";
 import { resumePendingPlanMigrations } from "../workers";

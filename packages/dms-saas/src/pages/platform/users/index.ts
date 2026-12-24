@@ -2,7 +2,7 @@ import { PageController, RegisterPage } from "@antelopejs/interface-dms/page";
 import { TableView } from "@antelopejs/interface-dms/base";
 import { DefaultLayout } from "@antelopejs/interface-dms/base/layouts";
 import { saasUsersDataAPI } from "../../../data-api";
-import { SAAS_MODULE_ID } from "../../module";
+import { SAAS_MODULE_ID } from "@antelopejs/interface-dms-saas/page-definitions";
 import { customersCategory } from "../categories";
 
 const USERS_PAGE_SIZE = 25;

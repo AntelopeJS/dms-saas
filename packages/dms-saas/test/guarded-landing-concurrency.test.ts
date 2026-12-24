@@ -20,7 +20,7 @@ import { useMongoDatabase } from "./helpers/mongo";
 import { implementNotificationCore } from "./helpers/notification-core";
 import { useSuiteStripe } from "./helpers/stripe";
 import { insertTenant } from "./helpers/workspaces";
-import { TenantLifecycleModel } from "../node_modules/@antelopejs/interface-dms/dist/db/internal/tenantLifecycle.model.js";
+import { TenantLifecycleModel } from "@antelopejs/interface-dms/db/internal/tenantLifecycle.model";
 
 useMongoDatabase();
 const stripe = useSuiteStripe();

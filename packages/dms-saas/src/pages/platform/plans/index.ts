@@ -8,7 +8,7 @@ import {
 import { DefaultLayout } from "@antelopejs/interface-dms/base/layouts";
 import { ButtonVariant } from "@antelopejs/interface-dms/base/types";
 import { plansDataAPI } from "../../../data-api";
-import { SAAS_MODULE_ID } from "../../module";
+import { SAAS_MODULE_ID } from "@antelopejs/interface-dms-saas/page-definitions";
 import { catalogCategory } from "../categories";
 import {
   PLANS_PAGE_PATH,

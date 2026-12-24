@@ -1,6 +1,6 @@
 import type { Plan, TenantSubscription } from "../db";
 import { isStripeConfigured } from "../stripe/client";
-import { isComplimentarySubscription } from "../workspaces/complimentary";
+import { isComplimentarySubscription } from "@antelopejs/interface-dms-saas/billing";
 import { isFreePlan } from "../workspaces/free-plan";
 import { absent, type PreviewOutcome, unavailable } from "./outcomes";
 
