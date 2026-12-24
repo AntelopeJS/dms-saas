@@ -1,4 +1,5 @@
 import { Filter } from "@antelopejs/interface-data-api/metadata";
+import { dataTypeFilter } from "@antelopejs/interface-dms/base/data-types/core";
 import { DefaultDataTypes } from "@antelopejs/interface-dms/base/data-types/default-types";
 
 const STRING_TYPE = new DefaultDataTypes.StringType();
@@ -18,5 +19,5 @@ const STRING_TYPE = new DefaultDataTypes.StringType();
  * The decorator targets the controller prototype, not its field values.
  */
 export function HiddenStringFilter(): PropertyDecorator {
-  return Filter<{}>(STRING_TYPE.filter.bind(STRING_TYPE));
+  return Filter<{}>(dataTypeFilter(STRING_TYPE));
 }
