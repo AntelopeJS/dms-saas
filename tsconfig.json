@@ -28,7 +28,6 @@
     "oxlint.config.ts",
     "packages/dms-saas/frontend-vue/eslint.config.mjs",
     "packages/dms-saas/test/helpers/vue-runtime/index.mjs",
-    "packages/interface-dms-saas/scripts/check-exports.mjs",
     "packages/dms-saas/vitest.config.ts",
     "packages/dms-saas/knip.config.ts",
     "packages/interface-dms-saas/knip.config.ts",
