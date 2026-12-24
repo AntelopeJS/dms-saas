@@ -18,7 +18,7 @@ const CONNECT_TIMEOUT_MS = 60_000;
  * collections and indexes the schemas declare are built once per worker
  * instead of once per file.
  */
-function workerDatabase(): string {
+export function workerDatabase(): string {
   return `unit-worker-${process.env["VITEST_POOL_ID"] ?? "0"}`;
 }
 

@@ -29,10 +29,10 @@ Java 11 or later comes from `$JAVA`, else `java` on PATH, else the `eclipse-temu
 
 | Configuration | Schedulers, cancellers, reconcilers, writers, ordinary writes, closes, faults | States (healthy, faults, races) | Wall time |
 | --- | --- | --- | --- |
-| CI (`<config>.ci.cfg`) | Healthy 1, 1, 1, 1, 1, 1, 0; Faults 1, 1, 1, 1, 0, 0, 1; Races 2, 1, 0, 0, 0, 0, 1 | 597,155, 100,872, 79,176 | 13 to 16 s |
-| Full (`<config>.cfg`) | Healthy 2, 1, 1, 1, 1, 1, 0; Faults 1, 1, 2, 1, 1, 1, 2; Races 2, 1, 1, 0, 0, 0, 1 | 39,708,133, 15,387,242, 1,115,272 | 978 s |
+| CI (`<config>.ci.cfg`) | Healthy 1, 1, 1, 1, 1, 1, 0; Faults 1, 1, 1, 1, 0, 0, 1; Races 2, 1, 0, 0, 0, 0, 1 | 720,481, 122,777, 79,176 | 23 s |
+| Full (`<config>.cfg`) | Healthy 2, 1, 1, 1, 1, 1, 0; Faults 1, 1, 2, 1, 1, 1, 2; Races 2, 1, 1, 0, 0, 0, 1 | 46,216,096, 18,414,856, 1,086,220 | 27 min |
 
-Each configuration also has the last cron tick. The CI times are three runs with byte-identical output, in Java 25 on a shared 32-core machine with a load average between 20 and 50. The full time is one run, in the `eclipse-temurin:21-jre` image on a shared 16-core machine with a load average between 30 and 225. The states count the run of the rules that hold.
+Each configuration also has the last cron tick. Each time is one run, in Java 21 on a 4-core machine. The states count the run of the rules that hold.
 
 - Exit 0 means every rule that held still holds, and each finding still breaks with its recorded counterexample length.
 - Exit 1 means a rule changed. `BROKEN` names a rule that held and now breaks. `CHANGED` names a finding whose shortest counterexample changed length. `HOLDS` names a finding that no longer breaks. The script keeps TLC's output in a temporary folder and prints its path. The run stops at the first configuration that changed.
@@ -72,15 +72,15 @@ The plan that proposed this check named five rules. Its `DeadlineBlocks` says pa
 java -cp ~/.cache/antelopejs-formal/tla2tools-1.7.4.jar tlc2.TLC -config Live.cfg -deadlock GuardedPlanChange.tla
 ```
 
-On the current model, TLC reports no error with 45,307 distinct states. On the scratch change `catch-skips-release` from the last section it reports `Temporal properties were violated`. The shared runner cannot run this file, because it writes only `INVARIANT` lines into its config, so CI runs the invariant form.
+On the current model, TLC reports no error with 55,382 distinct states. On the scratch change `catch-skips-release` from the last section it reports `Temporal properties were violated`. The shared runner cannot run this file, because it writes only `INVARIANT` lines into its config, so CI runs the invariant form.
 
 ## Findings on the code
 
 Each finding was replayed on the real code with the Vitest harness. [findings.md](findings.md) has TLC's path and the observed answers of each replay.
 
 - **F1, `DeadlineStopsProviderEffect`, every configuration, fixed.** `admitGuardedProviderEffect` had no deadline check, so a validation that outlasted `effectiveAt` still sent the Stripe schedule request, and the change was stuck in `provider_pending`. AntelopeJS/dms-saas#206. It now throws past `effectiveAt` (guarded-state.ts:120), the scheduler's catch aborts the preparation, and `test/guarded-free-downgrade.test.ts` replays the finding.
-- **F2, `AdmissionResumes`, `Races`, fixed.** A stale `cancelGuardedFreeChange` completed another operation's abort, and that operation's barrier was never released. The canceller now completes only the abort of the operation it read (free.ts:191-197). AntelopeJS/dms-saas#207.
-- **F3, `AdmissionResumes`, full `Faults` only, fixed.** A stalled landing completed another landing's activation, and that landing's barrier was never released. The landing now completes only the activation it wrote (landing.ts:305-309). AntelopeJS/dms-saas#209.
+- **F2, `AdmissionResumes`, `Races`, fixed.** A stale `cancelGuardedFreeChange` completed another operation's abort, and that operation's barrier was never released. The canceller now completes only the abort of the operation it read (free.ts:199-205). AntelopeJS/dms-saas#207.
+- **F3, `AdmissionResumes`, full `Faults` only, fixed.** A stalled landing completed another landing's activation, and that landing's barrier was never released. The landing now completes only the activation it wrote (landing.ts:307-311). AntelopeJS/dms-saas#209.
 
 ## Read every result with /statechart
 
@@ -110,16 +110,17 @@ All paths are under `packages/dms-saas/src/`.
 
 | Model action | Code |
 | --- | --- |
-| `PrepRead`, `PrepCheck`, `PrepCas` | `prepareFreeChange` (`plan-changes/guarded-free.ts:70-112`), `prepareGuardedPlanChange` (`plan-changes/guarded-state.ts:36-65`) |
+| `PrepRead`, `PrepCheck`, `PrepCas` | `prepareFreeChange` (`plan-changes/guarded-free.ts:71-113`), `prepareGuardedPlanChange` (`plan-changes/guarded-state.ts:36-65`) |
 | `DrainObserve`, `DrainRead`, `Pause`, `DrainAgain`, `DrainTimesOut` | `drainPlanInventory` (`plan-changes/inventory-barrier.ts:22-56`), with dms `pauseTenantLifecycleAdmission` |
 | `Release` in every caller | `releasePlanInventory` (inventory-barrier.ts:59-64), with dms `resumeTenantLifecycleAdmission` |
-| `ValidatePasses`, `ValidateRefuses`, `AdmitCas`, `Catch*`, `EmitRelease`, `EmitSchedule`, `ScheduleCheck`, `ConfirmSchedule` | `scheduleGuardedFreeChange` (guarded-free.ts:122-185), `admitGuardedProviderEffect`, `abortGuardedPreparation`, `completeGuardedAbort`, `confirmGuardedSchedule` (guarded-state.ts) |
-| `Cancel*`, `ConfirmCancel` | `cancelGuardedFreeChange` (guarded-free.ts:188-226), `admitGuardedCancellation`, `confirmGuardedCancellation` (guarded-state.ts:140-170) |
+| `ValidatePasses`, `ValidateRefuses`, `AdmitCas`, `Catch*`, `EmitRelease`, `EmitSchedule`, `ScheduleCheck`, `ConfirmSchedule` | `scheduleGuardedFreeChange` (guarded-free.ts:123-187), `admitGuardedProviderEffect`, `abortGuardedPreparation`, `completeGuardedAbort`, `confirmGuardedSchedule` (guarded-state.ts) |
+| `Cancel*`, `ConfirmCancel` | `cancelGuardedFreeChange` (guarded-free.ts:190-228), `admitGuardedCancellation`, `confirmGuardedCancellation` (guarded-state.ts:140-170) |
 | `ReconcileRead`, `Rec*`, `Land*` | `reconcileGuardedFreeChange`, `recoverInventoryPreparation`, `validateAndCommitFree`, `recordBlocked`, `completeFreeActivation` (`plan-changes/guarded-landing.ts`), called by `crons/reconcile-guarded-downgrades.ts` and by `applyPendingFreePlanOnCancellation` (`plan-changes/deferred.ts:316-336`) from the Stripe `customer.subscription.deleted` webhook (`stripe/webhook-handlers.ts:274-284`) |
 | `IsBlocked` | `isGuardedPlanChangeBlocked` (guarded-state.ts:8-19), read by `auth/subscription-access-gate.ts` and `writeSubscriptionStatus` (`stripe/webhook-shared.ts:62-98`) |
 | `Applies`, `Cas` | `TenantSubscriptionModel.mutateRevision` (`packages/interface-dms-saas/src/db/models/tenantSubscriptions.model.ts:52-67`) and `compareAndSet` (guarded-state.ts:21-33) |
 | `OrdinaryWrite` | `TenantSubscriptionModel.update` (tenantSubscriptions.model.ts:79-100) and the webhook's `writeSubscriptionStatus`, a compare-and-set on the revision it read (webhook-shared.ts:62-98), both refused while `domainTransition` is set |
-| `WriterAdmit`, `WriterFinishes`, `WriterFails`, `Close` | dms `runTenantLifecycleOperation` and `closeTenantLifecycleAdmission`, as proved by `formal-tenant-lifecycle`; `crons/hard-delete-cancelled.ts` closes |
+| `WriterAdmit`, `WriterFinishes`, `WriterFails`, `WriterStops`, `Close` | dms `runTenantLifecycleOperation` and `closeTenantLifecycleAdmission`, as proved by `formal-tenant-lifecycle`; `crons/hard-delete-cancelled.ts` closes |
+| `WriterRetired` | dms `retireStoppedTenantLifecycleAttempts`, called by `scheduleGuardedFreeChange` (guarded-free.ts:127) and `validateAndCommitFree` (guarded-landing.ts:228) before they publish their phase |
 | `ProviderLands`, `ProviderLost`, `StripePeriodEnds` | Stripe: a request lands whatever its caller does next, and at the period end Stripe cancels if asked to, else renews |
 
 The sync commit is `c6e7c1c8` on AntelopeJS/dms-saas `main`.
@@ -138,6 +139,7 @@ The model leaves out:
 - Stripe's answer details. A confirmation is right when Stripe holds the asked state for the same period, which the model reduces to `cancelAtEnd` and `renewed`.
 - a barrier the row does not name. Only `drainPlanInventory` calls `pauseTenantLifecycleAdmission` in this repository, so a drain meets another barrier (barrier.ts:42-43) only after F2 leaves one held, and no drain runs after that within the bounds. A seeded drain that takes that barrier for its own reaches the same states as the model in every configuration, so no rule can catch it. `InventoryFrozen` would, once a drain reaches one.
 - two concurrent preparations. A second `prepareGuardedPlanChange` fails on the first's row, and `Races` runs a second operation after the first ended.
+- a running process judged stopped, because it could not reach the database for its lease. The dms lease accepts that risk, and `WriterRetired` retires stopped writers only.
 - the real clock. `deadline` and `elapsed` are booleans that pass at any step, and the drain's 2 s wait is a free choice to poll again or give up.
 
 ## Confirm the check can fail

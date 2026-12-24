@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { GetModel } from "@antelopejs/interface-database-decorators";
+import { retireStoppedTenantLifecycleAttempts } from "@antelopejs/interface-dms/tenant-lifecycle";
 import type { PlanChangeIncompatibility } from "@antelopejs/interface-dms-saas/plan-changes";
 import {
   type GuardedPlanChange,
@@ -224,6 +225,7 @@ async function validateAndCommitFree(
   current: TenantSubscription,
   change: GuardedPlanChange,
 ): Promise<void> {
+  await retireStoppedTenantLifecycleAttempts(tenantId);
   const model = GetModel(TenantSubscriptionModel, tenantId);
   const effective: GuardedPlanChange = {
     ...change,
