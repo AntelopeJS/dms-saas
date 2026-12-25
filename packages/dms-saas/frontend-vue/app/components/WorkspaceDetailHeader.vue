@@ -34,10 +34,9 @@ const actions = useWorkspaceActions(tenantId)
 const dialogs = ref<InstanceType<typeof WorkspaceActionDialogs> | null>(null)
 
 const status = computed(() => statusView('workspace', overview.value?.status))
+const isHeldByOperator = computed(() => !!overview.value?.isSuspendedByOperator)
 const isSuspended = computed(
-	() =>
-		overview.value?.status === 'suspended' ||
-		!!overview.value?.isSuspendedByOperator,
+	() => overview.value?.status === 'suspended' || isHeldByOperator.value,
 )
 const isCancelled = computed(() => overview.value?.status === 'cancelled')
 const isBilled = computed(() => !!overview.value?.hasStripeSubscription)
@@ -129,21 +128,21 @@ const menu = computed<DropdownMenuItem[][]>(() => {
 			onSelect: () => void copyLink(),
 		},
 	]
-	const danger: DropdownMenuItem[] = [
-		isSuspended.value
-			? {
-					label: t(`${D}.reactivate`),
-					icon: 'i-ph-play-circle',
-					onSelect: () => void actions.reactivate(),
-				}
-			: {
-					label: t(`${D}.suspend`),
-					icon: 'i-ph-prohibit',
-					color: 'error',
-					disabled: isCancelled.value,
-					onSelect: () => void actions.suspend(),
-				},
-	]
+	const danger: DropdownMenuItem[] = []
+	if (isSuspended.value)
+		danger.push({
+			label: t(`${D}.reactivate`),
+			icon: 'i-ph-play-circle',
+			onSelect: () => void actions.reactivate(),
+		})
+	if (!isHeldByOperator.value)
+		danger.push({
+			label: t(`${D}.suspend`),
+			icon: 'i-ph-prohibit',
+			color: 'error',
+			disabled: isCancelled.value,
+			onSelect: () => void actions.suspend(),
+		})
 	return [support, danger]
 })
 

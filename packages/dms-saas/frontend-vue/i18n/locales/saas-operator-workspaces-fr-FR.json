@@ -420,6 +420,7 @@
 			"suspend": {
 				"title": "Suspendre {name} ?",
 				"description": "L'accès est bloqué immédiatement. Les données, volumes et la configuration sont conservés ; vous pouvez réactiver à tout moment.",
+				"unpaid_description": "L'accès est déjà fermé pour une facture impayée. Si vous suspendez l'espace de travail, payer cette facture ne le rouvrira plus : seule une réactivation le fera.",
 				"impact_members": "Aucun membre ne perd l'accès | 1 membre perd l'accès | {count} membres perdent l'accès",
 				"impact_subscription": "Abonnement Stripe {id} mis en pause",
 				"impact_invoice": "Facture du {date} non prélevée ({amount}) · reprise à la réactivation",

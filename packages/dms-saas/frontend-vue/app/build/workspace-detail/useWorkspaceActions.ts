@@ -9,6 +9,11 @@ interface ImpactEntry {
 	label: string
 }
 
+/** Suspended for an unpaid invoice: members already lost access. */
+function isAlreadySuspended(impact: SuspensionImpact): boolean {
+	return impact.status === 'suspended'
+}
+
 /** Words for what a confirmed action changes, in the UI locale. */
 function useImpactEntries() {
 	const { t, locale } = useI18n()
@@ -25,14 +30,16 @@ function useImpactEntries() {
 		const invoice = impact.nextInvoice
 		const owner = impact.owner?.name || impact.owner?.email
 		const entries: Array<ImpactEntry | null> = [
-			{
-				icon: 'i-ph-users',
-				label: t(
-					`${D}.suspend.impact_members`,
-					{ count: impact.members },
-					impact.members,
-				),
-			},
+			isAlreadySuspended(impact)
+				? null
+				: {
+						icon: 'i-ph-users',
+						label: t(
+							`${D}.suspend.impact_members`,
+							{ count: impact.members },
+							impact.members,
+						),
+					},
 			impact.stripeSubscriptionId
 				? {
 						icon: 'i-ph-pause-circle',
@@ -133,7 +140,9 @@ export function useWorkspaceActions(tenantId: string) {
 		const operationId = crypto.randomUUID()
 		return confirm({
 			title: t(`${D}.suspend.title`, { name: impact.workspaceName }),
-			description: t(`${D}.suspend.description`),
+			description: isAlreadySuspended(impact)
+				? t(`${D}.suspend.unpaid_description`)
+				: t(`${D}.suspend.description`),
 			icon: 'i-ph-prohibit',
 			color: 'error',
 			confirmLabel: t(`${D}.suspend.confirm`),
