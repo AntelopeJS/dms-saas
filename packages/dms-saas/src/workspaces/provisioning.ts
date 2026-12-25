@@ -115,7 +115,7 @@ export async function ensurePlanIsAvailableForCustomer(
 ): Promise<Plan> {
   const plan = await GetModel(PlanModel).get(planId);
   assert(
-    plan && !plan.isDeleted && plan.isActive,
+    plan && !plan.isDeleted && plan.isActive && plan.isPublic,
     HTTP_NOT_FOUND,
     "saas.errors.plan.not_available",
   );
