@@ -294,7 +294,8 @@ test("operator-suspension-follows-the-workspace-status", async ({
     );
 
   const cancelled = await suspend(gone.tenantId, "Gone Co", "suspend-gone-1");
-  const again = await suspend(held.tenantId, "Held Co", "suspend-held-1");
+  const takenOver = await suspend(held.tenantId, "Held Co", "suspend-held-1");
+  const again = await suspend(held.tenantId, "Held Co", "suspend-held-2");
   const notSuspended = await unsuspend(live.tenantId, "reactivate-live-1");
   const notSuspendedGone = await unsuspend(gone.tenantId, "reactivate-gone-1");
   expect
@@ -305,8 +306,14 @@ test("operator-suspension-follows-the-workspace-status", async ({
     .toMatchObject({ status: 400, body: "saas.errors.workspace.is_cancelled" });
   expect
     .soft(
+      takenOver.status,
+      "an operator takes over a suspension for an unpaid invoice: 200",
+    )
+    .toBe(200);
+  expect
+    .soft(
       again,
-      "a suspended workspace cannot be suspended again: 409 saas.errors.workspace.already_suspended",
+      "a workspace an operator suspended cannot be suspended again: 409 saas.errors.workspace.already_suspended",
     )
     .toMatchObject({
       status: 409,

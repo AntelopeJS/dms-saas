@@ -34,7 +34,11 @@ const actions = useWorkspaceActions(tenantId)
 const dialogs = ref<InstanceType<typeof WorkspaceActionDialogs> | null>(null)
 
 const status = computed(() => statusView('workspace', overview.value?.status))
-const isSuspended = computed(() => overview.value?.status === 'suspended')
+const isSuspended = computed(
+	() =>
+		overview.value?.status === 'suspended' ||
+		!!overview.value?.isSuspendedByOperator,
+)
 const isCancelled = computed(() => overview.value?.status === 'cancelled')
 const isBilled = computed(() => !!overview.value?.hasStripeSubscription)
 

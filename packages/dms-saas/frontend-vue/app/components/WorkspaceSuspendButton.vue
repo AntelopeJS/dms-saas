@@ -5,7 +5,8 @@ import { useWorkspaceOverview } from '../build/workspace-detail/useWorkspaceOver
 
 /**
  * The danger zone's control: "Suspend…" (impact listed, the workspace name
- * typed) or, once suspended, the lighter "Reactivate…".
+ * typed) or, once suspended, the lighter "Reactivate…", which a workspace
+ * cancelled under an operator's suspension keeps.
  */
 const props = defineProps<{ routeParams?: Record<string, string> }>()
 
@@ -15,7 +16,11 @@ const tenantId = props.routeParams?.id ?? ''
 const { overview, isLoading } = useWorkspaceOverview(tenantId)
 const actions = useWorkspaceActions(tenantId)
 
-const isSuspended = computed(() => overview.value?.status === 'suspended')
+const isSuspended = computed(
+	() =>
+		overview.value?.status === 'suspended' ||
+		!!overview.value?.isSuspendedByOperator,
+)
 const isCancelled = computed(() => overview.value?.status === 'cancelled')
 </script>
 

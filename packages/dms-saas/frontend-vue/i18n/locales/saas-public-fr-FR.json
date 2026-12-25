@@ -217,6 +217,7 @@
 				"reason": {
 					"unpaid_invoice": "La facture {invoice} de {amount} n'a pas pu être débitée. L'espace de travail est fermé, mais ses données et sa configuration sont intégralement conservées. La régler rétablit l'accès immédiatement.",
 					"suspended": "Cet espace de travail a été suspendu à cause d'un problème de facturation. Ses données et sa configuration sont conservées jusqu'à ce que la situation soit réglée.",
+					"suspended_by_operator": "Cet espace de travail a été suspendu par l'équipe de la plateforme. Ses données et sa configuration sont conservées. Régler une facture ou choisir une offre ne le rouvre pas.",
 					"pending_payment": "Cet espace de travail attend son premier paiement. L'accès s'ouvre dès qu'il est effectué.",
 					"cancelled": "L'abonnement de cet espace de travail a été résilié, l'accès est donc fermé. Ses données sont conservées pour l'instant : choisir à nouveau une offre le rouvre.",
 					"deleted_by_you": "Vous avez supprimé cet espace de travail le {date}. Vous pouvez le restaurer jusqu'au {until} en choisissant à nouveau une offre ; ses données sont ensuite supprimées.",
@@ -229,6 +230,7 @@
 					"payment_failed": "Échec du paiement",
 					"complimentary_ended": "Fin de l'accès offert",
 					"suspended": "Espace de travail suspendu après le délai de grâce",
+					"suspended_by_operator": "Espace de travail suspendu par l'équipe de la plateforme",
 					"awaiting_payment": "Espace de travail créé, en attente de son premier paiement",
 					"cancelled": "Abonnement résilié",
 					"deleted": "Espace de travail supprimé par son propriétaire",
@@ -251,6 +253,10 @@
 					},
 					"manage_in_stripe": "Gérer dans Stripe",
 					"portal_failed": "Impossible d'ouvrir Stripe"
+				},
+				"operator": {
+					"title": "Seule l'équipe de la plateforme peut rétablir l'accès",
+					"contact": "Contactez le support de votre plateforme pour rouvrir cet espace de travail."
 				},
 				"member": {
 					"title": "Seul le propriétaire de l'espace peut rétablir l'accès",

@@ -40,6 +40,7 @@ async function workspace(
   await GetModel(TenantSubscriptionModel, tenantId).insert({
     _id: tenantId,
     status,
+    operatorSuspendedAt: status === "suspended" ? new Date() : null,
     stripeSubscriptionId: `sub_${tenantId}`,
   });
   consume.mockImplementation(async (message) => ({

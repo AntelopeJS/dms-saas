@@ -39,13 +39,16 @@ const CANCELLED_STATUS = "cancelled";
 /**
  * Whether the owner of a cancelled workspace may bring it back by choosing a
  * plan again: its data is kept until the retention cron admits its deletion,
- * and so is its Stripe customer, which the new subscription reuses.
+ * and so is its Stripe customer, which the new subscription reuses. One an
+ * operator suspended before its cancellation waits for the operator first.
  */
 export function canResubscribe(
   subscription: TenantSubscription | null | undefined,
 ): boolean {
   return (
-    subscription?.status === CANCELLED_STATUS && !subscription.deletionStartedAt
+    subscription?.status === CANCELLED_STATUS &&
+    !subscription.deletionStartedAt &&
+    !subscription.operatorSuspendedAt
   );
 }
 

@@ -151,19 +151,22 @@ export function useWorkspaceActions(tenantId: string) {
 
 	async function confirmReactivate(): Promise<boolean> {
 		const impact = await impactRead.read()
+		const isCancelled = impact.status === 'cancelled'
 		const operationId = crypto.randomUUID()
 		return confirm({
 			title: t(`${D}.reactivate.title`, { name: impact.workspaceName }),
-			description: impact.suspendedSince
-				? t(`${D}.reactivate.suspended_since`, {
-						date: day(impact.suspendedSince),
-						by: impact.suspendedBy ?? t(`${D}.reactivate.automatically`),
-					})
-				: t(`${D}.reactivate.description`),
+			description: isCancelled
+				? t(`${D}.reactivate.cancelled_description`)
+				: impact.suspendedSince
+					? t(`${D}.reactivate.suspended_since`, {
+							date: day(impact.suspendedSince),
+							by: impact.suspendedBy ?? t(`${D}.reactivate.automatically`),
+						})
+					: t(`${D}.reactivate.description`),
 			icon: 'i-ph-play-circle',
 			color: 'primary',
 			confirmLabel: t(`${D}.reactivate.confirm`),
-			impact: reactivationImpact(impact),
+			impact: isCancelled ? [] : reactivationImpact(impact),
 			onConfirm: async () => {
 				await $authFetch(`${base}/unsuspend`, {
 					method: 'POST',

@@ -21,6 +21,7 @@ export const covers = [
   "packages/dms-saas/src/workspaces/operator-view.ts",
   "packages/dms-saas/src/workspaces/complimentary.ts",
   "packages/dms-saas/src/workspaces/suspension.ts",
+  "packages/dms-saas/src/workspaces/suspension-origin.ts",
   "packages/dms-saas/src/workspaces/detail-items.ts",
   "packages/dms-saas/src/pages/platform/workspaces/**",
   "packages/dms-saas/src/data-api/platformOwner/workspaces.ts",

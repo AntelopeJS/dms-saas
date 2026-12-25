@@ -56,7 +56,9 @@ const title = computed(() =>
 
 const summary = computed(() => {
 	if (isSuspended.value)
-		return t(`${KEY_PREFIX}.suspended_summary`, subject.value)
+		return data.value?.isSuspendedByOperator
+			? t(`${KEY_PREFIX}.suspended_by_operator_summary`, subject.value)
+			: t(`${KEY_PREFIX}.suspended_summary`, subject.value)
 	const failedOn = sentenceDay(invoice.value?.failedAt)
 	const retryOn = sentenceDay(invoice.value?.nextRetryAt)
 	const suspendOn = sentenceDay(invoice.value?.suspendAt)

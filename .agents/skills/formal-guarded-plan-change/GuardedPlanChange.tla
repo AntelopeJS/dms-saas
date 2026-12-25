@@ -41,9 +41,9 @@ Close ==
   /\ UNCHANGED <<sub, stripe, pc, own, snap, obs, pending, writer, deadline, elapsed,
                  faults, writes, History>>
 
-(* model.update (interface-dms-saas tenantSubscriptions.model.ts:79-100): refused
+(* model.update (interface-dms-saas tenantSubscriptions.model.ts:103-140): refused
    during a transition, otherwise one revision bump, such as
-   updateSubscriptionStatus (stripe/webhook-shared.ts:55-77). *)
+   writeSubscriptionStatus (stripe/webhook-shared.ts:64-102). *)
 OrdinaryWrite ==
   /\ writes < MaxWrites
   /\ writes' = writes + 1

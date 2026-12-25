@@ -55,6 +55,8 @@ interface OwnerBillingDetails {
 interface BillingStatus extends OwnerBillingDetails {
   hasStripeCustomer: boolean;
   status: TenantSubscriptionStatus | null;
+  /** Paying the unpaid invoice settles it without reopening the workspace. */
+  isSuspendedByOperator: boolean;
   isTenantOwner: boolean;
   /** Who members are told to ask about an unpaid invoice. */
   workspaceOwner: WorkspaceOwnerContact | null;
@@ -114,7 +116,7 @@ export class SaasBillingPortalController extends Controller(
    * unpaid invoice comes along so the screen can offer settlement without a
    * second call: owner-only, because it carries the payment link, and only when
    * a blocked workspace is one payment away from recovery — a cancelled
-   * subscription is not restored by paying, one awaiting its first payment has
+   * subscription or an operator's suspension is not lifted by paying, one awaiting its first payment has
    * nothing to settle here, and an unblocked one renders no screen at all, so
    * its reads skip the invoice lookup.
    */
@@ -125,11 +127,15 @@ export class SaasBillingPortalController extends Controller(
   ): Promise<WorkspaceAccess> {
     const tenantId = getRequestTenantId(ctx);
     const tenantMemberModel = GetModel(TenantMemberModel, tenantId);
-    const { blocked, status } = await isTenantSubscriptionBlocked(tenantId);
+    const { blocked, status, isSuspendedByOperator } =
+      await isTenantSubscriptionBlocked(tenantId);
     const membership = await tenantMemberModel.getByUser(user._id);
     const isTenantOwner = !!membership?.isTenantOwner;
     const isSettleable =
-      blocked && !!status && RECOVERABLE_STATUSES.has(status);
+      blocked &&
+      !isSuspendedByOperator &&
+      !!status &&
+      RECOVERABLE_STATUSES.has(status);
     return {
       blocked,
       status,
@@ -164,6 +170,7 @@ export class SaasBillingPortalController extends Controller(
     const base = {
       hasStripeCustomer: !!subscription?.stripeCustomerId && !isComplimentary,
       status: subscription?.status ?? null,
+      isSuspendedByOperator: !!subscription?.operatorSuspendedAt,
       isTenantOwner,
       workspaceOwner,
     };

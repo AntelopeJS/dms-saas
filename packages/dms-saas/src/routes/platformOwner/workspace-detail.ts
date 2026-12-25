@@ -46,6 +46,8 @@ interface WorkspaceOverview {
   name: string;
   createdAt: Date;
   status: string;
+  /** Holds a cancelled workspace closed too, until an operator reactivates it. */
+  isSuspendedByOperator: boolean;
   planName: string | null;
   isComplimentary: boolean;
   freeUntil: Date | null;
@@ -135,6 +137,7 @@ export class SaasWorkspaceDetailController extends Controller(
       name: view.tenant.name,
       createdAt: view.tenant.createdAt,
       status: view.billingState,
+      isSuspendedByOperator: !!view.subscription?.operatorSuspendedAt,
       planName: view.directory.planName,
       isComplimentary: view.directory.isComplimentary,
       freeUntil: view.subscription?.freeUntil ?? null,

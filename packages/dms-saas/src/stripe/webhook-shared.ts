@@ -52,7 +52,9 @@ const STATUS_WRITE_ATTEMPTS = 3;
  * unblocking `active` are ignored. Cancellation events for this operation have
  * their own landing. Entering past_due arms the dunning clock unless an episode
  * is already running; leaving it disarms structurally (see DunningClock on the
- * table).
+ * table). A workspace an operator suspended takes no status but `cancelled`:
+ * what Stripe reports of a payment is mirrored, and access waits for the
+ * operator.
  *
  * The write lands on the revision these checks read, and `admits` judges that
  * same revision: a concurrent writer sends it back to read and decide again.
@@ -68,6 +70,8 @@ async function writeSubscriptionStatus(
   for (let attempt = 0; attempt < STATUS_WRITE_ATTEMPTS; attempt += 1) {
     const subscription = await tenantSubscriptionModel.findOne();
     if (!subscription || !admits(subscription)) return false;
+    if (subscription.operatorSuspendedAt && status !== "cancelled")
+      return false;
     if (
       subscription.guardedPlanChange &&
       (status === "cancelled" ||

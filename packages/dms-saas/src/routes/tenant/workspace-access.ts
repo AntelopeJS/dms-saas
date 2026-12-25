@@ -37,6 +37,7 @@ import {
 /** Why a workspace refuses its members, as the restricted screen words it. */
 export type AccessBlockReason =
   | "suspended"
+  | "suspended_by_operator"
   | "pending_payment"
   | "cancelled"
   | "deleted"
@@ -48,6 +49,7 @@ type AccessTimelineKind =
   | "payment_failed"
   | "complimentary_ended"
   | "suspended"
+  | "suspended_by_operator"
   | "awaiting_payment"
   | "cancelled"
   | "deleted"
@@ -122,7 +124,8 @@ const SUSPENDED_STATUS: TenantSubscriptionStatus = "suspended";
 /**
  * Why the workspace is blocked, or null when it is not. A suspension that
  * follows the end of complimentary access reads differently from one that
- * follows a failed payment: there is no invoice to pay, a plan to choose.
+ * follows a failed payment: there is no invoice to pay, a plan to choose. One
+ * an operator decided leaves the owner neither, even once cancelled.
  *
  * @param subscription The workspace's subscription
  * @param now Reference time
@@ -134,6 +137,7 @@ export function resolveAccessBlockReason(
   if (!subscription || !isBlockingStatus(subscription.status)) {
     return null;
   }
+  if (subscription.operatorSuspendedAt) return "suspended_by_operator";
   const isEndedGift =
     subscription.status === SUSPENDED_STATUS &&
     canRecoverComplimentarySubscription(subscription, now);
@@ -213,6 +217,10 @@ const TIMELINE_STEPS: Record<
     ["payment_failed", subscription.pastDueSince],
     ["suspended", suspensionDate(subscription, rules)],
   ],
+  suspended_by_operator: (subscription, rules) => [
+    ["suspended_by_operator", subscription.operatorSuspendedAt],
+    ["data_deleted", resolveDataDeletionAt(subscription, rules)],
+  ],
   complimentary_expired: (subscription, rules) => [
     ["complimentary_ended", subscription.freeUntil],
     ["suspended", suspensionDate(subscription, rules)],
@@ -288,7 +296,7 @@ async function loadBlockedWorkspaceState(
   return { subscription, owners, membersCount, settings };
 }
 
-/** The open invoice a blocked owner can pay; only a suspension has one. */
+/** The open invoice whose payment reopens the workspace; only an unpaid suspension has one. */
 async function loadSettleableInvoice(
   tenantId: string,
   reason: AccessBlockReason | null,

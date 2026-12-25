@@ -196,6 +196,15 @@ export class TenantSubscription extends Table {
   @Field("string")
   declare deletionRequestedBy: string | null;
 
+  /**
+   * When an operator or an automation suspended the workspace; null when the
+   * unpaid-invoice rule did. It outlives the status: while it is set the
+   * workspace is `suspended` or `cancelled`, whatever is paid or chosen
+   * meanwhile, and only an operator's reactivation clears it.
+   */
+  @Field("date")
+  declare operatorSuspendedAt: Date | null;
+
   /** Dunning clock: when the subscription entered `past_due`, driving the
    * auto-suspend deadline. Kept apart from `updatedAt`, which any write moves.
    * Disarmed by construction on any status write that leaves `past_due`. */

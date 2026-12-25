@@ -14,6 +14,7 @@ import { activatePaidUsage } from "../workspaces/complimentary";
 import { getStripeClient } from "./client";
 import { readSubscriptionPeriodDates } from "./payload-shapes";
 import { DELETION_REQUEST_CLEARED } from "../workspaces/deletion-request";
+import { pauseStripeCollection } from "../workspaces/suspension";
 import { ACTIVE_STATUS, asCustomerId, TRIALING_STATUS } from "./webhook-shared";
 import { releaseCheckoutTrialReservation } from "./workspace-checkout";
 import { isString } from "../utils/primitive-guards";
@@ -133,6 +134,11 @@ async function mirrorCheckoutSubscription(
   await recomputeTenantBillingState(context.tenantId);
 }
 
+/**
+ * A checkout paid on a workspace an operator suspended leaves it closed, with
+ * the new subscription recorded and its collection paused as the suspension
+ * pauses it, so nothing more is charged until the reactivation resumes it.
+ */
 async function completeCheckout(context: CheckoutContext): Promise<void> {
   const existing = await GetModel(
     TenantSubscriptionModel,
@@ -159,6 +165,8 @@ async function completeCheckout(context: CheckoutContext): Promise<void> {
     status,
   );
   await promoteSubscriptionPaymentMethod(subscription);
+  if (existing.operatorSuspendedAt)
+    await pauseStripeCollection(context.subscriptionId, operationId);
 
   const planId = context.targetPlanId ?? existing.planId;
   const trialConsumptionRecorded =

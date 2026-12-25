@@ -431,6 +431,7 @@
 				"title": "Reactivate {name}?",
 				"description": "Access is restored right away.",
 				"suspended_since": "Suspended since {date} by {by}.",
+				"cancelled_description": "This workspace is cancelled. Its owner can choose a plan again; no access is restored until then.",
 				"automatically": "the unpaid-invoice rule",
 				"impact_members": "No member gets access back | 1 member gets access back immediately | {count} members get access back immediately",
 				"impact_billing": "Stripe billing resumes · next invoice {date}, {amount}",

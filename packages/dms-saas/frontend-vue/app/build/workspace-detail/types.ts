@@ -4,6 +4,7 @@ export interface WorkspaceOverview {
 	name: string
 	createdAt: string
 	status: string
+	isSuspendedByOperator: boolean
 	planName: string | null
 	isComplimentary: boolean
 	freeUntil: string | null

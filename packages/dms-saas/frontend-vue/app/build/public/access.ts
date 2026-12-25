@@ -1,5 +1,6 @@
 export type AccessBlockReason =
 	| 'suspended'
+	| 'suspended_by_operator'
 	| 'pending_payment'
 	| 'cancelled'
 	| 'deleted'
@@ -10,6 +11,7 @@ export type AccessTimelineKind =
 	| 'payment_failed'
 	| 'complimentary_ended'
 	| 'suspended'
+	| 'suspended_by_operator'
 	| 'awaiting_payment'
 	| 'cancelled'
 	| 'deleted'
@@ -81,6 +83,7 @@ export interface AccessReasonView {
 export const ACCESS_REASON_VIEWS: Record<AccessBlockReason, AccessReasonView> =
 	{
 		suspended: { status: 'suspended', icon: 'i-ph-lock-simple' },
+		suspended_by_operator: { status: 'suspended', icon: 'i-ph-prohibit' },
 		pending_payment: { status: 'pending_payment', icon: 'i-ph-hourglass' },
 		cancelled: { status: 'cancelled', icon: 'i-ph-archive' },
 		deleted: { status: 'cancelled', icon: 'i-ph-trash' },
@@ -98,6 +101,7 @@ export const TIMELINE_STEP_VIEWS: Record<AccessTimelineKind, TimelineStepView> =
 		payment_failed: { icon: 'i-ph-credit-card', tone: 'error' },
 		complimentary_ended: { icon: 'i-ph-gift', tone: 'warning' },
 		suspended: { icon: 'i-ph-lock-simple', tone: 'error' },
+		suspended_by_operator: { icon: 'i-ph-prohibit', tone: 'error' },
 		awaiting_payment: { icon: 'i-ph-hourglass', tone: 'warning' },
 		cancelled: { icon: 'i-ph-archive', tone: 'neutral' },
 		deleted: { icon: 'i-ph-trash', tone: 'neutral' },

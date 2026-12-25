@@ -125,7 +125,7 @@ Go(c, to) == Move(c, to, NoSnap, NoObs, own[c])
 Read == [rev |-> sub.rev, op |-> sub.op, barrier |-> sub.barrier, phase |-> sub.phase]
 
 (* mutateRevision compares `revision`, then writes a fresh one
-   (interface-dms-saas tenantSubscriptions.model.ts:52-67). *)
+   (interface-dms-saas tenantSubscriptions.model.ts:83-100). *)
 Applies(c) == sub.rev = snap[c].rev
 
 Patched(c, phase) ==

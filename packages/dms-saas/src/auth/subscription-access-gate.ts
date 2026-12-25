@@ -35,9 +35,16 @@ export function isBlockingStatus(
 export const WORKSPACE_ACCESS_BLOCKED_CODE =
   "saas.errors.workspace.access_blocked";
 
+interface SubscriptionBlock {
+  blocked: boolean;
+  status?: TenantSubscriptionStatus;
+  /** Only an operator reopens the workspace: no payment does. */
+  isSuspendedByOperator?: boolean;
+}
+
 export async function isTenantSubscriptionBlocked(
   tenantId: string,
-): Promise<{ blocked: boolean; status?: TenantSubscriptionStatus }> {
+): Promise<SubscriptionBlock> {
   const tenantSubscriptionModel = GetModel(TenantSubscriptionModel, tenantId);
   const subscription = await tenantSubscriptionModel.findOne();
   if (
@@ -45,7 +52,11 @@ export async function isTenantSubscriptionBlocked(
     (BLOCKING_STATUSES.has(subscription.status) ||
       isGuardedPlanChangeBlocked(subscription))
   ) {
-    return { blocked: true, status: subscription.status };
+    return {
+      blocked: true,
+      status: subscription.status,
+      isSuspendedByOperator: !!subscription.operatorSuspendedAt,
+    };
   }
   return { blocked: false, status: subscription?.status };
 }

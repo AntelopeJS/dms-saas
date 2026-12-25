@@ -32,6 +32,21 @@ const SUBSCRIPTION_REFINEMENTS = {
   status: isTenantSubscriptionStatus,
 } satisfies Record<string, FieldGuard>;
 
+/**
+ * The patch as a workspace suspended by an operator accepts it: a status that
+ * would open the workspace is stored as `suspended`, and the rest is kept,
+ * unless the patch clears the suspension itself.
+ */
+function keepOperatorSuspension(
+  current: TenantSubscription,
+  patch: DeepPartial<TenantSubscription>,
+): DeepPartial<TenantSubscription> {
+  const isLifted = patch.operatorSuspendedAt === null;
+  if (!current.operatorSuspendedAt || isLifted || !patch.status) return patch;
+  if (patch.status === STATUS_CANCELLED) return patch;
+  return { ...patch, status: STATUS_SUSPENDED };
+}
+
 type KeyedTenantSubscriptionUpdate = [
   id: string,
   patch: DeepPartial<TenantSubscription>,
@@ -61,12 +76,17 @@ export class TenantSubscriptionModel extends BasicDataModel(
     );
   }
 
-  /** Persist one observed revision, preserving the model's update modifiers. */
+  /**
+   * Persist one observed revision, preserving the model's update modifiers and
+   * an operator's suspension.
+   */
   async mutateRevision(
     current: TenantSubscription,
     patch: DeepPartial<TenantSubscription>,
   ): Promise<AtomicMutationOutcome> {
-    const instance = TenantSubscriptionModel.fromPlainData(patch);
+    const instance = TenantSubscriptionModel.fromPlainData(
+      keepOperatorSuspension(current, patch),
+    );
     triggerEvent(instance, "update");
     return this.table
       .atomicMutation(current._id, {
@@ -307,6 +327,7 @@ export class TenantSubscriptionModel extends BasicDataModel(
       return;
     const outcome = await this.mutateRevision(current, {
       status: STATUS_SUSPENDED,
+      operatorSuspendedAt: null,
       cronNotification: {
         kind: "suspended",
         eventId: JSON.stringify([

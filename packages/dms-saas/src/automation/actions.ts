@@ -145,6 +145,15 @@ async function runSuspension(
   };
 }
 
+/** Reactivating a cancelled workspace lifts its suspension and opens nothing. */
+function simulatedStatus(
+  request: SuspensionRequest,
+  current: TenantSubscriptionStatus,
+): TenantSubscriptionStatus {
+  if (request.suspended) return "suspended";
+  return current === "cancelled" ? current : "active";
+}
+
 async function simulateSuspension(
   input: SuspendWorkspaceInput,
   ctx: ExecutionCtx,
@@ -158,7 +167,7 @@ async function simulateSuspension(
   return {
     tenantId: request.tenantId,
     suspended: request.suspended,
-    subscriptionStatus: request.suspended ? "suspended" : "active",
+    subscriptionStatus: simulatedStatus(request, check.status),
     changed: check.changed,
     operationId: automationOperationId(ctx, request),
     effectiveAt: null,
