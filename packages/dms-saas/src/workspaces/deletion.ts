@@ -54,7 +54,7 @@ export async function resolveDataRetentionDays(): Promise<number> {
 
 /**
  * Admit cancellation before Stripe; ambiguity retains intent and blocks
- * retention.
+ * retention. A scheduled plan change ends with the subscription that carried it.
  *
  * @param tenantId The workspace deleted
  * @param ownerId The owner deleting it, named on the restricted screen
@@ -92,6 +92,8 @@ export async function requestWorkspaceDeletion(
   const now = new Date();
   await subscriptionModel.completeTransition(subscription._id, operationId, {
     status: CANCELLED_STATUS,
+    pendingPlanId: null,
+    pendingPlanChangeAt: null,
     deletionRequestedAt: now,
     deletionRequestedBy: ownerId,
     updatedAt: now,

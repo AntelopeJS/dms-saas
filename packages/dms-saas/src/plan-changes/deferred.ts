@@ -27,6 +27,7 @@ import {
 import { reconcileGuardedFreeChange } from "./guarded-landing";
 
 const ACTIVE_STATUS = "active" as const;
+const CANCELLED_STATUS = "cancelled" as const;
 const DUNNING_STATUSES = new Set<TenantSubscription["status"]>([
   "past_due",
   "suspended",
@@ -185,10 +186,21 @@ async function commitPendingPlan(
   await notifySeatOverageIfAny(tenantId, pendingPlan).catch(() => undefined);
 }
 
+/** A workspace reopened since its deletion was requested is not being deleted. */
+function isBeingDeleted(subscription: TenantSubscription): boolean {
+  return (
+    !!subscription.deletionStartedAt ||
+    (!!subscription.deletionRequestedAt &&
+      subscription.status === CANCELLED_STATUS)
+  );
+}
+
+/** The scheduled plan, unless the workspace is being deleted: it lands on none. */
 async function loadPendingPlan(
   subscription: TenantSubscription | undefined,
 ): Promise<Plan | undefined> {
   if (!subscription?.pendingPlanId) return undefined;
+  if (isBeingDeleted(subscription)) return undefined;
   const planModel = GetModel(PlanModel);
   return planModel.get(subscription.pendingPlanId);
 }
