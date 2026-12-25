@@ -26,6 +26,7 @@
     "./public-fetch-locale.test.ts",
     "./public-pricing-read.test.ts",
     "./public-screens-frontend.test.ts",
+    "./reactivate-dialog.dom.test.ts",
     "./read-only-presenters.dom.test.ts",
     "./refund-guarantee-card.dom.test.ts",
     "./saas-registration.test.ts",

@@ -323,7 +323,7 @@ describe("the suspension impact's last suspension read in the query", () => {
     await insertAction({
       action: "workspace.unsuspend",
       status: "succeeded",
-      created: 2,
+      created: 12,
       tenantId,
       actorEmail: "lifted@ops.test",
     });

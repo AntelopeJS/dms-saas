@@ -432,6 +432,7 @@
 				"title": "Réactiver {name} ?",
 				"description": "L'accès est rétabli immédiatement.",
 				"suspended_since": "Suspendu depuis le {date} par {by}.",
+				"suspended_by": "Suspendu par {by}.",
 				"cancelled_description": "Cet espace de travail est résilié. Son propriétaire pourra choisir à nouveau une offre ; aucun accès n'est rétabli d'ici là.",
 				"automatically": "la règle des factures impayées",
 				"impact_members": "Aucun membre ne retrouve l'accès | 1 membre retrouve l'accès immédiatement | {count} membres retrouvent l'accès immédiatement",

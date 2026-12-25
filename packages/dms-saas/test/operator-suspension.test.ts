@@ -466,16 +466,18 @@ type Decision = Pick<OperatorAction, "action" | "status">;
 async function legacySuspension(decisions: Decision[]): Promise<Workspace> {
   const workspace = await seed({ status: "suspended" });
   for (const [index, decision] of decisions.entries())
-    await GetModel(OperatorActionModel).insert({
-      _id: randomUUID(),
-      tenantId: workspace.tenantId,
-      actorId: OPERATOR.id,
-      actorEmail: OPERATOR.email,
-      details: {},
-      attemptCount: 1,
-      createdAt: new Date(Date.now() - (decisions.length - index) * DAY),
-      ...decision,
-    });
+    await GetModel(OperatorActionModel)
+      .table.insert({
+        _id: randomUUID(),
+        tenantId: workspace.tenantId,
+        actorId: OPERATOR.id,
+        actorEmail: OPERATOR.email,
+        details: {},
+        attemptCount: 1,
+        createdAt: new Date(Date.now() - (decisions.length - index) * DAY),
+        ...decision,
+      })
+      .run();
   return workspace;
 }
 

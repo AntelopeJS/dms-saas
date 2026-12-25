@@ -158,20 +158,26 @@ export function useWorkspaceActions(tenantId: string) {
 		})
 	}
 
+	function reactivationText(impact: SuspensionImpact): string {
+		if (impact.status === 'cancelled')
+			return t(`${D}.reactivate.cancelled_description`)
+		if (impact.suspendedSince)
+			return t(`${D}.reactivate.suspended_since`, {
+				date: day(impact.suspendedSince),
+				by: impact.suspendedBy ?? t(`${D}.reactivate.automatically`),
+			})
+		return impact.suspendedBy
+			? t(`${D}.reactivate.suspended_by`, { by: impact.suspendedBy })
+			: t(`${D}.reactivate.description`)
+	}
+
 	async function confirmReactivate(): Promise<boolean> {
 		const impact = await impactRead.read()
 		const isCancelled = impact.status === 'cancelled'
 		const operationId = crypto.randomUUID()
 		return confirm({
 			title: t(`${D}.reactivate.title`, { name: impact.workspaceName }),
-			description: isCancelled
-				? t(`${D}.reactivate.cancelled_description`)
-				: impact.suspendedSince
-					? t(`${D}.reactivate.suspended_since`, {
-							date: day(impact.suspendedSince),
-							by: impact.suspendedBy ?? t(`${D}.reactivate.automatically`),
-						})
-					: t(`${D}.reactivate.description`),
+			description: reactivationText(impact),
 			icon: 'i-ph-play-circle',
 			color: 'primary',
 			confirmLabel: t(`${D}.reactivate.confirm`),
