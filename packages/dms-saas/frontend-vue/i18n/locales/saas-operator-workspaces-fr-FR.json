@@ -134,7 +134,7 @@
 				"owner_email": "E-mail du propriétaire",
 				"owner_email_placeholder": "nina.sharp{'@'}massivedynamic.com",
 				"owner_existing": "{name} a déjà un compte · membre d'aucun espace | {name} a déjà un compte · membre d'un espace | {name} a déjà un compte · membre de {count} espaces",
-				"owner_new": "Pas encore de compte · une invitation valable {days} jours est envoyée",
+				"owner_new": "Pas encore de compte vérifié · une invitation valable {days} jours est envoyée",
 				"free_until": "Offert jusqu'au",
 				"free_until_empty": "Laissez vide pour ne fixer aucune fin.",
 				"free_until_days": "Se termine aujourd'hui | 1 jour | {count} jours",

@@ -34,7 +34,8 @@ export const operator = fromPartial<RowFields<User>>({
   language: "en",
 });
 
-type SendInviteEmail = (
+/** The DMS function that e-mails an invitation. */
+export type SendInviteEmail = (
   email: string,
   token: string,
   inviteeName?: string,

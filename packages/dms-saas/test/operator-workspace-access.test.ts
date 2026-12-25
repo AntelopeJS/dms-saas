@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { PlanModel, TenantSubscriptionModel } from "../src/db";
 import { requestWorkspaceDeletion } from "../src/workspaces/deletion";
 import { defined } from "./helpers/defined";
+import { createUser } from "./helpers/dms";
 import {
   WORKSPACE_NAME,
   adminController,
@@ -98,6 +99,7 @@ describe("owner e-mail lookup", () => {
       email,
       name: "Nina Sharp",
       language: "en",
+      isValidated: true,
     });
 
     await expect(
@@ -111,6 +113,14 @@ describe("owner e-mail lookup", () => {
         operator,
         `${randomUUID()}@example.test`,
       ),
+    ).resolves.toEqual({ kind: "new", invitationDays: 7 });
+  });
+
+  it("announces an invitation for an account that has not validated the e-mail", async () => {
+    const { email } = await createUser({ isValidated: false });
+
+    await expect(
+      adminController().lookUpOwnerEmail(operator, email),
     ).resolves.toEqual({ kind: "new", invitationDays: 7 });
   });
 });

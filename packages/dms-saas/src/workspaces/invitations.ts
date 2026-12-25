@@ -19,6 +19,7 @@ import {
   loadInviteForAction,
 } from "@antelopejs/interface-dms/invite-resolution";
 import {
+  type CreateUserInviteTokenOptions,
   inviteeDisplayName,
   reissueUserInvite,
 } from "@antelopejs/interface-dms/invites";
@@ -152,12 +153,21 @@ interface RenewedInvite {
   token: string;
 }
 
+/** What the caller does with the new link: e-mails it, or hands it over. */
+type LinkUse = Required<Pick<CreateUserInviteTokenOptions, "callerEmailsLink">>;
+
 /** Same reissue as the DMS "Resend": a fresh token and expiry, same content. */
 async function renewInvite(
   tenantId: string,
   invite: UserInvite,
+  use: LinkUse,
 ): Promise<RenewedInvite> {
-  const { inviteId, token } = await reissueUserInvite(tenantId, invite);
+  const { inviteId, token } = await reissueUserInvite(
+    tenantId,
+    invite,
+    undefined,
+    use,
+  );
   const renewed = await GetModel(UserInviteModel, tenantId).get(inviteId);
   if (!renewed) throw new Error("Renewed invitation was not persisted");
   return { invite: renewed, token };
@@ -180,6 +190,7 @@ export async function resendInvitation(
   const { invite, token } = await renewInvite(
     tenantId,
     await loadActionableInvite(tenantId, inviteId),
+    { callerEmailsLink: true },
   );
   const emailDelivery = await deliverInvitationEmail(
     {
@@ -200,7 +211,9 @@ export async function resendInvitation(
 /**
  * The link to hand over to the invitee. Only the digest of a token is stored,
  * so every call reissues the invitation: the new link works and the one given
- * before stops working.
+ * before stops working. Opening it proves nothing about the address: someone
+ * whose account has a workspace and has not validated the address joins through
+ * an e-mailed link only.
  */
 export async function resolveInvitationLink(
   tenantId: string,
@@ -209,6 +222,7 @@ export async function resolveInvitationLink(
   const { invite, token } = await renewInvite(
     tenantId,
     await loadActionableInvite(tenantId, inviteId),
+    { callerEmailsLink: false },
   );
   return {
     link: await buildInvitationLink(invite, token),

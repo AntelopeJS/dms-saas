@@ -3,6 +3,7 @@ import { HTTPResult } from "@antelopejs/interface-api";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { UserModel, type User } from "@antelopejs/interface-dms/auth/db";
 import {
+  TenantMemberModel,
   TenantModel,
   type UserInvite,
   UserInviteModel,
@@ -16,6 +17,11 @@ import { OperatorActionModel } from "../src/operator-actions/db/operator-action.
 import { SaasWorkspaceDetailController } from "../src/routes/platformOwner/workspace-detail";
 import { SaasWorkspaceInvitationsController } from "../src/routes/platformOwner/workspace-invitations";
 import { defined } from "./helpers/defined";
+import { addTenantMember, createUser } from "./helpers/dms";
+import {
+  mailedToken,
+  signUpWithInvitation,
+} from "./helpers/invitation-sign-up";
 import {
   CONSOLE_URL,
   WORKSPACE_NAME,
@@ -31,6 +37,7 @@ useMongoDatabase();
 const { sendInviteEmail, core } = useBackOffice();
 
 const DAY_MS = 86_400_000;
+const TOKEN = new RegExp(`^.{${INVITE_TOKEN_LENGTH}}$`);
 /** How long a background invitation e-mail may take to reach the mock: a few database writes. */
 const BACKGROUND_SEND_BOUND_MS = 500;
 
@@ -68,18 +75,18 @@ function linkTokenOf(link: string): string {
   return token;
 }
 
-/** The invitation's link is a fresh token, neither the earlier one nor its stored digest. */
+/** The invitation's link is a fresh token, neither the e-mailed one nor its stored digest. */
 function expectReissuedLink(
   link: string,
   email: string,
-  earlier: { token?: string },
+  mailed: string,
   stored: UserInvite,
 ): void {
   const token = linkTokenOf(link);
   expect(link.startsWith(`${CONSOLE_URL}/auth/signup?`)).toBe(true);
   expect(new URL(link).searchParams.get("email")).toBe(email);
   expect(token).toHaveLength(INVITE_TOKEN_LENGTH);
-  expect(token).not.toBe(earlier.token);
+  expect(token).not.toBe(mailed);
   expect(token).not.toBe(stored.token);
 }
 
@@ -93,7 +100,7 @@ describe("back-office workspace creation for a new owner", () => {
     await vi.waitFor(() =>
       expect(sendInviteEmail).toHaveBeenCalledWith(
         email,
-        owner.token,
+        expect.stringMatching(TOKEN),
         undefined,
         {
           workspaceName: WORKSPACE_NAME,
@@ -103,6 +110,10 @@ describe("back-office workspace creation for a new owner", () => {
       ),
     );
     expect(created).toMatchObject({ email, asTenantOwner: true });
+    expect(owner, "the answer holds no token").toEqual({
+      kind: "invited",
+      inviteId: owner.inviteId,
+    });
     const sentDetails: unknown = expect.objectContaining({
       email,
       emailDelivery: "sent",
@@ -202,15 +213,8 @@ describe("back-office workspace creation for a new owner, what the invitation do
     ]);
   });
 
-  it("sends no invitation when the owner already has an account", async () => {
-    const email = `${randomUUID()}@example.test`;
-    await GetModel(UserModel).insert({
-      _id: randomUUID(),
-      email,
-      name: "Existing",
-      language: "en",
-      isValidated: true,
-    });
+  it("sends no invitation when the owner's account has validated the address", async () => {
+    const { email } = await createUser();
 
     const created = await createWorkspaceFor(email);
 
@@ -332,6 +336,7 @@ describe("pending invitations listed on the workspace detail", () => {
 describe("copy invitation link", () => {
   it("hands over the link the email carries and journals the disclosure", async () => {
     const { email, tenantId, owner } = await createInvitedWorkspace();
+    const mailed = await mailedToken(sendInviteEmail, email);
 
     const result = await invitationsController().copyLink(
       operator,
@@ -340,7 +345,7 @@ describe("copy invitation link", () => {
     );
 
     const invite = await storedInvite(tenantId);
-    expectReissuedLink(result.link, email, owner, invite);
+    expectReissuedLink(result.link, email, mailed, invite);
     const [journaled] = await journalAfterCreation(tenantId);
     expect(journaled).toMatchObject({
       action: "invitation.link_copy",
@@ -356,6 +361,7 @@ describe("copy invitation link", () => {
 
   it("renews an expired invitation so the link can still be redeemed", async () => {
     const { email, tenantId, owner } = await createInvitedWorkspace();
+    const mailed = await mailedToken(sendInviteEmail, email);
     await GetModel(UserInviteModel, tenantId).update(owner.inviteId, {
       expiresAt: new Date(Date.now() - DAY_MS),
     });
@@ -369,7 +375,7 @@ describe("copy invitation link", () => {
     const renewed = await storedInvite(tenantId);
     expect(renewed.asTenantOwner).toBe(true);
     expect(renewed.expiresAt.getTime()).toBeGreaterThan(Date.now());
-    expectReissuedLink(result.link, email, owner, renewed);
+    expectReissuedLink(result.link, email, mailed, renewed);
   });
 
   it("rejects an unknown invitation", async () => {
@@ -384,6 +390,8 @@ describe("copy invitation link", () => {
 describe("resend invitation from the back office", () => {
   it("reissues the invitation and emails the new link", async () => {
     const { email, tenantId, owner } = await createInvitedWorkspace();
+    const firstMailed = await mailedToken(sendInviteEmail, email);
+    const earlier = await storedInvite(tenantId);
     sendInviteEmail.mockClear();
 
     const result = await invitationsController().resend(
@@ -394,10 +402,10 @@ describe("resend invitation from the back office", () => {
 
     const renewed = await storedInvite(tenantId);
     expect(result.emailDelivery).toBe("sent");
-    expect(renewed.token).not.toBe(owner.token);
+    expect(renewed.token).not.toBe(earlier.token);
     expect(sendInviteEmail).toHaveBeenCalledWith(
       email,
-      expect.stringMatching(`^.{${INVITE_TOKEN_LENGTH}}$`),
+      expect.stringMatching(TOKEN),
       undefined,
       {
         workspaceName: WORKSPACE_NAME,
@@ -405,13 +413,14 @@ describe("resend invitation from the back office", () => {
         language: renewed.language,
       },
     );
-    const mailed = sendInviteEmail.mock.calls.at(-1)?.[1];
-    expect(mailed).not.toBe(owner.token);
+    const mailed = await mailedToken(sendInviteEmail, email);
+    expect(mailed).not.toBe(firstMailed);
     expect(mailed).not.toBe(renewed.token);
   });
 
   it("keeps the renewed invitation but reports an email that did not leave", async () => {
     const { tenantId, owner } = await createInvitedWorkspace();
+    const earlier = await storedInvite(tenantId);
     sendInviteEmail.mockRejectedValue(new Error("smtp down"));
 
     const failure = await httpRefusal(
@@ -422,11 +431,72 @@ describe("resend invitation from the back office", () => {
     expect(failure).toMatchObject({
       body: "saas.errors.invitations.email_not_sent",
     });
-    expect((await storedInvite(tenantId)).token).not.toBe(owner.token);
+    expect((await storedInvite(tenantId)).token).not.toBe(earlier.token);
     const [journaled] = await journalAfterCreation(tenantId);
     expect(journaled).toMatchObject({
       action: "invitation.resend",
       details: { emailDelivery: "failed" },
     });
+  });
+});
+
+describe("a customer whose account has not validated its address receives a workspace", () => {
+  const LINK_REFUSED = {
+    status: 400,
+    body: "error.invite_email_link_required",
+  };
+
+  async function giveWorkspace() {
+    const customer = await createUser({ isValidated: false });
+    await addTenantMember(randomUUID(), customer, true);
+    const { tenantId, owner } = await createWorkspaceFor(customer.email);
+    if (owner.kind !== "invited") throw new Error("Expected invitation");
+    return { customer, tenantId, inviteId: owner.inviteId };
+  }
+
+  const memberOf = (tenantId: string, userId: string) =>
+    GetModel(TenantMemberModel, tenantId).getByUser(userId);
+
+  it("is no member before they answer the invitation, and joins through the e-mailed link", async () => {
+    const { customer, tenantId } = await giveWorkspace();
+    expect(await memberOf(tenantId, customer._id)).toBeUndefined();
+
+    await signUpWithInvitation(
+      customer.email,
+      await mailedToken(sendInviteEmail, customer.email),
+    );
+
+    expect(await memberOf(tenantId, customer._id)).toMatchObject({
+      isTenantOwner: true,
+    });
+  });
+
+  it("joins through the link of an invitation the operator resends", async () => {
+    const { customer, tenantId, inviteId } = await giveWorkspace();
+    await mailedToken(sendInviteEmail, customer.email);
+    sendInviteEmail.mockClear();
+    await invitationsController().resend(operator, tenantId, inviteId);
+
+    await signUpWithInvitation(
+      customer.email,
+      await mailedToken(sendInviteEmail, customer.email),
+    );
+
+    expect(await memberOf(tenantId, customer._id)).toBeDefined();
+  });
+
+  it("is refused with a link the operator copied", async () => {
+    const { customer, tenantId, inviteId } = await giveWorkspace();
+    const { link } = await invitationsController().copyLink(
+      operator,
+      tenantId,
+      inviteId,
+    );
+
+    await expect(
+      signUpWithInvitation(customer.email, linkTokenOf(link)),
+    ).rejects.toMatchObject(LINK_REFUSED);
+
+    expect(await memberOf(tenantId, customer._id)).toBeUndefined();
   });
 });

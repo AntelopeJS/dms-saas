@@ -21,7 +21,6 @@ import * as permissions from "@antelopejs/interface-dms/permissions";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { setRuntimeConfig, assertAdmissionOpen } from "../src/config";
 import { TenantSubscriptionModel, PlanModel } from "../src/db";
-import { signup } from "../node_modules/@antelopejs/dms/dist/routes/auth/signup";
 import { oauthCallback } from "../node_modules/@antelopejs/dms/dist/routes/auth/oauth/callback";
 import { signOAuthState } from "../node_modules/@antelopejs/dms/dist/routes/auth/oauth/state";
 import { SaasRegisterApiController } from "../src/routes/public/register";
@@ -35,7 +34,12 @@ import {
   dmsImplementation,
   implementWithDms,
 } from "./helpers/dms";
+import {
+  mailedToken,
+  signUpWithInvitation,
+} from "./helpers/invitation-sign-up";
 import { useMongoDatabase } from "./helpers/mongo";
+import type { SendInviteEmail } from "./helpers/operator-workspaces";
 import { SUITE_STRIPE_KEYS, useSuiteStripe } from "./helpers/stripe";
 
 useMongoDatabase();
@@ -44,13 +48,6 @@ const stripe = useSuiteStripe();
 interface SignupResult {
   user: Partial<User>;
   access_token: string;
-}
-interface SignupBody {
-  name: string;
-  email: string;
-  password: string;
-  token: string;
-  lang: string;
 }
 const AUTH_CONFIG = {
   jwtSecret: "private-admission-test-only",
@@ -62,6 +59,7 @@ const AUTH_CONFIG = {
   },
 };
 const CLOSED_ERROR = { status: 403, body: "saas.errors.registration_closed" };
+const sendInviteEmail = vi.fn<SendInviteEmail>(async () => undefined);
 
 beforeAll(() => {
   implementWithDms(saasMode, "implementations/dms/saas-mode.js");
@@ -69,7 +67,7 @@ beforeAll(() => {
   applyDmsConfig({ auth: fromPartial<AuthConfig>(AUTH_CONFIG) });
   ImplementInterface(auth, {
     ...dmsImplementation("implementations/dms-auth/index.js"),
-    sendAdminInviteEmail: async () => undefined,
+    sendAdminInviteEmail: sendInviteEmail,
   });
   implementWithDms(permissions, "implementations/dms/permissions.js");
 });
@@ -85,16 +83,6 @@ function userIdOf(response: { user?: Partial<User> }): string {
   const id = response.user?._id;
   if (!id) throw new Error("The sign-up answered no user");
   return id;
-}
-
-function signupBody(email: string, token: string): SignupBody {
-  return {
-    name: "Invited Person",
-    email,
-    password: "InvitedPassw0rd!",
-    token,
-    lang: "en",
-  };
 }
 
 async function oauthLogin(
@@ -228,16 +216,6 @@ describe("deployment admission", () => {
   );
 });
 
-function signUpWithInvitation(email: string, token: string) {
-  return signup(
-    GetModel(UserModel),
-    GetModel(SessionModel),
-    signupBody(email, token),
-    "test",
-    { ip: "127.0.0.1" },
-  );
-}
-
 function tokenOf(invitation: { token?: string }): string {
   if (invitation.token === undefined) {
     throw new Error("The invitation carries no token");
@@ -303,7 +281,8 @@ describe("actual DMS invitation account creation while admission is closed", () 
       email,
       owner: invitation,
     } = await createInvitedOwnerWorkspace();
-    const ownerResult = await signUpWithInvitation(email, tokenOf(invitation));
+    const ownerToken = await mailedToken(sendInviteEmail, email);
+    const ownerResult = await signUpWithInvitation(email, ownerToken);
     const owner = defined(await users.get(userIdOf(ownerResult)));
     const members = GetModel(TenantMemberModel, tenantId);
     expect(await members.getByUser(owner._id)).toMatchObject({
@@ -312,9 +291,7 @@ describe("actual DMS invitation account creation while admission is closed", () 
     expect(
       await GetModel(UserInviteModel, tenantId).get(invitation.inviteId),
     ).toBeUndefined();
-    await expect(
-      signUpWithInvitation(email, tokenOf(invitation)),
-    ).rejects.toBeDefined();
+    await expect(signUpWithInvitation(email, ownerToken)).rejects.toBeDefined();
 
     const colleagueEmail = `${randomUUID()}@example.test`;
     const invite = await inviteUserToTenant({
@@ -405,13 +382,7 @@ describe("invitation sign-up never asks for a plan or a card", () => {
       const invite = await inviteUserToTenant({ tenantId, email });
       if (invite.kind !== "invited") throw new Error("Expected invitation");
 
-      const result = await signup(
-        GetModel(UserModel),
-        GetModel(SessionModel),
-        signupBody(email, tokenOf(invite)),
-        "test",
-        { ip: "127.0.0.1" },
-      );
+      const result = await signUpWithInvitation(email, tokenOf(invite));
 
       expect(
         await GetModel(TenantMemberModel, tenantId).getByUser(userIdOf(result)),
