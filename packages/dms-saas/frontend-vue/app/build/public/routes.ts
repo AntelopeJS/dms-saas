@@ -129,12 +129,18 @@ export function loginPathThen(destination: string | null): string {
 	return `${LOGIN_PATH}?redirect=${encodeURIComponent(destination)}`
 }
 
-/** An in-app path, never another origin: `/x` but not `//x` or `/\x`. */
-export function isInAppPath(value: unknown): value is string {
-	return (
-		typeof value === 'string' &&
-		value.startsWith('/') &&
-		!value.startsWith('//') &&
-		!value.startsWith('/\\')
-	)
+/**
+ * Whether a value is a path of this site once the browser has read it, which
+ * drops tabs and line breaks and takes `\` for `/`.
+ *
+ * @param value Path to check
+ * @param origin This site's origin
+ */
+export function isInAppPath(value: unknown, origin: string): value is string {
+	if (typeof value !== 'string' || !value.startsWith('/')) return false
+	try {
+		return new URL(value, origin).origin === origin
+	} catch {
+		return false
+	}
 }
