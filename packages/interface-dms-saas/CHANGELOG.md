@@ -1,5 +1,37 @@
 # Changelog
 
+## v0.18.0
+
+[compare changes](https://github.com/AntelopeJS/dms-saas/compare/interface-v0.17.0...interface-v0.18.0)
+
+### 🚀 Enhancements
+
+- **workspaces:** Record who suspended a workspace, and align plan and registration rules ([#457](https://github.com/AntelopeJS/dms-saas/pull/457))
+- Run on dms 0.33.0 and interface-dms 0.23.0 ([#458](https://github.com/AntelopeJS/dms-saas/pull/458))
+
+### 🩹 Fixes
+
+- **workspaces:** Follow the DMS 0.33 invitation rules ([#459](https://github.com/AntelopeJS/dms-saas/pull/459))
+- **interface-dms-saas:** Keep the hidden filter working when DataType.filter takes one object ([#447](https://github.com/AntelopeJS/dms-saas/pull/447))
+
+### 📖 Documentation
+
+- **saas:** Go from 20 pages to 12 ([#448](https://github.com/AntelopeJS/dms-saas/pull/448))
+
+### 🏡 Chore
+
+- **deps:** Update antelopejs packages ([#456](https://github.com/AntelopeJS/dms-saas/pull/456))
+- **interface:** Check exports with antelopejs-check-exports ([#451](https://github.com/AntelopeJS/dms-saas/pull/451))
+
+#### ⚠️ Breaking Changes
+
+- Run on dms 0.33.0 and interface-dms 0.23.0 ([#458](https://github.com/AntelopeJS/dms-saas/pull/458))
+- **workspaces:** Follow the DMS 0.33 invitation rules ([#459](https://github.com/AntelopeJS/dms-saas/pull/459))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.17.0
 
 [compare changes](https://github.com/AntelopeJS/dms-saas/compare/interface-v0.16.2...interface-v0.17.0)
