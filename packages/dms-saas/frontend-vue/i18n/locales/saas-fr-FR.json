@@ -109,7 +109,8 @@
 			},
 			"stripe": {
 				"unavailable": "Stripe, notre prestataire de paiement, est injoignable pour le moment. Rien n’a été débité ; réessayez dans quelques minutes.",
-				"not_configured": "Les paiements ne sont pas encore configurés sur cette plateforme. Contactez l’opérateur de la plateforme."
+				"subscription_no_item": "L'abonnement Stripe n'a aucune ligne facturable",
+				"not_configured": "Stripe n’est pas configuré sur cette plateforme."
 			},
 			"billing": {
 				"country_required": "Le pays de facturation est requis",
@@ -167,10 +168,6 @@
 				"edit_conflict": "Ce segment a changé depuis son ouverture. Rechargez-le, puis enregistrez à nouveau.",
 				"name_required": "Donnez un nom au segment.",
 				"too_long": "Ce texte est trop long."
-			},
-			"stripe": {
-				"subscription_no_item": "L'abonnement Stripe n'a aucune ligne facturable",
-				"not_configured": "Stripe n’est pas configuré sur cette plateforme."
 			},
 			"registration": {
 				"extras_invalid": "Les champs d'inscription supplémentaires ne sont pas dans un format accepté",

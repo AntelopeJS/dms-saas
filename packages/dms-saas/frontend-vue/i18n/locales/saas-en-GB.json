@@ -109,7 +109,8 @@
 			},
 			"stripe": {
 				"unavailable": "Stripe, our payment provider, cannot be reached right now. Nothing was charged; try again in a few minutes.",
-				"not_configured": "Payments are not set up on this platform yet. Contact the platform operator."
+				"subscription_no_item": "Stripe subscription has no billable item",
+				"not_configured": "Stripe is not configured on this platform."
 			},
 			"billing": {
 				"country_required": "Billing country is required",
@@ -167,10 +168,6 @@
 				"edit_conflict": "This segment changed since you opened it. Reload it, then save again.",
 				"name_required": "Give the segment a name.",
 				"too_long": "This text is too long."
-			},
-			"stripe": {
-				"subscription_no_item": "Stripe subscription has no billable item",
-				"not_configured": "Stripe is not configured on this platform."
 			},
 			"registration": {
 				"extras_invalid": "The additional registration fields are not in a supported format",

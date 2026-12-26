@@ -210,7 +210,7 @@
 					"billing_mode": "Billing mode",
 					"billing_mode_description": "Per seat bills every member; seat changes are prorated.",
 					"trial_days": "Free trial",
-					"trial_days_description": "No card needed during the trial. Set 0 for none.",
+					"trial_days_description": "A card is required to start the trial; nothing is charged before it ends. Set 0 for none.",
 					"max_members": "Maximum members",
 					"max_members_description": "Workspaces already above the cap keep everyone but can’t invite more.",
 					"members_unit": "members",
@@ -280,7 +280,7 @@
 					"context_year": "Pricing page · yearly",
 					"unnamed": "Plan name",
 					"excl_vat": "Excl. VAT",
-					"trial": "{days}-day free trial, no card",
+					"trial": "{days}-day free trial, card required",
 					"start_trial": "Start free trial",
 					"choose": "Choose {name}",
 					"failed": "Couldn’t load the preview. Editing still works."
