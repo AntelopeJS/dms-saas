@@ -2,14 +2,16 @@ import { defineScenes } from "@antelopejs/tooling-configs/capture";
 
 /**
  * The screenshots of the dms-saas docs, taken on the Helio demo. The onboarding
- * runs first and creates the administrator every signed-in scene uses. All
- * scenes share one browser session, so `login` signs out and only public
- * screens follow it.
+ * runs first and creates the administrator every signed-in scene uses. The
+ * public screens are `signedOut`, so no scene signs that session out. The demo
+ * starts with a fixed `DMS_SETUP_TOKEN`, which the onboarding route passes, and
+ * the label of the last onboarding button depends on the frontend's build mode,
+ * so the onboarding only waits for the title of that step.
  */
 export default defineScenes([
   {
     id: "onboarding",
-    route: "/onboarding",
+    route: "/onboarding?token=helio-capture-setup-token",
     setup: true,
     steps: [
       { action: "fill", selector: 'input[name="name"]', value: "Helio" },
@@ -34,8 +36,7 @@ export default defineScenes([
         action: "click",
         selector: 'button:has-text("Create administrator account")',
       },
-      { action: "wait", selector: 'button:has-text("Open the dashboard")' },
-      { action: "click", selector: 'button:has-text("Open the dashboard")' },
+      { action: "wait", selector: 'text="Helio is ready"' },
     ],
   },
   {
@@ -151,21 +152,20 @@ export default defineScenes([
   {
     id: "login",
     route: "/helio/dashboard",
-    steps: [
-      { action: "click", selector: 'button[aria-label="Sophie Lambert"]' },
-      { action: "click", selector: 'text="Logout"' },
-      { action: "wait", selector: 'input[name="email"]' },
-    ],
+    signedOut: true,
+    steps: [{ action: "wait", selector: 'input[name="email"]' }],
     output: "packages/dms-saas/docs/images/captures/login.webp",
   },
   {
     id: "pricing",
     route: "/pricing",
+    signedOut: true,
     output: "packages/dms-saas/docs/images/captures/pricing.webp",
   },
   {
     id: "terms",
     route: "/terms-of-use",
+    signedOut: true,
     output: "packages/dms-saas/docs/images/captures/terms.webp",
   },
 ]);
