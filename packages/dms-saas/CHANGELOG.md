@@ -1,5 +1,54 @@
 # Changelog
 
+## v0.22.0
+
+[compare changes](https://github.com/AntelopeJS/dms-saas/compare/v0.21.0...v0.22.0)
+
+### 🚀 Enhancements
+
+- **workspaces:** Record who suspended a workspace, and align plan and registration rules ([#457](https://github.com/AntelopeJS/dms-saas/pull/457))
+- Run on dms 0.33.0 and interface-dms 0.23.0 ([#458](https://github.com/AntelopeJS/dms-saas/pull/458))
+
+### 🩹 Fixes
+
+- Say that a free trial asks for a card, restore the Stripe outage message ([#452](https://github.com/AntelopeJS/dms-saas/pull/452))
+- **frontend:** Ask for the credit note preview once ([#454](https://github.com/AntelopeJS/dms-saas/pull/454))
+- **docs:** Pass the Helio demo onboarding in the capture script ([#455](https://github.com/AntelopeJS/dms-saas/pull/455))
+- **workspaces:** Follow the DMS 0.33 invitation rules ([#459](https://github.com/AntelopeJS/dms-saas/pull/459))
+- **plan-changes:** Let a plan change go through after a server was killed ([#446](https://github.com/AntelopeJS/dms-saas/pull/446))
+- **interface-dms-saas:** Keep the hidden filter working when DataType.filter takes one object ([#447](https://github.com/AntelopeJS/dms-saas/pull/447))
+
+### 💅 Refactors
+
+- Import each name from where it is declared ([#450](https://github.com/AntelopeJS/dms-saas/pull/450))
+
+### 📖 Documentation
+
+- **saas:** Go from 20 pages to 12 ([#448](https://github.com/AntelopeJS/dms-saas/pull/448))
+
+### 🏡 Chore
+
+- **playground:** Send mail with nodemailer 0.1.0 ([#444](https://github.com/AntelopeJS/dms-saas/pull/444))
+- **deps:** Update antelopejs packages ([#456](https://github.com/AntelopeJS/dms-saas/pull/456))
+- **interface:** Check exports with antelopejs-check-exports ([#451](https://github.com/AntelopeJS/dms-saas/pull/451))
+
+### ✅ Tests
+
+- **plans:** Wait for the migration before deleting the retired plan ([#453](https://github.com/AntelopeJS/dms-saas/pull/453))
+
+### 🤖 CI
+
+- Run the unit suite through pnpm test ([#445](https://github.com/AntelopeJS/dms-saas/pull/445))
+
+#### ⚠️ Breaking Changes
+
+- Run on dms 0.33.0 and interface-dms 0.23.0 ([#458](https://github.com/AntelopeJS/dms-saas/pull/458))
+- **workspaces:** Follow the DMS 0.33 invitation rules ([#459](https://github.com/AntelopeJS/dms-saas/pull/459))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.21.0
 
 [compare changes](https://github.com/AntelopeJS/dms-saas/compare/v0.20.2...v0.21.0)
