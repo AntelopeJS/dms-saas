@@ -20,7 +20,7 @@ import {
   TenantSubscriptionModel,
 } from "../../db";
 import { getStripeClient } from "../../stripe/client";
-import { isComplimentarySubscription } from "../../workspaces/complimentary";
+import { isComplimentarySubscription } from "@antelopejs/interface-dms-saas/billing";
 
 const HTTP_BAD_REQUEST = 400;
 const HTTP_PAYMENT_REQUIRED = 402;

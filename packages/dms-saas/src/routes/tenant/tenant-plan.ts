@@ -45,10 +45,8 @@ import {
   canResubscribe,
   canStartFirstPaidSubscription,
 } from "../../workspaces/first-payment";
-import {
-  isComplimentaryPlanLocked,
-  isComplimentarySubscription,
-} from "../../workspaces/complimentary";
+import { isComplimentarySubscription } from "@antelopejs/interface-dms-saas/billing";
+import { isComplimentaryPlanLocked } from "../../workspaces/complimentary";
 import {
   CONTENT_LANGUAGE_HEADER,
   type RequestHeaderValue,

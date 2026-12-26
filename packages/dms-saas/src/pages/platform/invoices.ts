@@ -10,7 +10,7 @@ import { ButtonVariant } from "@antelopejs/interface-dms/base/types/button";
 import { invoicesDataAPI } from "../../data-api";
 import { INVOICE_STATUSES } from "../../db";
 import { statusLabelKey } from "../../utils";
-import { SAAS_MODULE_ID } from "../module";
+import { SAAS_MODULE_ID } from "@antelopejs/interface-dms-saas/page-definitions";
 import { billingCategory } from "./categories";
 
 const TEXT = "$saas.operator_billing.invoices";

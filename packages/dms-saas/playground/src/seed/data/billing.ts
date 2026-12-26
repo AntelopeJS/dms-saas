@@ -1,5 +1,5 @@
-import { PLAN_IDS } from "./catalogue";
-import { WORKSPACE_IDS } from "./workspaces";
+import { PLAN_IDS as P } from "./catalogue";
+import { WORKSPACE_IDS as W } from "./workspaces";
 import type {
   DayOffset,
   SeedCreditNote,
@@ -13,9 +13,6 @@ const FRENCH_VAT_RATE = 20;
 const REVERSE_CHARGE_RATE = 0;
 const BILLING_CYCLE_DAYS = 30;
 const YEAR_DAYS = 365;
-
-const W = WORKSPACE_IDS;
-const P = PLAN_IDS;
 
 interface RecurringInvoices {
   idPrefix: string;

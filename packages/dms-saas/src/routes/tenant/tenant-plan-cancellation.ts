@@ -19,7 +19,7 @@ import {
 } from "../../db";
 import { clearPendingPlanChange } from "../../plan-changes";
 import { setSubscriptionCancelAtPeriodEnd } from "../../stripe/plan-schedule";
-import { isComplimentarySubscription } from "../../workspaces/complimentary";
+import { isComplimentarySubscription } from "@antelopejs/interface-dms-saas/billing";
 import {
   HTTP_BAD_REQUEST,
   HTTP_CONFLICT,

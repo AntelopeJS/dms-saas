@@ -17,10 +17,13 @@ import type {
   TopListItem,
 } from "@antelopejs/interface-dms/base";
 import { getReportingCurrency } from "../../config";
-import { InvoiceModel, PlanMigrationModel } from "../../db";
+import {
+  InvoiceModel,
+  PlanMigrationModel,
+  type TenantBillingState,
+} from "../../db";
 import { buildActivityFeed, parseActivityKind } from "../../metrics/activity";
 import {
-  type DirectoryRow,
   loadDirectoryRows,
   nameWorkspaces,
   summariseDirectory,
@@ -120,7 +123,10 @@ function earliestStart(...ranges: Array<{ from: Date } | null>): Date {
 
 /** Platform-wide figures of the back-office dashboard. */
 export class SaasDashboardController extends Controller("/api/saas/dashboard") {
-  private async summary(): Promise<{ rows: DirectoryRow[]; currency: string }> {
+  private async summary(): Promise<{
+    rows: TenantBillingState[];
+    currency: string;
+  }> {
     return {
       rows: await loadDirectoryRows(),
       currency: getReportingCurrency(),

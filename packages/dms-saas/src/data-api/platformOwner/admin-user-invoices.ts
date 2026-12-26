@@ -34,7 +34,7 @@ import {
   statusPillDisplay,
   statusType,
 } from "../../utils";
-import { HiddenStringFilter } from "./hidden-filter";
+import { HiddenStringFilter } from "@antelopejs/interface-dms-saas/hidden-filter";
 
 const FIRST_MEMBERSHIP_INDEX = 0;
 

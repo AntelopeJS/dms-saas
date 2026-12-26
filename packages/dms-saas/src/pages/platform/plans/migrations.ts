@@ -22,7 +22,7 @@ import {
   MIGRATION_WORKSPACE_TONES,
 } from "../../../plans/migration-detail";
 import { PLAN_MIGRATION_TOPIC } from "../../../plans/migration-realtime";
-import { SAAS_MODULE_ID } from "../../module";
+import { SAAS_MODULE_ID } from "@antelopejs/interface-dms-saas/page-definitions";
 import { catalogCategory } from "../categories";
 import { PLANS_PAGE_PATH } from "../paths";
 import { blockMeta } from "../../block-meta";

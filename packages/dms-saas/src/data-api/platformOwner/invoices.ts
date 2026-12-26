@@ -46,7 +46,7 @@ import {
   statusType,
 } from "../../utils";
 import { invoiceStatusDetail, invoiceWorkspaceDetail } from "./invoice-cells";
-import { HiddenStringFilter } from "./hidden-filter";
+import { HiddenStringFilter } from "@antelopejs/interface-dms-saas/hidden-filter";
 import { withTableScope } from "./table-scope";
 import { INVOICE_GUARDS, INVOICE_LIST_OPTIONS } from "./invoice-options";
 import {

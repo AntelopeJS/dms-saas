@@ -3,12 +3,12 @@ import { randomUUID } from "node:crypto";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { describe, expect, it } from "vitest";
 import { type TenantSubscription, TenantSubscriptionModel } from "../src/db";
+import { isComplimentarySubscription } from "@antelopejs/interface-dms-saas/billing";
 import {
   activatePaidUsage,
   canRecoverComplimentarySubscription,
   closePaidUsagePeriods,
   isComplimentaryPlanLocked,
-  isComplimentarySubscription,
 } from "../src/workspaces/complimentary";
 import { clipInvoiceUsageWindow } from "../src/invoice-line-items/billing-window";
 import { GetTenantBillingPeriod } from "../src/implementations/dms-saas/billing";

@@ -1,6 +1,4 @@
 import { RegisterModule } from "@antelopejs/interface-dms/page";
-import { SAAS_MODULE_DEFINITION, SAAS_MODULE_ID } from "./definitions";
-
-export { SAAS_MODULE_ID };
+import { SAAS_MODULE_DEFINITION } from "@antelopejs/interface-dms-saas/page-definitions";
 
 export const saasModule = RegisterModule(SAAS_MODULE_DEFINITION.registration);

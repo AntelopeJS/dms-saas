@@ -23,7 +23,7 @@ import {
   type WorkspaceCheckoutSession,
 } from "../../stripe/workspace-checkout";
 import { hashEmail } from "../../utils";
-import { isComplimentarySubscription } from "../../workspaces/complimentary";
+import { isComplimentarySubscription } from "@antelopejs/interface-dms-saas/billing";
 import {
   TrialIdentityModel,
   trialIdentityId,

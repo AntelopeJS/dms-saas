@@ -8,7 +8,7 @@ import { DefaultLayout } from "@antelopejs/interface-dms/base/layouts";
 import { ButtonVariant } from "@antelopejs/interface-dms/base/types/button";
 import { creditNotesDataAPI } from "../../data-api";
 import { statusLabelKey } from "../../utils";
-import { SAAS_MODULE_ID } from "../module";
+import { SAAS_MODULE_ID } from "@antelopejs/interface-dms-saas/page-definitions";
 import { billingCategory } from "./categories";
 import { INVOICES_PAGE_PATH } from "./paths";
 

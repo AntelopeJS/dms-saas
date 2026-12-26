@@ -1,6 +1,5 @@
-import type { Invoice } from "../db";
+import type { Invoice, TenantBillingState } from "../db";
 import { MS_PER_DAY } from "../utils/time";
-import type { DirectoryRow } from "./directory-summary";
 import { type ReportingTotal, sumInReportingCurrency } from "./normalised-mrr";
 import { fromMinorUnits } from "../utils/money";
 import { isString } from "../utils/primitive-guards";
@@ -318,7 +317,7 @@ export function paidInvoicesChart(
  * plus what was lost: the module keeps no MRR history to read it from.
  */
 export function churnOver(
-  rows: DirectoryRow[],
+  rows: TenantBillingState[],
   range: PeriodRange,
   currentMrr: ReportingTotal,
 ): ChurnFigures {
@@ -348,7 +347,7 @@ export function churnOver(
  * over that window and how far it moved: nothing to compare without one.
  */
 export function churnKpi(
-  rows: DirectoryRow[],
+  rows: TenantBillingState[],
   period: PeriodQuery,
   currentMrr: ReportingTotal,
 ): KpiCardPayload {

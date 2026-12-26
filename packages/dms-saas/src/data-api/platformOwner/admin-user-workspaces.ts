@@ -34,7 +34,7 @@ import {
   TenantSubscriptionModel,
 } from "../../db";
 import { getRowInstance, statusPillDisplay, statusType } from "../../utils";
-import { HiddenStringFilter } from "./hidden-filter";
+import { HiddenStringFilter } from "@antelopejs/interface-dms-saas/hidden-filter";
 
 const NO_PLAN = "—";
 /** Column sizes: the five columns fit beside the sidebar of the user page. */

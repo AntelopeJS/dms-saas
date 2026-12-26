@@ -4,13 +4,10 @@ import {
   type LegalDocumentKey,
   type LegalDocuments,
 } from "@antelopejs/interface-dms-saas/db";
-import { PLAN_IDS } from "./catalogue";
+import { PLAN_IDS as P } from "./catalogue";
 import { ADMIN_ID, HUGO_ID, SOFIA_ID } from "./people";
-import { WORKSPACE_IDS } from "./workspaces";
+import { WORKSPACE_IDS as W } from "./workspaces";
 import type { SeedPlanMigration, SeedPlatformNote, SeedSegment } from "./types";
-
-const W = WORKSPACE_IDS;
-const P = PLAN_IDS;
 
 export type SeedBillingSettings = Omit<
   BillingSettings,

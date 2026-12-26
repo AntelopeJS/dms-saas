@@ -9,7 +9,7 @@ import { DefaultLayout } from "@antelopejs/interface-dms/base/layouts";
 import { workspacesDataAPI } from "../../../data-api";
 import { WORKSPACE_VIEW_IDS } from "../../../metrics/headline-items";
 import { WORKSPACE_STATUS_ORDER } from "../../../utils/status-vocabulary";
-import { SAAS_MODULE_ID } from "../../module";
+import { SAAS_MODULE_ID } from "@antelopejs/interface-dms-saas/page-definitions";
 import { customersCategory } from "../categories";
 import { WORKSPACES_PAGE_PATH } from "../paths";
 import {

@@ -15,7 +15,7 @@ import {
 } from "../../db";
 import { type BillingRules, defaultBillingRules } from "../../operator-billing";
 import { FormInsightType } from "../../utils";
-import { SAAS_MODULE_ID } from "../module";
+import { SAAS_MODULE_ID } from "@antelopejs/interface-dms-saas/page-definitions";
 import { configurationCategory } from "./categories";
 import { ownValue } from "../../utils/own-value";
 

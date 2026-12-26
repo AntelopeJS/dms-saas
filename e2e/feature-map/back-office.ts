@@ -28,7 +28,6 @@ export const covers = [
   "packages/dms-saas/src/data-api/platformOwner/members.ts",
   "packages/dms-saas/src/data-api/platformOwner/invitations.ts",
   "packages/dms-saas/src/data-api/platformOwner/table-scope.ts",
-  "packages/dms-saas/src/data-api/platformOwner/hidden-filter.ts",
   "packages/dms-saas/frontend-vue/app/components/WorkspaceAdminCreateModal.vue",
   "packages/dms-saas/frontend-vue/app/components/WorkspaceDetailHeader.vue",
   "packages/dms-saas/frontend-vue/app/components/WorkspaceOperatorActions.vue",

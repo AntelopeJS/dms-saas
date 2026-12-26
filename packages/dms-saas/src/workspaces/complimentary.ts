@@ -1,6 +1,5 @@
 import type { PaidUsagePeriod, TenantSubscription } from "../db";
 import { isComplimentarySubscription } from "@antelopejs/interface-dms-saas/billing";
-export { isComplimentarySubscription } from "@antelopejs/interface-dms-saas/billing";
 
 /** Expiry unlocks conversion even before the expiration cron runs. */
 export function isComplimentaryPlanLocked(
