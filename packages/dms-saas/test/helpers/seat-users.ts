@@ -8,7 +8,7 @@ export async function pendingInvites(tenantId: string): Promise<UserInvite[]> {
   return GetModel(UserInviteModel, tenantId).getAll();
 }
 
-/** Stores a user, a platform owner when asked; returns its id. */
+/** Stores a user who validated their address, a platform owner when asked; returns its id. */
 export async function insertUser(
   email: string,
   isPlatformOwner = false,
@@ -19,6 +19,7 @@ export async function insertUser(
     email,
     name: "Invitee",
     language: "en",
+    isValidated: true,
     owner: isPlatformOwner,
   });
   return userId;
