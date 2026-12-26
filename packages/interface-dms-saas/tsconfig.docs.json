@@ -1,7 +1,7 @@
 {
-  "extends": "../tsconfig.json",
+  "extends": "./tsconfig.json",
   "compilerOptions": {
-    "rootDir": "..",
+    "rootDir": ".",
     "module": "esnext",
     "moduleResolution": "bundler",
     "noUnusedLocals": false,
@@ -11,9 +11,9 @@
     "declaration": false,
     "noEmit": true,
     "paths": {
-      "@antelopejs/interface-dms-saas": ["../src/index.ts"],
-      "@antelopejs/interface-dms-saas/*": ["../src/*"]
+      "@antelopejs/interface-dms-saas": ["./src/index.ts"],
+      "@antelopejs/interface-dms-saas/*": ["./src/*"]
     }
   },
-  "include": ["../src/**/*.ts", "./**/*.ts"]
+  "include": ["src/**/*.ts"]
 }

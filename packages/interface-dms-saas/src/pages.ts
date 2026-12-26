@@ -69,6 +69,7 @@ export const tenantBillingPageAnchorPaths: Readonly<
 export interface TenantBillingPageExtensionComponentBase {
   key: string;
   component: Component;
+  /** Rank among the blocks added at the same place. Defaults to 0. */
   order?: number;
 }
 
@@ -162,7 +163,8 @@ function toPageExtensionComponent(
 
 /**
  * Register components on the tenant billing page without importing its
- * controller class. Registration may happen before the page itself loads.
+ * controller class. Registration may happen before the page itself loads. Call
+ * the `unregister` of the handle in your module's `stop()`.
  */
 export function RegisterTenantBillingPageExtension(
   extension: TenantBillingPageExtension,
@@ -178,7 +180,11 @@ export function RegisterTenantBillingPageExtension(
   };
 }
 
-/** Register module-owned blocks on the platform workspace detail page. */
+/**
+ * Register module-owned blocks on the platform workspace detail page. It grants
+ * no access: the page stays reserved to platform owners. Call the `unregister`
+ * of the handle in your module's `stop()`.
+ */
 export function RegisterPlatformWorkspaceDetailPageExtension(
   extension: PlatformWorkspaceDetailPageExtension,
 ): PlatformWorkspaceDetailPageExtensionRegistration {

@@ -39,8 +39,7 @@ jobs:
         packages/dms-saas/README.md
         packages/dms-saas/docs
         packages/interface-dms-saas/README.md
-        packages/interface-dms-saas/docs
-      docs-typescript-project: packages/interface-dms-saas/docs/tsconfig.json
+      docs-typescript-project: packages/interface-dms-saas/tsconfig.docs.json
       renovate-sync: false
       single-job: false
       test-shards: 2

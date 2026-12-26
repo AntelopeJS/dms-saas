@@ -15,7 +15,9 @@ const STRING_TYPE = new DefaultDataTypes.StringType();
  * every instance/user (see interface-data-api components: filters are kept only
  * when `name in meta.filters`).
  *
- * The decorator targets the controller prototype, not its field values.
+ * The decorator targets the controller prototype, not its field values. It
+ * authorizes nobody: the route still checks that the user may read the tenant
+ * that the filter names.
  */
 export function HiddenStringFilter(): PropertyDecorator {
   return Filter<{}>(STRING_TYPE.filter.bind(STRING_TYPE));

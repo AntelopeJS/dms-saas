@@ -88,14 +88,15 @@ The module calls Stripe with the API version `2026-08-26.dahlia`. Before upgradi
 
 ## Documentation
 
-- [Introduction](https://dms.antelopejs.com/docs/modules/saas/introduction)
-- [Installation](https://dms.antelopejs.com/docs/modules/saas/installation)
+- [Introduction and install](https://dms.antelopejs.com/docs/modules/saas/introduction)
 - [Configuration](https://dms.antelopejs.com/docs/modules/saas/configuration)
-- [Usage](https://dms.antelopejs.com/docs/modules/saas/usage/public-screens)
-- [Extending](https://dms.antelopejs.com/docs/modules/saas/extending)
-- [FAQ](https://dms.antelopejs.com/docs/modules/saas/faq)
+- [Workspaces and users](https://dms.antelopejs.com/docs/modules/saas/workspaces)
+- [Plans and features](https://dms.antelopejs.com/docs/modules/saas/plans)
 - [Stripe](https://dms.antelopejs.com/docs/modules/saas/stripe)
 - [Operations](https://dms.antelopejs.com/docs/modules/saas/operations)
+- [Extending](https://dms.antelopejs.com/docs/modules/saas/extending)
+- [Lifecycle and usage billing](https://dms.antelopejs.com/docs/modules/saas/lifecycle-and-billing)
+- [Troubleshooting](https://dms.antelopejs.com/docs/modules/saas/faq)
 
 The guide's sources live in [`packages/dms-saas/docs`](https://github.com/AntelopeJS/dms-saas/tree/main/packages/dms-saas/docs). The module ships the `dms-saas` Claude Code skill in [`packages/dms-saas/skills`](https://github.com/AntelopeJS/dms-saas/tree/main/packages/dms-saas/skills), declared under `antelopeJs.skills`.
 

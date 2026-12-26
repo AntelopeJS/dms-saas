@@ -80,23 +80,21 @@ The module calls Stripe with the API version `2026-08-26.dahlia`. Before upgradi
 
 ## Documentation
 
-- [Consumer reference](./packages/interface-dms-saas/docs/1.index.md)
-- [Introduction](https://dms.antelopejs.com/docs/modules/saas/introduction)
-- [Installation](https://dms.antelopejs.com/docs/modules/saas/installation)
+- [Introduction and install](https://dms.antelopejs.com/docs/modules/saas/introduction)
 - [Configuration](https://dms.antelopejs.com/docs/modules/saas/configuration)
-- [Usage](https://dms.antelopejs.com/docs/modules/saas/usage/public-screens)
-- [Extending](https://dms.antelopejs.com/docs/modules/saas/extending)
-- [FAQ](https://dms.antelopejs.com/docs/modules/saas/faq)
+- [Workspaces and users](https://dms.antelopejs.com/docs/modules/saas/workspaces)
+- [Plans and features](https://dms.antelopejs.com/docs/modules/saas/plans)
 - [Stripe](https://dms.antelopejs.com/docs/modules/saas/stripe)
 - [Operations](https://dms.antelopejs.com/docs/modules/saas/operations)
+- [Extending](https://dms.antelopejs.com/docs/modules/saas/extending)
+- [Lifecycle and usage billing](https://dms.antelopejs.com/docs/modules/saas/lifecycle-and-billing)
+- [Troubleshooting](https://dms.antelopejs.com/docs/modules/saas/faq)
 
 The guide's sources live in [`packages/dms-saas/docs`](./packages/dms-saas/docs). The module ships the `dms-saas` Claude Code skill in [`packages/dms-saas/skills`](./packages/dms-saas/skills), declared under `antelopeJs.skills`.
 
 ## Contributing
 
-Read [CONTRIBUTING.md](./CONTRIBUTING.md) before opening a pull request. One install from the repository root covers the module, the interface and the shipped Vue frontend. The root lockfile covers this workspace, and the frontend keeps its own lockfile for standalone consumers. The playground is not a workspace package. It has its own lockfile, and CI does not install it.
-
-The playground connects to MongoDB at `mongodb://localhost:27017` unless `MONGO_URL` is set, in the environment or in `packages/dms-saas/playground/.env`, and seeds a data set on its first start (sign in as `admin@example.com` with the password `Playground-Admin-1!`).
+Read [CONTRIBUTING.md](./CONTRIBUTING.md) before opening a pull request. One install from the repository root covers the module, the interface and the shipped Vue frontend. The root lockfile covers this workspace, and the frontend keeps its own lockfile for standalone consumers. The [playground](#playground) is not a workspace package and has its own lockfile.
 
 ```bash
 pnpm install --frozen-lockfile
@@ -110,6 +108,14 @@ pnpm --dir ../.. run checks  # typecheck, lint, format, knip, tests, size, suppr
 pnpm test:unit     # the Vitest suite, against an in-memory MongoDB
 pnpm test:frontend  # builds the client, SSR and e-mail bundles with the DMS frontend source and typechecks them
 ```
+
+### Playground
+
+The playground runs the module with sample customers on every screen. It connects to MongoDB at `mongodb://localhost:27017`, unless you set `MONGO_URL` in the environment or in `packages/dms-saas/playground/.env`. The Stripe keys go in the same file, which is never committed. [`.env.example`](./packages/dms-saas/playground/.env.example) lists every variable.
+
+On its first start against an empty database, it writes its data set from `playground/src/seed`: features, plans, workspaces in every billing state, invoices, credit notes, plan migrations, segments and legal documents. Drop the database to start over. Sign in as `admin@example.com` with the password `Playground-Admin-1!`. This account is a platform admin and owns the `acme` workspace. The other seeded accounts have the same password.
+
+The Stripe ids of the data set are made up, so an action that calls Stripe fails on these workspaces. The scheduled jobs still apply to them: they suspend the past-due workspace and delete the cancelled one after their delays. To try the payment flows, set Stripe test keys and run `pnpm stripe:webhooks` in `packages/dms-saas`.
 
 <details>
 <summary>Repository notes</summary>

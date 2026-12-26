@@ -5,7 +5,13 @@ import {
 
 const CONSUMER_NAME_PATTERN = /^[a-z][a-z0-9._-]{2,63}$/;
 
-/** Tenant lifecycle transitions delivered to required consumers. */
+/**
+ * Tenant lifecycle transitions delivered to required consumers.
+ *
+ * `suspended` and `reactivation_requested` follow an operator, an automation or
+ * a guarded downgrade. The daily suspension of an unpaid workspace, the payment
+ * that lifts it and a cancellation deliver nothing.
+ */
 export const TENANT_LIFECYCLE_TRANSITIONS = [
   "created",
   "suspended",
@@ -19,6 +25,7 @@ export type TenantLifecycleTransition =
 /** Durable tenant lifecycle message delivered by dms-saas. */
 export interface TenantLifecycleMessage {
   tenantId: string;
+  /** The same on every delivery; `workspace-created:<tenantId>` for a creation. */
   operationId: string;
   transition: TenantLifecycleTransition;
   requestedAt: Date;
@@ -28,12 +35,17 @@ export interface TenantLifecycleMessage {
 
 /** Durable acknowledgement returned by a required lifecycle consumer. */
 export interface TenantLifecycleReceipt {
+  /** 1 to 200 characters; another value fails the delivery. */
   receiptId: string;
   effectiveAt?: Date;
 }
 
 /** Required consumer for tenant lifecycle deliveries. */
 export interface TenantLifecycleConsumer {
+  /**
+   * Stable and unique. 3 to 64 characters: a lower-case letter, then lower-case
+   * letters, digits, `.`, `_` or `-`.
+   */
   name: string;
   /** Transitions the consumer is delivered; every consumer opts in explicitly. */
   transitions: readonly TenantLifecycleTransition[];
@@ -71,11 +83,17 @@ export function UnregisterTenantLifecycleConsumer(name: string): void {
 /**
  * Register a required tenant lifecycle consumer. Suspension closes SaaS
  * access before delivery; reactivation keeps access closed until every
- * registered consumer has returned a durable receipt.
+ * consumer that lists `reactivation_requested` has returned a durable receipt.
  * Opt into `created` for post-provisioning delivery, after ownership, billing
  * records and pre-provisioning hooks succeed and the first invoice is paid
  * (or no payment is required). Delivery is at least once: deduplicate by
  * operationId and durably link resources before returning a receipt.
+ *
+ * Call it in `construct()`, and the `unregister` of its handle in `stop()`. The
+ * registration is held until dms-saas attaches, replayed when dms-saas is
+ * reloaded, and dropped when the registering module is unloaded.
+ *
+ * @throws When `name` is malformed
  */
 export function RegisterTenantLifecycleConsumer(
   consumer: TenantLifecycleConsumer,

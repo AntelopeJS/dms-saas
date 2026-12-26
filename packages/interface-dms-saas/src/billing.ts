@@ -23,8 +23,9 @@ export interface TenantBillingPeriod {
  * way renewal invoices clip their usage window: a period opened before the
  * paid usage started starts with it, and one a guarded downgrade or a closed
  * paid period ends early ends there. Null for a free or complimentary tenant,
- * or one whose period dms-saas has not recorded yet. Read-only; storage
- * errors propagate.
+ * for one whose period or paid usage dms-saas has not recorded yet, and when
+ * nothing is left of the period. A trusted read: it checks no user or
+ * membership and does not call Stripe. Storage errors propagate.
  */
 export const GetTenantBillingPeriod =
   InterfaceFunction<
@@ -68,7 +69,16 @@ export type TenantCustomerBalance =
   | AvailableTenantCustomerBalance
   | AbsentTenantCustomerBalance;
 
-/** Resolve the authorized current tenant's Stripe customer balance. */
+/**
+ * Reads the tenant's customer balance in Stripe, without charging or refunding
+ * anything. The caller vouches for `userId`, which is not authenticated here.
+ *
+ * Rejects with 403 `error.tenant_member_required` when the user is not a member
+ * of the tenant, with the 403 of the denying gate when `AssertTenantAccess`
+ * refuses, and with 502
+ * `saas.errors.billing.customer_balance_provider_unavailable` when Stripe
+ * fails: a failure is never an `absent` balance.
+ */
 export const GetTenantCustomerBalance =
   InterfaceFunction<
     (scope: TenantCustomerBalanceScope) => Promise<TenantCustomerBalance>
@@ -122,6 +132,7 @@ export interface UpcomingInvoiceTax {
   jurisdiction: string | null;
   /** Stripe taxability reason, e.g. `standard_rated`, `reverse_charge`. */
   taxabilityReason: string | null;
+  /** Whether the customer owes the tax: `amountMinorUnits` can then be 0. */
   isReverseCharge: boolean;
 }
 
@@ -200,8 +211,14 @@ export type UpcomingInvoicePreview =
   | UnavailableUpcomingInvoicePreview;
 
 /**
- * Resolve the authorized current tenant's upcoming invoice preview. Rejects
- * only a caller outside the tenant; Stripe failures resolve to `unavailable`.
+ * Previews the tenant's next invoice, with the usage up to the request. It
+ * creates no invoice and charges nothing. Usage providers are asked with
+ * `isPreview: true`. The answer can come from a cache in the database that
+ * every instance shares, so show its `computedAt`.
+ *
+ * The scope is checked as {@link GetTenantCustomerBalance} checks it. A refused
+ * scope or a storage error rejects; a Stripe failure resolves to
+ * `unavailable`.
  */
 export const GetUpcomingInvoicePreview =
   InterfaceFunction<
@@ -213,6 +230,13 @@ export const GetUpcomingInvoicePreview =
  * (plan, seats, MRR, renewal, owner) from its records as they are now. dms-saas
  * does it after every billing change of its own; a writer that bypasses it
  * (an import, a seed) calls it once its rows are written.
+ *
+ * The call is trusted: the caller authorizes the tenant first. It can emit the
+ * `saas.billing-state-changed` and `saas.plan-changed` automation events. It
+ * changes nothing in Stripe, delivers no lifecycle message and drops no cached
+ * invoice preview. A workspace deleted or being deleted is left as it is.
+ * Rejects on a storage error, and when concurrent publications keep
+ * conflicting.
  */
 export const RecomputeTenantBillingState =
   InterfaceFunction<(tenantId: string) => Promise<void>>();

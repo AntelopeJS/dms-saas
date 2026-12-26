@@ -23,7 +23,6 @@
     "dist",
     "!dist/.tsbuildinfo",
     "!dist/**/*.map",
-    "docs",
     "package.json",
     "README.md",
     "LICENSE"

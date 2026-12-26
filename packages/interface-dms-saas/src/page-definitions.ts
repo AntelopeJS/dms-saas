@@ -6,6 +6,7 @@ interface SaasModuleDefinition {
   registration: ModuleInfo;
 }
 
+/** Describes the `/modules` root page. It registers nothing. */
 export const MODULES_ROOT_DEFINITION: PageInfo = {
   id: "modules",
   fullId: "modules",
@@ -25,8 +26,10 @@ export const MODULES_ROOT_DEFINITION: PageInfo = {
   bypassTenantAccessGate: undefined,
 };
 
+/** Id of the SaaS module in the back office. */
 export const SAAS_MODULE_ID = "saas";
 
+/** Describes the SaaS module root and how it is registered. It registers nothing. */
 export const SAAS_MODULE_DEFINITION: SaasModuleDefinition = {
   fullId: `${MODULES_ROOT_DEFINITION.fullId}.${SAAS_MODULE_ID}`,
   fullSlug: `${MODULES_ROOT_DEFINITION.fullSlug}/${SAAS_MODULE_ID}`,
