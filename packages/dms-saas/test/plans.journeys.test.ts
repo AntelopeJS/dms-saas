@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { expect, test } from "./journeys/journey.ts";
 import {
+  completedMigration,
   createCappedPlan,
   createPlansFromPaddedNames,
   offeredPlan,
@@ -316,6 +317,16 @@ test("a-retired-plans-workspaces-move-and-the-plan-can-then-go", async ({
     )
     .toMatchObject({ workspaces: 2 });
 
+  const early = await saas(
+    journey,
+    "delete the plan before retiring it",
+    "DELETE",
+    `/plans/${source.id}`,
+  );
+  expect
+    .soft(early.status, "deleting a plan that holds workspaces: 409")
+    .toBe(409);
+
   const started = await retire("retire the source plan", {
     targetPlanId: target.id,
     confirmText: " source ",
@@ -350,6 +361,7 @@ test("a-retired-plans-workspaces-move-and-the-plan-can-then-go", async ({
     )
     .toBeOneOf([409, 200]);
 
+  await completedMigration(journey, migrationId);
   expect
     .soft(
       await settledPlan(journey, "mover", target.id),
