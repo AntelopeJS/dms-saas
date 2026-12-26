@@ -24,8 +24,8 @@ export interface OwnerInvitationEmail {
 }
 
 /**
- * The owner has no account yet, so the operator's language is the best guess at
- * theirs, as on the invitation itself.
+ * The invited owner's language is unknown, so the operator's is the best guess
+ * at theirs, as on the invitation itself.
  */
 function deliver(
   invitation: OwnerInvitationEmail,

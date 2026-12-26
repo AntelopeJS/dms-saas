@@ -14,7 +14,7 @@ export interface TenantBeingProvisionedPayload {
   /**
    * Account the workspace is provisioned for. Absent for the DMS `default`
    * tenant, created at startup, and for a workspace an operator creates for an
-   * owner who has no account yet.
+   * owner who is invited.
    */
   userId?: string;
   /**

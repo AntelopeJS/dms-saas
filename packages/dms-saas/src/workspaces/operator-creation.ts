@@ -65,17 +65,25 @@ export type OwnerLookup =
   | { kind: "existing"; name: string; workspaces: number }
   | { kind: "new"; invitationDays: number };
 
+/**
+ * The owner as the operator reads it. An invitation's token is left out: only
+ * the e-mail carries it, so the person who opens the link reads that mailbox.
+ */
+type CreatedOwner =
+  | Extract<InviteUserToTenantResult, { kind: "added" }>
+  | { kind: "invited"; inviteId: string };
+
 /** What creating the workspace did, for the operator's confirmation. */
 export interface CreatedWorkspace {
   tenantId: string;
-  owner: InviteUserToTenantResult;
+  owner: CreatedOwner;
   invitationEmail: OwnerInvitationEmailState;
   access: WorkspaceAccessModel;
 }
 
 /**
  * The owner's invitation e-mail when the request answers: on its way, or
- * none for an owner who already had an account.
+ * none for an owner added at once.
  */
 type OwnerInvitationEmailState = "sending" | null;
 
@@ -163,10 +171,15 @@ export async function loadPlanForAccess(
   return plan;
 }
 
-/** An existing account is added as owner; a new e-mail gets an invitation. */
+/**
+ * An account that has validated its address is added as owner. Any other
+ * e-mail gets an invitation, also when an account holds it.
+ */
 export async function lookUpOwner(email: string): Promise<OwnerLookup> {
   const user = await GetModel(UserModel).getByEmail(email);
-  if (!user) return { kind: "new", invitationDays: INVITE_EXPIRY_DAYS };
+  if (!user?.isValidated) {
+    return { kind: "new", invitationDays: INVITE_EXPIRY_DAYS };
+  }
   const memberships = await GetModel(
     TenantMemberModel,
     CROSS_INSTANCE,
@@ -201,8 +214,8 @@ async function insertSubscription(
 }
 
 /**
- * The owner has no account yet, so the operator's language is the best guess at
- * theirs; the email follows the language stored on the invitation.
+ * An invited owner's language is unknown, so the operator's is the best guess
+ * at theirs; the email follows the language stored on the invitation.
  */
 async function addOwner(
   tenantId: string,
@@ -215,7 +228,14 @@ async function addOwner(
     language: operator.language,
     roleIds: [],
     asTenantOwner: true,
+    callerEmailsLink: true,
   });
+}
+
+function describeOwner(owner: InviteUserToTenantResult): CreatedOwner {
+  return owner.kind === "added"
+    ? owner
+    : { kind: "invited", inviteId: owner.inviteId };
 }
 
 /**
@@ -244,8 +264,8 @@ function emailOwnerInvitation(
 /**
  * Runs the provisioning listeners once the workspace is complete, as the
  * self-serve signup does, then readies its creation gate: nothing is billed
- * on this path, so the gate waits for no payment. An invited owner has no
- * account yet, so the payload names no user. A refusing listener takes the
+ * on this path, so the gate waits for no payment. An invited owner has not
+ * joined yet, so the payload names no user. A refusing listener takes the
  * workspace down before its owner is e-mailed; when that unwinding stops
  * short, the operator is told the workspace may still be listed.
  */
@@ -277,12 +297,11 @@ async function provisionOperatorWorkspace(
 
 /**
  * Creates the workspace, its subscription and its owner (added or invited).
- * The owner has no account yet: their invitation is in the operator's
- * language, and so is the role they invite their own members with. The
- * creation gate goes in before the tenant row, so inventory consumers see the
- * workspace as committed only once it is provisioned, and lifecycle consumers
- * then receive `created`. The e-mail goes last, as it is about a workspace
- * complete with its plan.
+ * The invitation is in the operator's language, and so is the role the owner
+ * invites their own members with. The creation gate goes in before the tenant
+ * row, so inventory consumers see the workspace as committed only once it is
+ * provisioned, and lifecycle consumers then receive `created`. The e-mail goes
+ * last, as it is about a workspace complete with its plan.
  */
 export async function createWorkspaceForOwner(
   input: ValidatedWorkspaceInput,
@@ -306,5 +325,10 @@ export async function createWorkspaceForOwner(
     input,
     operator,
   );
-  return { tenantId, owner, invitationEmail, access: input.access };
+  return {
+    tenantId,
+    owner: describeOwner(owner),
+    invitationEmail,
+    access: input.access,
+  };
 }
