@@ -52,6 +52,7 @@ const texts = useCreditNoteTexts({
 
 const previewRead = useOnDemandRead<CreditNotePreview>(
 	() => `${PREVIEW_ENDPOINT}/${encodeURIComponent(props.rowData?._id ?? '')}`,
+	{ retry: 0 },
 )
 
 async function load(): Promise<void> {

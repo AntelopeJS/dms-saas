@@ -9,6 +9,8 @@ type OnDemandQuery = UseApiDataOptions<unknown>['query']
 
 export interface OnDemandReadOptions {
 	query?: OnDemandQuery
+	/** How many times a failed read is asked again by itself; one by default. */
+	retry?: number
 }
 
 export interface OnDemandRead<T> {
@@ -38,7 +40,11 @@ export function useOnDemandRead<T>(
 	url: OnDemandUrl,
 	options: OnDemandReadOptions = {},
 ): OnDemandRead<T> {
-	const request = useApiData<T>(url, { query: options.query, ...ON_DEMAND })
+	const request = useApiData<T>(url, {
+		query: options.query,
+		retry: options.retry,
+		...ON_DEMAND,
+	})
 
 	async function read(): Promise<T> {
 		await request.execute()
