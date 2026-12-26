@@ -7,7 +7,7 @@ OthersEnded ==
   /\ \A c \in Schedulers \cup Cancellers \cup Reconcilers : pc[c] = "done"
 
 (* landing.ts:175-177, then the branches of recoverInventoryPreparation
-   (landing.ts:114-160). The webhook of a Stripe cancellation (deferred.ts:321)
+   (landing.ts:114-160). The webhook of a Stripe cancellation (deferred.ts:333)
    and the cron (crons/reconcile-guarded-downgrades.ts) both call this. *)
 ReconcileRead(r) ==
   /\ pc[r] = "idle"

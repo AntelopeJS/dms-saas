@@ -9,6 +9,11 @@ interface ImpactEntry {
 	label: string
 }
 
+/** Suspended for an unpaid invoice: members already lost access. */
+function isAlreadySuspended(impact: SuspensionImpact): boolean {
+	return impact.status === 'suspended'
+}
+
 /** Words for what a confirmed action changes, in the UI locale. */
 function useImpactEntries() {
 	const { t, locale } = useI18n()
@@ -25,14 +30,16 @@ function useImpactEntries() {
 		const invoice = impact.nextInvoice
 		const owner = impact.owner?.name || impact.owner?.email
 		const entries: Array<ImpactEntry | null> = [
-			{
-				icon: 'i-ph-users',
-				label: t(
-					`${D}.suspend.impact_members`,
-					{ count: impact.members },
-					impact.members,
-				),
-			},
+			isAlreadySuspended(impact)
+				? null
+				: {
+						icon: 'i-ph-users',
+						label: t(
+							`${D}.suspend.impact_members`,
+							{ count: impact.members },
+							impact.members,
+						),
+					},
 			impact.stripeSubscriptionId
 				? {
 						icon: 'i-ph-pause-circle',
@@ -133,7 +140,9 @@ export function useWorkspaceActions(tenantId: string) {
 		const operationId = crypto.randomUUID()
 		return confirm({
 			title: t(`${D}.suspend.title`, { name: impact.workspaceName }),
-			description: t(`${D}.suspend.description`),
+			description: isAlreadySuspended(impact)
+				? t(`${D}.suspend.unpaid_description`)
+				: t(`${D}.suspend.description`),
 			icon: 'i-ph-prohibit',
 			color: 'error',
 			confirmLabel: t(`${D}.suspend.confirm`),
@@ -149,21 +158,30 @@ export function useWorkspaceActions(tenantId: string) {
 		})
 	}
 
+	function reactivationText(impact: SuspensionImpact): string {
+		if (impact.status === 'cancelled')
+			return t(`${D}.reactivate.cancelled_description`)
+		if (impact.suspendedSince)
+			return t(`${D}.reactivate.suspended_since`, {
+				date: day(impact.suspendedSince),
+				by: impact.suspendedBy ?? t(`${D}.reactivate.automatically`),
+			})
+		return impact.suspendedBy
+			? t(`${D}.reactivate.suspended_by`, { by: impact.suspendedBy })
+			: t(`${D}.reactivate.description`)
+	}
+
 	async function confirmReactivate(): Promise<boolean> {
 		const impact = await impactRead.read()
+		const isCancelled = impact.status === 'cancelled'
 		const operationId = crypto.randomUUID()
 		return confirm({
 			title: t(`${D}.reactivate.title`, { name: impact.workspaceName }),
-			description: impact.suspendedSince
-				? t(`${D}.reactivate.suspended_since`, {
-						date: day(impact.suspendedSince),
-						by: impact.suspendedBy ?? t(`${D}.reactivate.automatically`),
-					})
-				: t(`${D}.reactivate.description`),
+			description: reactivationText(impact),
 			icon: 'i-ph-play-circle',
 			color: 'primary',
 			confirmLabel: t(`${D}.reactivate.confirm`),
-			impact: reactivationImpact(impact),
+			impact: isCancelled ? [] : reactivationImpact(impact),
 			onConfirm: async () => {
 				await $authFetch(`${base}/unsuspend`, {
 					method: 'POST',

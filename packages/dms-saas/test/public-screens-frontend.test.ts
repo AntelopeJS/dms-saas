@@ -199,10 +199,12 @@ describe("public routes", () => {
   });
 
   it("keeps redirects on this site", () => {
-    expect(isInAppPath("/pricing")).toBe(true);
-    expect(isInAppPath("//evil.example")).toBe(false);
-    expect(isInAppPath("/\\evil.example")).toBe(false);
-    expect(isInAppPath("https://evil.example")).toBe(false);
+    expect(isInAppPath("/pricing", "https://app.example")).toBe(true);
+    expect(isInAppPath("//evil.example", "https://app.example")).toBe(false);
+    expect(isInAppPath("/\\evil.example", "https://app.example")).toBe(false);
+    expect(isInAppPath("https://evil.example", "https://app.example")).toBe(
+      false,
+    );
   });
 });
 

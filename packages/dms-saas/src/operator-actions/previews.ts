@@ -12,15 +12,12 @@ import {
   loadWorkspaceOperatorView,
   type WorkspaceOperatorView,
 } from "../workspaces/operator-view";
-import { OperatorActionModel } from "./db/operator-action.model";
-import type { OperatorAction } from "./db/operator-action.table";
+import { loadOperatorSuspension } from "../workspaces/suspension-origin";
 import { isPlanOpenToWorkspace } from "../plans/plan-audience";
 import { localizePlan } from "@antelopejs/interface-dms-saas/plans";
 
 const HTTP_BAD_REQUEST = 400;
 const MONTHS_PER_YEAR = 12;
-const SUCCEEDED_STATUS = "succeeded";
-const SUSPEND_ACTION = "workspace.suspend";
 
 /** The next invoice of a workspace, as Stripe previews it. */
 export interface NextInvoiceRef {
@@ -43,7 +40,9 @@ export interface SuspensionImpact {
   stripeSubscriptionId: string | null;
   nextInvoice: NextInvoiceRef | null;
   owner: OwnerRef | null;
+  /** When {@link suspendedBy} suspended it, or when it went unpaid. */
   suspendedSince: string | null;
+  /** The operator or automation; null when the unpaid-invoice rule did. */
   suspendedBy: string | null;
 }
 
@@ -130,54 +129,31 @@ function ownerOf(view: WorkspaceOperatorView): OwnerRef | null {
     : null;
 }
 
-async function lastSuspension(
-  tenantId: string,
-): Promise<OperatorAction | undefined> {
-  const suspensions = () =>
-    GetModel(OperatorActionModel)
-      .table.getAll(tenantId, "tenantId")
-      .filter((row) =>
-        row
-          .key("action")
-          .eq(SUSPEND_ACTION)
-          .and(row.key("status").eq(SUCCEEDED_STATUS)),
-      );
-  const latest: OperatorAction | null = await suspensions()
-    .orderBy("createdAt", "desc")
-    .nth(0)
-    .default(null)
-    .run();
-  if (!latest) return undefined;
-  const first: OperatorAction | null = await suspensions()
-    .filter((row) => row.key("createdAt").eq(latest.createdAt))
-    .orderBy("_id", "asc")
-    .nth(0)
-    .default(null)
-    .run();
-  return first ?? latest;
-}
-
 /** Who loses access, what Stripe stops and who is told, for one workspace. */
 export async function loadSuspensionImpact(
   tenantId: string,
 ): Promise<SuspensionImpact> {
   const view = await loadWorkspaceOperatorView(tenantId);
+  const { subscription } = view;
   const isSuspended = view.billingState === "suspended";
-  const [preview, suspension] = await Promise.all([
+  const [preview, operatorSuspension] = await Promise.all([
     safeUpcomingInvoice(tenantId),
-    isSuspended ? lastSuspension(tenantId) : undefined,
+    isSuspended && subscription
+      ? loadOperatorSuspension(tenantId, subscription)
+      : undefined,
   ]);
+  const suspension =
+    operatorSuspension ??
+    (isSuspended ? { since: view.directory.stateSince, by: null } : undefined);
   return {
     workspaceName: view.tenant.name,
     status: view.billingState,
     members: view.seats.members,
-    stripeSubscriptionId: view.subscription?.stripeSubscriptionId ?? null,
+    stripeSubscriptionId: subscription?.stripeSubscriptionId ?? null,
     nextInvoice: nextInvoiceOf(preview),
     owner: ownerOf(view),
-    suspendedSince: isSuspended
-      ? (view.directory.stateSince?.toISOString() ?? null)
-      : null,
-    suspendedBy: suspension?.actorEmail ?? null,
+    suspendedSince: suspension?.since?.toISOString() ?? null,
+    suspendedBy: suspension?.by ?? null,
   };
 }
 

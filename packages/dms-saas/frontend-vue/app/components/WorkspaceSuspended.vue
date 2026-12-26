@@ -25,6 +25,8 @@ const PLAN_CHOICE_REASONS = new Set([
 	'complimentary_expired',
 ])
 const DELETED_REASON = 'deleted'
+/** Nothing its owner pays or chooses reopens the workspace. */
+const OPERATOR_REASON = 'suspended_by_operator'
 const PENDING_PAYMENT_REASON = 'pending_payment'
 
 interface PortalSession {
@@ -286,7 +288,29 @@ onMounted(enterWhenUnblocked)
 				</p>
 
 				<section
-					v-if="access.isTenantOwner"
+					v-if="reason === OPERATOR_REASON"
+					class="border-default border-t-thin flex flex-col gap-3 pt-4"
+				>
+					<DmsEyebrowLabel
+						as="h2"
+						:label="$t('saas.public.suspended.operator.title')"
+					/>
+					<p class="text-muted text-md">
+						{{ $t('saas.public.suspended.operator.contact') }}
+					</p>
+					<div v-if="access.isTenantOwner" class="flex">
+						<UButton
+							:to="BILLING_PATH"
+							icon="i-ph-credit-card"
+							color="neutral"
+							variant="outline"
+							:label="$t('saas.public.suspended.owner.view_billing')"
+						/>
+					</div>
+				</section>
+
+				<section
+					v-else-if="access.isTenantOwner"
 					class="border-default border-t-thin flex flex-col gap-3 pt-4"
 				>
 					<DmsEyebrowLabel

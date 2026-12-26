@@ -217,6 +217,7 @@
 				"reason": {
 					"unpaid_invoice": "Invoice {invoice} of {amount} could not be charged. The workspace is closed, but its data and configuration are fully preserved. Paying it restores access immediately.",
 					"suspended": "This workspace was suspended because of a billing issue. Its data and configuration are preserved until the situation is resolved.",
+					"suspended_by_operator": "This workspace was suspended by the platform's team. Its data and configuration are preserved. Paying an invoice or choosing a plan does not reopen it.",
 					"pending_payment": "This workspace is waiting for its first payment. Access opens as soon as it is completed.",
 					"cancelled": "This workspace's subscription was cancelled, so access is closed. Its data is kept for now: choosing a plan again reopens it.",
 					"deleted_by_you": "You deleted this workspace on {date}. You can restore it until {until} by choosing a plan again; its data is deleted after that.",
@@ -229,6 +230,7 @@
 					"payment_failed": "Payment failed",
 					"complimentary_ended": "Complimentary access ended",
 					"suspended": "Workspace suspended after the grace period",
+					"suspended_by_operator": "Workspace suspended by the platform's team",
 					"awaiting_payment": "Workspace created, waiting for its first payment",
 					"cancelled": "Subscription cancelled",
 					"deleted": "Workspace deleted by its owner",
@@ -251,6 +253,10 @@
 					},
 					"manage_in_stripe": "Manage in Stripe",
 					"portal_failed": "We couldn't open Stripe"
+				},
+				"operator": {
+					"title": "Only the platform's team can restore access",
+					"contact": "Contact the support of your platform to reopen this workspace."
 				},
 				"member": {
 					"title": "Only the workspace owner can restore access",

@@ -67,8 +67,8 @@ const BUSINESS_CUSTOMER_TYPE: TenantCustomerType = "business";
 const SUSPENDED_STATUS: TenantSubscriptionStatus = "suspended";
 const CANCELLED_STATUS: TenantSubscriptionStatus = "cancelled";
 /**
- * States a failed charge must not move back to past_due: only a payment
- * reopens a suspended workspace, and nothing reopens a cancelled one.
+ * States a failed charge must not move back to past_due: only a payment or an
+ * operator reopens a suspended workspace, and nothing reopens a cancelled one.
  */
 const STATUSES_KEPT_ON_PAYMENT_FAILURE = new Set<TenantSubscriptionStatus>([
   CANCELLED_STATUS,
@@ -352,7 +352,7 @@ async function handleTrialTransition(
   eventId: string,
 ): Promise<void> {
   if (TRIAL_BLOCKED_STRIPE_STATUSES.has(subscription.status)) {
-    await updateSubscriptionStatus(tenantId, PAST_DUE_STATUS);
+    if (!(await updateSubscriptionStatus(tenantId, PAST_DUE_STATUS))) return;
     await deliverBestEffort(
       notifyTenantOwners(tenantId, trialEndedBlockedSubject, {
         eventId: `saas:trial-ended:${eventId}`,

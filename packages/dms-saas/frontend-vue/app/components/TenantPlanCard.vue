@@ -217,7 +217,7 @@ const pastDueNote = computed(() => {
 })
 
 const blockedHint = computed(() =>
-	status.value?.unpaidInvoice
+	status.value?.unpaidInvoice && !status.value.isSuspendedByOperator
 		? t(`${KEY_PREFIX}.blocked_hint`)
 		: t(`${KEY_PREFIX}.blocked_hint_inactive`),
 )

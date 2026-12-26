@@ -208,6 +208,21 @@ export async function loadSellablePlan(
   return newPlan;
 }
 
+/**
+ * An owner chooses among the public plans, and keeps the hidden one an
+ * operator gave the workspace. Any other hidden plan answers as one off sale.
+ */
+export function assertPlanOpenToOwner(
+  plan: Plan,
+  currentPlanId: string | null | undefined,
+): void {
+  assert(
+    plan.isPublic || plan._id === currentPlanId,
+    HTTP_BAD_REQUEST,
+    "saas.errors.plan.invalid",
+  );
+}
+
 /** A plan reserved to one customer type is not sold to the other. */
 export function assertPlanAudience(
   plan: Plan,

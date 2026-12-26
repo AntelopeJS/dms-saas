@@ -37,6 +37,7 @@ async function workspace(status: "active" | "suspended" = "active") {
   await subscriptions.insert({
     _id: tenantId,
     status,
+    operatorSuspendedAt: status === "suspended" ? new Date() : null,
     stripeSubscriptionId: "sub_123",
   });
   const events: string[] = [];

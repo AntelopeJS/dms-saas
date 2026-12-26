@@ -20,6 +20,7 @@ const PLAN_DEFAULTS = {
   trialDays: 0,
   maxMembers: -1,
   isActive: true,
+  isPublic: true,
   isDeleted: false,
   paymentProviderRefs: OFF_STRIPE,
 } satisfies Partial<Plan>;

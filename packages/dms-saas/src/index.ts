@@ -43,6 +43,7 @@ import { registerPublicScreens } from "./pages";
 import { registerSeatHooks } from "./plans";
 import { initStripeClient } from "./stripe";
 import type { DmsSaasConfig } from "./types";
+import { recordSuspensionOrigins } from "./workspaces/suspension-origin";
 
 import "./data-api";
 import "./db";
@@ -111,7 +112,16 @@ async function scheduleCronTasks(): Promise<undefined> {
   return undefined;
 }
 
+/** Not awaited: the DMS finishes its start without it. */
+async function startSuspensionOrigins(): Promise<undefined> {
+  void recordSuspensionOrigins().catch((error: unknown) => {
+    Logging.Error("The origin of suspensions was not recorded", error);
+  });
+  return undefined;
+}
+
 export async function start(): Promise<void> {
+  RegisterHook(Hook.DATABASE_INITIALIZED, startSuspensionOrigins);
   if (areScheduledJobsEnabled()) {
     registeredCronTasks ??= [];
     RegisterHook(Hook.DATABASE_INITIALIZED, scheduleCronTasks);
@@ -120,6 +130,7 @@ export async function start(): Promise<void> {
 }
 
 export async function stop(): Promise<void> {
+  UnregisterHook(Hook.DATABASE_INITIALIZED, startSuspensionOrigins);
   UnregisterHook(Hook.DATABASE_INITIALIZED, scheduleCronTasks);
   const tasks = registeredCronTasks ?? [];
   registeredCronTasks = undefined;

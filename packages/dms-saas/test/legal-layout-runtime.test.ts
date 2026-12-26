@@ -61,6 +61,33 @@ describe("readingMinutes", () => {
 });
 
 describe("resolveLegalBackTarget", () => {
+  it.each([
+    ["a tab", "/\t/evil.example"],
+    ["a line break", "/\n/evil.example"],
+    ["a backslash", "/\\evil.example"],
+    ["a tab and a backslash", "/\t\\evil.example"],
+    ["a full address", "https://evil.example/"],
+    ["a script", "javascript:alert(1)"],
+  ])("refuses another origin written with %s", (_, from) => {
+    expect(resolveLegalBackTarget(from, "", ORIGIN, PAGE)).toBe("/auth");
+  });
+
+  it("refuses a page of this site whose path reads as another origin", () => {
+    expect(
+      resolveLegalBackTarget(
+        undefined,
+        `${ORIGIN}//evil.example`,
+        ORIGIN,
+        PAGE,
+      ),
+    ).toBe("/auth");
+  });
+
+  it("keeps a query that holds another address", () => {
+    const from = "/register?next=https://partner.example/#plans";
+    expect(resolveLegalBackTarget(from, "", ORIGIN, PAGE)).toBe(from);
+  });
+
   it("prefers the page named by ?from=", () => {
     expect(resolveLegalBackTarget("/register?plan=pro", "", ORIGIN, PAGE)).toBe(
       "/register?plan=pro",

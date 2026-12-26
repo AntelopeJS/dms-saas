@@ -88,11 +88,15 @@ export function resolveLegalBackTarget(
 	origin: string,
 	currentPath: string,
 ): string {
-	if (isInAppPath(from)) return from
+	if (isInAppPath(from, origin)) return from
 	try {
 		const url = new URL(referrer)
-		const isSameSite = url.origin === origin && url.pathname !== currentPath
-		return isSameSite ? `${url.pathname}${url.search}` : LOGIN_PATH
+		const path = `${url.pathname}${url.search}`
+		const isSameSite =
+			url.origin === origin &&
+			url.pathname !== currentPath &&
+			isInAppPath(path, origin)
+		return isSameSite ? path : LOGIN_PATH
 	} catch {
 		return LOGIN_PATH
 	}

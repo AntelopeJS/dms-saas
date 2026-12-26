@@ -35,6 +35,8 @@ export interface WorkspaceOwnerContact {
 export interface BillingStatusResponse {
 	hasStripeCustomer: boolean
 	status: string | null
+	/** Paying the unpaid invoice settles it without reopening the workspace. */
+	isSuspendedByOperator: boolean
 	isTenantOwner: boolean
 	workspaceOwner: WorkspaceOwnerContact | null
 	paymentMethod: PaymentMethodSummary | null

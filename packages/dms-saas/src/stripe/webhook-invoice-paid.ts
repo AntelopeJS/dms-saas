@@ -29,7 +29,9 @@ const PAYMENT_REACTIVATED_ICON = "i-ph-check-circle";
  * Only the payment that clears the last open invoice lifts the block: a small
  * proration or one-off paid while the renewal invoice stays open must not
  * reactivate, as each lift would also restamp pastDueSince on the next
- * failure, pushing the suspension deadline out forever.
+ * failure, pushing the suspension deadline out forever. A workspace an
+ * operator suspended keeps the payment on its invoice and stays closed until
+ * the operator reactivates it.
  */
 export async function handleInvoicePaid(
   event: Stripe.InvoicePaidEvent,

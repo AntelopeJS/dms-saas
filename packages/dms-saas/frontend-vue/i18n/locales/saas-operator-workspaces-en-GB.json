@@ -420,6 +420,7 @@
 			"suspend": {
 				"title": "Suspend {name}?",
 				"description": "Access is blocked right away. Data, volumes and configuration are kept; you can reactivate at any time.",
+				"unpaid_description": "Access is already closed for an unpaid invoice. Once you suspend the workspace, paying that invoice no longer reopens it: only a reactivation does.",
 				"impact_members": "No member loses access | 1 member loses access | {count} members lose access",
 				"impact_subscription": "Stripe subscription {id} paused",
 				"impact_invoice": "Invoice of {date} not charged ({amount}) · resumes on reactivation",
@@ -431,6 +432,8 @@
 				"title": "Reactivate {name}?",
 				"description": "Access is restored right away.",
 				"suspended_since": "Suspended since {date} by {by}.",
+				"suspended_by": "Suspended by {by}.",
+				"cancelled_description": "This workspace is cancelled. Its owner can choose a plan again; no access is restored until then.",
 				"automatically": "the unpaid-invoice rule",
 				"impact_members": "No member gets access back | 1 member gets access back immediately | {count} members get access back immediately",
 				"impact_billing": "Stripe billing resumes · next invoice {date}, {amount}",

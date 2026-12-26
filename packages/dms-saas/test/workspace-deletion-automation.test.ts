@@ -2,14 +2,18 @@ import { randomUUID } from "node:crypto";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { fromPartial } from "@total-typescript/shoehorn";
 import type Stripe from "stripe";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { registerAutomationNodes } from "../src/automation";
 import * as billingState from "../src/billing-state";
-import { TenantSubscriptionModel } from "../src/db";
-import { handleSubscriptionDeleted } from "../src/stripe/webhook-handlers";
+import { type TenantSubscription, TenantSubscriptionModel } from "../src/db";
+import {
+  handleSubscriptionDeleted,
+  handleSubscriptionUpdated,
+} from "../src/stripe/webhook-handlers";
 import { requestWorkspaceDeletion } from "../src/workspaces/deletion";
 import { armTrigger, implementAutomationCatalog } from "./helpers/automation";
 import { useMongoDatabase } from "./helpers/mongo";
+import { insertPlan } from "./helpers/plans";
 import { useSuiteStripe } from "./helpers/stripe";
 import { z } from "zod";
 
@@ -34,6 +38,7 @@ interface DeletableWorkspace {
 
 async function seedWorkspace(
   stripeSubscriptionId: string | null,
+  patch: Partial<TenantSubscription> = {},
 ): Promise<DeletableWorkspace> {
   const tenantId = randomUUID();
   const customerId = `cus_${randomUUID()}`;
@@ -43,6 +48,7 @@ async function seedWorkspace(
     status: "active",
     stripeCustomerId: customerId,
     stripeSubscriptionId,
+    ...patch,
   });
   return { tenantId, customerId };
 }
@@ -213,5 +219,117 @@ describe("saas.workspace-deletion-requested", () => {
     await requestWorkspaceDeletion(workspace.tenantId, "owner");
 
     expect(payloads).toHaveLength(1);
+  });
+});
+
+describe("a workspace deleted while a downgrade is scheduled", () => {
+  const PENDING_FREE = {
+    pendingPlanId: "scheduled-free",
+    pendingPlanChangeAt: new Date(Date.now() + 86_400_000),
+  } satisfies Partial<TenantSubscription>;
+  const DELETED = {
+    status: "cancelled",
+    deletionRequestedAt: new Date(),
+    deletionRequestedBy: "owner",
+  } satisfies Partial<TenantSubscription>;
+
+  function rowOf({ tenantId }: DeletableWorkspace) {
+    return GetModel(TenantSubscriptionModel, tenantId).findOne();
+  }
+
+  beforeAll(async () => {
+    await insertPlan({ _id: "scheduled-free" });
+    await insertPlan({
+      _id: "scheduled-paid",
+      price: 9,
+      paymentProviderRefs: { stripePriceId: "price_scheduled" },
+    });
+  });
+
+  it("stays deleted once Stripe reports its subscription ended", async () => {
+    const workspace = await seedWorkspace("sub_scheduled", PENDING_FREE);
+    vi.spyOn(stripe.write.subscriptions, "cancel").mockResolvedValue(
+      fromPartial({ id: "sub_scheduled", status: "canceled" }),
+    );
+
+    await requestWorkspaceDeletion(workspace.tenantId, "owner");
+    expect(await rowOf(workspace)).toMatchObject({
+      status: "cancelled",
+      pendingPlanId: null,
+      pendingPlanChangeAt: null,
+    });
+    await handleSubscriptionDeleted(stripeDeletion(workspace, "sub_scheduled"));
+
+    expect(await rowOf(workspace)).toMatchObject({
+      status: "cancelled",
+      planId: "paid",
+      deletionRequestedBy: "owner",
+    });
+  });
+
+  it("stays deleted when an earlier version left the free plan scheduled", async () => {
+    const workspace = await seedWorkspace("sub_left", {
+      ...PENDING_FREE,
+      ...DELETED,
+    });
+
+    await handleSubscriptionDeleted(stripeDeletion(workspace, "sub_left"));
+
+    expect(await rowOf(workspace)).toMatchObject({
+      status: "cancelled",
+      planId: "paid",
+    });
+  });
+
+  it("keeps its plan when a late event reports the scheduled paid price", async () => {
+    const workspace = await seedWorkspace("sub_priced", {
+      ...PENDING_FREE,
+      ...DELETED,
+      pendingPlanId: "scheduled-paid",
+    });
+    vi.spyOn(stripe.write.subscriptions, "retrieve").mockResolvedValue(
+      fromPartial({
+        id: "sub_priced",
+        status: "canceled",
+        schedule: null,
+        items: { data: [{ price: { id: "price_ended" } }] },
+      }),
+    );
+
+    await handleSubscriptionUpdated(
+      fromPartial<Stripe.CustomerSubscriptionUpdatedEvent>({
+        id: `evt_${randomUUID()}`,
+        type: "customer.subscription.updated",
+        data: {
+          object: {
+            id: "sub_priced",
+            customer: workspace.customerId,
+            status: "active",
+            schedule: "sub_sched",
+            items: { data: [{ price: { id: "price_scheduled" } }] },
+          },
+        },
+      }),
+    );
+
+    expect((await rowOf(workspace))?.planId).toBe("paid");
+  });
+
+  it.each<[string, Partial<TenantSubscription>]>([
+    ["nobody deleted it", {}],
+    ["it was reopened since", { ...DELETED, status: "active" }],
+  ])("lands on the scheduled free plan when %s", async (_, patch) => {
+    const workspace = await seedWorkspace("sub_kept", {
+      ...PENDING_FREE,
+      ...patch,
+    });
+
+    await handleSubscriptionDeleted(stripeDeletion(workspace, "sub_kept"));
+
+    expect(await rowOf(workspace)).toMatchObject({
+      status: "active",
+      planId: "scheduled-free",
+      pendingPlanId: null,
+    });
   });
 });

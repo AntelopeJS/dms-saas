@@ -1,15 +1,19 @@
 import { randomBytes } from "node:crypto";
 import {
+  Context,
   Controller,
   Get,
   JSONBody,
   Parameter,
   Post,
+  type RequestContext,
+  Transform,
 } from "@antelopejs/interface-api";
 import { assert, RateLimit } from "@antelopejs/interface-api-util";
 import { Logging } from "@antelopejs/interface-core/logging";
 import { CROSS_INSTANCE } from "@antelopejs/interface-database";
 import { GetModel, Model } from "@antelopejs/interface-database-decorators";
+import { getClientIp } from "@antelopejs/interface-dms/client-ip";
 import { TenantMemberModel } from "@antelopejs/interface-dms/db";
 import {
   createSession,
@@ -86,6 +90,8 @@ const HTTP_CONFLICT = 409;
  */
 const REGISTRATIONS_PER_WINDOW = 20;
 const REGISTRATION_WINDOW_MS = 60_000;
+/** The client address of each request being served, for {@link RateLimit}. */
+const clientAddresses = new WeakMap<RequestContext, string>();
 /** A registration starts as an individual; the upgrade flow collects a business. */
 const REGISTRATION_CUSTOMER_TYPE: WorkspaceCustomerType = "individual";
 const AUTH_KEY_BYTES = 32;
@@ -188,6 +194,18 @@ interface RegistrationPlanSummary {
    * whether the backend holds a usable key.
    */
   paymentMethod: RegistrationPaymentMethodPolicy;
+}
+
+/**
+ * Resolves the client address of a request as the DMS does for a sign-in,
+ * behind the proxies its `auth` configuration trusts. The API module computes
+ * the controller's properties before the handler's guards, whose key is
+ * synchronous.
+ */
+async function resolveClientAddress(context: RequestContext): Promise<string> {
+  const address = await getClientIp(context);
+  clientAddresses.set(context, address);
+  return address;
 }
 
 function generateAuthKey(): string {
@@ -333,6 +351,10 @@ export class SaasRegisterApiController extends Controller(
   @Model(PlanModel)
   declare planModel: PlanModel;
 
+  @Transform(resolveClientAddress)
+  @Context()
+  declare clientAddress: string;
+
   @Parameter("user-agent", "header")
   declare userAgent: string;
 
@@ -458,7 +480,9 @@ export class SaasRegisterApiController extends Controller(
   }
 
   @Post("/")
-  @RateLimit(REGISTRATIONS_PER_WINDOW, REGISTRATION_WINDOW_MS)
+  @RateLimit(REGISTRATIONS_PER_WINDOW, REGISTRATION_WINDOW_MS, {
+    key: (context) => clientAddresses.get(context),
+  })
   async register(@JSONBody() body: RegisterBody): Promise<RegisterResult> {
     assertAdmissionOpen();
     assertRegistrationPassword(body.password);

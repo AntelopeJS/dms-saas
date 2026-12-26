@@ -12,7 +12,10 @@ export function isComplimentaryPlanLocked(
   );
 }
 
-/** Only an expired gift may bypass suspension to acquire its first paid subscription. */
+/**
+ * Only an expired gift may bypass suspension to acquire its first paid
+ * subscription, unless an operator suspended it.
+ */
 export function canRecoverComplimentarySubscription(
   subscription: TenantSubscription | null | undefined,
   now = new Date(),
@@ -22,7 +25,8 @@ export function canRecoverComplimentarySubscription(
     !!subscription?.freeUntil &&
     subscription.freeUntil <= now &&
     !subscription.stripeSubscriptionId &&
-    !subscription.deletionStartedAt
+    !subscription.deletionStartedAt &&
+    !subscription.operatorSuspendedAt
   );
 }
 

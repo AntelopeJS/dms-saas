@@ -62,6 +62,7 @@ import { withStripeAvailability } from "../../stripe/availability";
 import {
   applyOwnerUpgrade,
   assertPlanAudience,
+  assertPlanOpenToOwner,
   HTTP_BAD_REQUEST,
   HTTP_CONFLICT,
   HTTP_NOT_FOUND,
@@ -391,6 +392,7 @@ export class SaasTenantPlanController extends Controller(
     );
     const billingInfo = await readBillingInfo(tenantId);
     const target = await loadSellablePlan(this.planModel, targetPlanId);
+    assertPlanOpenToOwner(target, subscription?.planId);
     if (billingInfo?.customerType) {
       assertPlanAudience(target, billingInfo.customerType);
     }
@@ -453,6 +455,7 @@ export class SaasTenantPlanController extends Controller(
       body.planId,
       billingInfo?.customerType,
     );
+    assertPlanOpenToOwner(newPlan, subscription?.planId);
     await assertSeatLimit(tenantId, newPlan);
     assert(
       !isRecovery || isPaidPlan(newPlan),

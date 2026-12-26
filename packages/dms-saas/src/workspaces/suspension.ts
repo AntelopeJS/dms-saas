@@ -2,6 +2,7 @@ import { assert } from "@antelopejs/interface-api-util";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { recomputeTenantBillingState } from "../billing-state";
 import {
+  type SubscriptionTransition,
   type TenantSubscription,
   TenantSubscriptionModel,
   type TenantSubscriptionStatus,
@@ -47,7 +48,8 @@ export interface WorkspaceSuspensionEffectResult {
   effectiveAt: Date;
 }
 
-async function pauseStripeCollection(
+/** Stops charging the subscription until the reactivation resumes it. */
+export async function pauseStripeCollection(
   stripeSubscriptionId: string,
   operationId: string,
 ): Promise<void> {
@@ -77,22 +79,20 @@ async function ensureTenantSubscription(
   return sub;
 }
 
+/** An unpaid-invoice suspension is no obstacle: this one takes it over. */
 function assertCanSuspend(
   input: WorkspaceSuspensionEffectInput,
   sub: TenantSubscription,
 ): void {
-  if (sub.status === SUSPENDED_STATUS) {
-    assert(
-      input.attemptCount > 1,
-      HTTP_CONFLICT,
-      "saas.errors.workspace.already_suspended",
-    );
-    return;
-  }
   assert(
     sub.status !== CANCELLED_STATUS,
     HTTP_BAD_REQUEST,
     "saas.errors.workspace.is_cancelled",
+  );
+  assert(
+    !sub.operatorSuspendedAt || input.attemptCount > 1,
+    HTTP_CONFLICT,
+    "saas.errors.workspace.already_suspended",
   );
 }
 
@@ -100,7 +100,7 @@ async function closeWorkspaceAccess(
   input: WorkspaceSuspensionEffectInput,
   sub: TenantSubscription,
 ): Promise<void> {
-  if (sub.status === SUSPENDED_STATUS) {
+  if (sub.operatorSuspendedAt) {
     await recomputeTenantBillingState(input.tenantId);
     return;
   }
@@ -109,6 +109,7 @@ async function closeWorkspaceAccess(
     input.tenantId,
   ).updateDuringTransition(sub._id, input.operationId, {
     status: SUSPENDED_STATUS,
+    operatorSuspendedAt: input.requestedAt,
     updatedAt: new Date(),
   });
   await recomputeTenantBillingState(input.tenantId);
@@ -163,6 +164,17 @@ export async function applyWorkspaceSuspension(
   return { status: SUSPENDED_STATUS, effectiveAt: new Date() };
 }
 
+function reactivationIntent(
+  input: WorkspaceSuspensionEffectInput,
+): SubscriptionTransition {
+  return {
+    operationId: input.operationId,
+    kind: "reactivate",
+    targetPlanId: null,
+    requestedAt: input.requestedAt,
+  };
+}
+
 async function openWorkspaceAccess(
   tenantId: string,
   sub: TenantSubscription,
@@ -175,6 +187,7 @@ async function openWorkspaceAccess(
       operationId,
       {
         status: ACTIVE_STATUS,
+        operatorSuspendedAt: null,
         updatedAt: new Date(),
       },
     );
@@ -182,22 +195,48 @@ async function openWorkspaceAccess(
   await recomputeTenantBillingState(tenantId);
 }
 
+/**
+ * Lifts the suspension a cancellation followed. The workspace stays cancelled,
+ * with no access to restore and nothing for Stripe to resume; its owner may
+ * choose a plan again.
+ */
+async function liftSuspensionOfCancelled(
+  input: WorkspaceSuspensionEffectInput,
+  sub: TenantSubscription,
+): Promise<WorkspaceSuspensionEffectResult> {
+  const model = GetModel(TenantSubscriptionModel, input.tenantId);
+  await model.beginTransition(sub, reactivationIntent(input));
+  await model.updateDuringTransition(sub._id, input.operationId, {
+    operatorSuspendedAt: null,
+  });
+  return { status: CANCELLED_STATUS, effectiveAt: new Date() };
+}
+
+/** Whether an operator still holds a cancelled workspace closed. */
+function isCancelledUnderSuspension(sub: TenantSubscription): boolean {
+  return sub.status === CANCELLED_STATUS && !!sub.operatorSuspendedAt;
+}
+
+/**
+ * Reopens a suspended workspace, whoever suspended it. The only way back in
+ * for one an operator or an automation suspended.
+ */
 export async function applyWorkspaceReactivation(
   input: WorkspaceSuspensionEffectInput,
 ): Promise<WorkspaceSuspensionEffectResult> {
   const sub = await ensureTenantSubscription(input.tenantId);
+  if (isCancelledUnderSuspension(sub))
+    return liftSuspensionOfCancelled(input, sub);
   const alreadyApplied = sub.status === ACTIVE_STATUS && input.attemptCount > 1;
   assert(
     sub.status === SUSPENDED_STATUS || alreadyApplied,
     HTTP_CONFLICT,
     "saas.errors.workspace.not_suspended",
   );
-  await GetModel(TenantSubscriptionModel, input.tenantId).beginTransition(sub, {
-    operationId: input.operationId,
-    kind: "reactivate",
-    targetPlanId: null,
-    requestedAt: input.requestedAt,
-  });
+  await GetModel(TenantSubscriptionModel, input.tenantId).beginTransition(
+    sub,
+    reactivationIntent(input),
+  );
   await dispatchWorkspaceLifecycle({
     tenantId: input.tenantId,
     operationId: input.operationId,
@@ -219,6 +258,7 @@ export async function applyWorkspaceReactivation(
 
 /** Where a requested suspension or reactivation would take a workspace. */
 export interface SuspensionTransitionCheck {
+  /** The status the workspace has now. */
   status: TenantSubscriptionStatus;
   changed: boolean;
 }
@@ -232,15 +272,18 @@ export async function checkSuspensionTransition(
   tenantId: string,
   suspended: boolean,
 ): Promise<SuspensionTransitionCheck> {
-  const { status } = await ensureTenantSubscription(tenantId);
+  const subscription = await ensureTenantSubscription(tenantId);
+  const { status } = subscription;
   if (suspended) {
     assert(
       status !== CANCELLED_STATUS,
       HTTP_BAD_REQUEST,
       "saas.errors.workspace.is_cancelled",
     );
-    return { status, changed: status !== SUSPENDED_STATUS };
+    return { status, changed: !subscription.operatorSuspendedAt };
   }
+  if (isCancelledUnderSuspension(subscription))
+    return { status, changed: true };
   assert(
     status === SUSPENDED_STATUS || status === ACTIVE_STATUS,
     HTTP_CONFLICT,
