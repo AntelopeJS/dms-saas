@@ -337,6 +337,7 @@ describe("actual DMS invitation account creation while admission is closed", () 
     const [existingId] = await users.insert({
       email: existingEmail,
       name: "Existing",
+      isValidated: true,
       owner: false,
     });
     const immediate = await inviteUserToTenant({

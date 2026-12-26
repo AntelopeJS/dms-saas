@@ -209,6 +209,7 @@ describe("back-office workspace creation for a new owner, what the invitation do
       email,
       name: "Existing",
       language: "en",
+      isValidated: true,
     });
 
     const created = await createWorkspaceFor(email);
