@@ -235,13 +235,15 @@ jobs:
           path: ~/.cache/dms-e2e/frontend
           key: e2e-frontend-v2-${{ github.sha }}
           restore-keys: e2e-frontend-v2-
-      - name: Install Chromium and its system packages
+      # The runner image already holds the libraries Chromium links to, so apt
+      # runs only on an image that lacks one.
+      - name: Install Chromium, and its system packages when one is missing
         run: |
-          if timeout 240 pnpm exec playwright install --with-deps --only-shell chromium; then
-            exit 0
-          fi
-          echo "::warning::Chromium's system packages did not install: installing the browser alone"
           pnpm exec playwright install --only-shell chromium
+          libraries=$(ldd ~/.cache/ms-playwright/chromium_headless_shell-*/*/chrome-headless-shell)
+          if grep 'not found' <<< "$libraries"; then
+            timeout 240 pnpm exec playwright install-deps chromium
+          fi
       - run: pnpm e2e:build
       - if: env.E2E == 'smoke'
         run: pnpm e2e --grep @smoke
