@@ -96,13 +96,13 @@ async function deleteTenantRecords(
 }
 
 /**
- * Unwinds a workspace an operator created whose provisioning listeners
- * refused it. The operator path creates no Stripe object and no provisioning
- * attempt, so the creation gate is cancelled first, then the lifecycle
- * closure, the cancellation and the records are undone. Resolves `false` when
- * a step failed, which is logged: the workspace may still exist, and once the
- * cancellation recorded `deletionStartedAt` the retention cron finishes the
- * deletion.
+ * Unwinds a workspace an operator created whose owner could not be added or
+ * whose provisioning listeners refused it. The operator path creates no Stripe
+ * object and no provisioning attempt, so the creation gate is cancelled first,
+ * then the lifecycle closure, the cancellation and the records are undone.
+ * Resolves `false` when a step failed, which is logged: the workspace may still
+ * exist, and once the cancellation recorded `deletionStartedAt` the retention
+ * cron finishes the deletion.
  */
 export async function rollbackOperatorCreatedWorkspace(
   tenantId: string,
