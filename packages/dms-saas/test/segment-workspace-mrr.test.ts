@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { Plan, TenantSubscription } from "../src/db";
 import {
   buildWorkspaceProjection,
+  evaluateSegmentGroup,
   type WorkspaceDirectoryRow,
 } from "../src/utils";
 import { NO_INVOICE } from "../src/utils/workspace-records";
@@ -65,7 +66,7 @@ function project(
 describe("workspace projection MRR", () => {
   it("divides a yearly price by 12", () => {
     const projection = project(subscription({}), YEARLY_PLAN);
-    expect(projection.mrr).toBe(100);
+    expect(projection.mrr).toBe(10_000);
     expect(projection.isPaying).toBe(true);
   });
 
@@ -74,7 +75,7 @@ describe("workspace projection MRR", () => {
       subscription({ planId: SEAT_PLAN._id }),
       SEAT_PLAN,
     );
-    expect(projection.mrr).toBe(30);
+    expect(projection.mrr).toBe(3_000);
   });
 
   it("counts a trial for nothing", () => {
@@ -109,7 +110,7 @@ describe("workspace projection MRR", () => {
       subscription({ status: "past_due" }),
       YEARLY_PLAN,
     );
-    expect(projection.mrr).toBe(100);
+    expect(projection.mrr).toBe(10_000);
   });
 
   it("reads the MRR the directory published, as the dashboard does", () => {
@@ -118,7 +119,22 @@ describe("workspace projection MRR", () => {
       mrrMinor: 112_083,
       currency: "EUR",
     });
-    expect(projection.mrr).toBe(1120.83);
+    expect(projection.mrr).toBe(112_083);
     expect(projection.status).toBe("active");
+  });
+
+  it("matches a rule on the amount the editor stores, in minor units", () => {
+    const projection = project(subscription({}), YEARLY_PLAN);
+    const isOver = (value: number) =>
+      evaluateSegmentGroup(
+        {
+          logical: "and",
+          conditions: [{ field: "mrr", operator: "gt", value }],
+        },
+        projection,
+      );
+
+    expect(isOver(5_000)).toBe(true);
+    expect(isOver(10_000)).toBe(false);
   });
 });
