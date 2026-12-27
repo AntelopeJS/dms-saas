@@ -44,6 +44,7 @@
     "./workspace-create-card-retry.dom.test.ts",
     "./workspace-create-owner.dom.test.ts",
     "./workspace-delete-landing.dom.test.ts",
+    "./workspace-link-copy.dom.test.ts",
     "./workspace-list-auth-boundary.test.ts",
     "./helpers/api-data.ts"
   ]

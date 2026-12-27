@@ -58,12 +58,26 @@ function openDialog(dialog: WorkspaceDialog): void {
 }
 
 async function copyLink(): Promise<void> {
-	await navigator.clipboard.writeText(window.location.href.split('?')[0] ?? '')
-	toast.add({
-		title: t(`${D}.link_copied`),
-		color: 'success',
-		icon: 'i-ph-check-circle',
-	})
+	const link = window.location.href.split('?')[0] ?? ''
+	const isCopied = await navigator.clipboard.writeText(link).then(
+		() => true,
+		() => false,
+	)
+	toast.add(
+		isCopied
+			? {
+					title: t(`${D}.link_copied`),
+					color: 'success',
+					icon: 'i-ph-check-circle',
+				}
+			: {
+					title: t(`${D}.link_copy_failed`),
+					description: link,
+					color: 'warning',
+					icon: 'i-ph-warning',
+					duration: 0,
+				},
+	)
 }
 
 /** An operator who joined opens the workspace itself, as its members do. */
