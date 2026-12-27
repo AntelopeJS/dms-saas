@@ -1,7 +1,7 @@
 import { HTTPResult } from "@antelopejs/interface-api";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import type { User } from "@antelopejs/interface-dms/auth/db";
-import { TenantModel } from "@antelopejs/interface-dms/db";
+import { TenantModel, tenantsTableName } from "@antelopejs/interface-dms/db";
 import { fromPartial } from "@total-typescript/shoehorn";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -10,16 +10,19 @@ import {
   PlanMigrationModel,
   PlanModel,
   TenantSubscriptionModel,
+  tenantSubscriptionsTableName,
 } from "../src/db";
 import { SaasPlanMigrationsController } from "../src/routes/platformOwner/plan-migrations";
 import { stripeDashboardUrl } from "../src/stripe/client";
 import { createUser } from "./helpers/dms";
 import { useMongoDatabase } from "./helpers/mongo";
 import { planRow } from "./helpers/plan-row";
+import { useQueryGate } from "./helpers/query-gate";
 import { useSuiteStripe } from "./helpers/stripe";
 import { httpRefusal } from "./helpers/refusal";
 
 useMongoDatabase();
+const gate = useQueryGate();
 const stripe = useSuiteStripe();
 
 const PLANS = [
@@ -266,6 +269,26 @@ describe("the migration blocks", () => {
       attempt: 2,
       reason: "Your card was declined.",
     });
+  });
+
+  it("reads thirty workspaces in as many queries as three", async () => {
+    const tenantIds = ["hooli", "bluth", "pied"];
+    const more = Array.from({ length: 27 }, (_, at) => `more-${at}`);
+    const readsOf = async (captured: string[]) => {
+      const row = migration(
+        fromPartial({ snapshot: { tenantIds: captured, target: {} } }),
+      );
+      const migrations = await controller(row);
+      const tables = [tenantsTableName, tenantSubscriptionsTableName];
+      const before = tables.map((table) => gate.reads(table));
+      const { total } = await migrations.workspaces(OWNER, "mig", undefined);
+      expect(total).toBe(captured.length);
+      return tables.map((table, at) => gate.reads(table) - before[at]);
+    };
+
+    expect(await readsOf([...tenantIds, ...more])).toEqual(
+      await readsOf(tenantIds),
+    );
   });
 
   it("says what changes: price, features and permissions", async () => {

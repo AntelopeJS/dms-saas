@@ -1,5 +1,6 @@
 import type Stripe from "stripe";
 import { assert } from "@antelopejs/interface-api-util";
+import { CROSS_INSTANCE } from "@antelopejs/interface-database";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { UserModel } from "@antelopejs/interface-dms/auth/db";
 import { TenantModel } from "@antelopejs/interface-dms/db";
@@ -28,6 +29,7 @@ import {
 } from "../../plans/migration-workspaces";
 import { getStripeClient, isStripeConfigured } from "../../stripe/client";
 import { stripeObjectUrl } from "../../stripe/dashboard-links";
+import { newestByWorkspace } from "../../utils/workspace-records";
 
 const HTTP_CONFLICT = 409;
 const ENDED_STATUS = "canceled";
@@ -49,12 +51,9 @@ async function planRef(
 async function workspaceNames(
   tenantIds: string[],
 ): Promise<Map<string, string>> {
-  const tenants = await Promise.all(
-    tenantIds.map((id) => GetModel(TenantModel).get(id)),
-  );
-  return new Map(
-    tenantIds.map((id, index) => [id, tenants[index]?.name ?? id]),
-  );
+  const tenants = await GetModel(TenantModel).getMany(tenantIds);
+  const names = new Map(tenants.map((tenant) => [tenant._id, tenant.name]));
+  return new Map(tenantIds.map((id) => [id, names.get(id) ?? id]));
 }
 
 function capturedTenantIds(migration: PlanMigration): string[] {
@@ -113,29 +112,25 @@ export async function loadMigrationContext(
   };
 }
 
-async function subscriptionRef(
-  tenantId: string,
-): Promise<WorkspaceSubscriptionRef | null> {
-  const subscription = await GetModel(
-    TenantSubscriptionModel,
-    tenantId,
-  ).findOne();
-  const id = subscription?.stripeSubscriptionId;
-  return id ? { id, url: stripeObjectUrl("subscriptions", id) } : null;
+/** The Stripe subscription of each workspace that has one, in one read. */
+async function subscriptionRefs(
+  tenantIds: string[],
+): Promise<Map<string, WorkspaceSubscriptionRef>> {
+  const rows = await GetModel(TenantSubscriptionModel, CROSS_INSTANCE)
+    .table.getAll(tenantIds, "_instance")
+    .run();
+  return newestByWorkspace(rows, ({ stripeSubscriptionId: id }) =>
+    id ? { id, url: stripeObjectUrl("subscriptions", id) } : undefined,
+  );
 }
 
 /** The workspace table's rows, each with its Stripe subscription. */
 export async function loadWorkspaceRows(
   context: MigrationDetailContext,
 ): Promise<MigrationWorkspaceRow[]> {
-  const refs = await Promise.all(
-    context.workspaces.map((view) => subscriptionRef(view.tenantId)),
+  const subscriptions = await subscriptionRefs(
+    context.workspaces.map((view) => view.tenantId),
   );
-  const subscriptions = new Map<string, WorkspaceSubscriptionRef>();
-  context.workspaces.forEach((view, index) => {
-    const ref = refs[index];
-    if (ref) subscriptions.set(view.tenantId, ref);
-  });
   return migrationWorkspaceRows(context, subscriptions);
 }
 
