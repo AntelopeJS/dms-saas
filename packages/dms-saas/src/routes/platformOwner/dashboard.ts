@@ -226,10 +226,11 @@ export class SaasDashboardController extends Controller("/api/saas/dashboard") {
     @AuthOwnerOnly() _user: User,
     @Parameter("kind", "query") kind: QueryParameterValue,
   ): Promise<ItemsPayload<ActivityFeedItem>> {
-    const sources = await loadActivitySources(null, ACTIVITY_LIMIT);
+    const feedKind = parseActivityKind(kind);
+    const sources = await loadActivitySources(null, ACTIVITY_LIMIT, feedKind);
     return {
       items: buildActivityFeed(sources, {
-        kind: parseActivityKind(kind),
+        kind: feedKind,
         limit: ACTIVITY_LIMIT,
         linkOf: workspaceDetailPath,
         now: new Date(),
