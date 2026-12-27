@@ -1,12 +1,25 @@
 import { HTTPResult } from "@antelopejs/interface-api";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { PlanModel } from "../db";
-import { featureUsage, plansUsingFeature } from "./feature-usage";
 
 const HTTP_CONFLICT = 409;
 const VALUE_TYPE_FIELD = "valueType";
 const VALUE_TYPE_LOCKED = "$saas.errors.feature.value_type_locked";
 const FEATURE_IN_USE = "$saas.errors.feature.in_use";
+
+/** The features some plan gives a value to, inherited from a deleted plan too. */
+async function featuresInUse(): Promise<Set<string>> {
+  const model = GetModel(PlanModel);
+  const plans = await model.findNotDeleted();
+  const resolved = await Promise.all(
+    plans.map((plan) => model.resolveInheritance(plan)),
+  );
+  return new Set(
+    resolved.flatMap(({ features }) =>
+      features.map(({ featureId }) => featureId),
+    ),
+  );
+}
 
 /** The fields of a feature write a guard compares. */
 export interface FeatureTypeWrite {
@@ -30,8 +43,7 @@ export async function assertValueTypeKept(
   if (body.valueType === undefined || body.valueType === current.valueType) {
     return;
   }
-  const plans = await GetModel(PlanModel).findNotDeleted();
-  if (plansUsingFeature(plans, featureId).length === 0) return;
+  if (!(await featuresInUse()).has(featureId)) return;
   throw new HTTPResult(HTTP_CONFLICT, {
     message: VALUE_TYPE_LOCKED,
     field: VALUE_TYPE_FIELD,
@@ -39,8 +51,8 @@ export async function assertValueTypeKept(
 }
 
 /**
- * Refuses to delete a feature plans still store a value for: switch it off
- * on each plan first.
+ * Refuses to delete a feature plans still give a value to: switch it off on
+ * each plan first.
  *
  * @param featureIds Features deleted
  * @throws HTTPResult 409 when one is in use
@@ -48,7 +60,7 @@ export async function assertValueTypeKept(
 export async function assertFeaturesUnused(
   featureIds: string[],
 ): Promise<void> {
-  const usage = featureUsage(await GetModel(PlanModel).findNotDeleted());
-  const isInUse = featureIds.some((id) => (usage.get(id)?.length ?? 0) > 0);
-  if (isInUse) throw new HTTPResult(HTTP_CONFLICT, FEATURE_IN_USE);
+  const inUse = await featuresInUse();
+  if (featureIds.some((id) => inUse.has(id)))
+    throw new HTTPResult(HTTP_CONFLICT, FEATURE_IN_USE);
 }
