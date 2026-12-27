@@ -38,9 +38,9 @@ async function notifyBlocked(
   await notifyTenantOwners(tenantId, workspaceSuspendedSubject, {
     eventId: `free-downgrade:blocked:${change.operationId}`,
     icon: "i-ph-warning",
-    title: "Free downgrade requires attention",
+    title: "$saas.notifications.payload.free_downgrade_blocked.title",
     description:
-      "The paid period ended, but Free could not be safely activated. Execution is blocked; data is retained. Resolve the reported incompatibilities before resuming.",
+      "$saas.notifications.payload.free_downgrade_blocked.description",
   });
 }
 

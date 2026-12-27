@@ -333,6 +333,10 @@
 				"invitation_email_failed": "Invitation e-mail not sent"
 			},
 			"payload": {
+				"free_downgrade_blocked": {
+					"title": "Free downgrade requires attention",
+					"description": "The paid period ended, but the workspace holds more than the Free plan allows. Access is closed and the data is kept. Bring the workspace within the limits, or choose a paid plan."
+				},
 				"workspace_suspended_admin": {
 					"title": "Workspace suspended",
 					"description": "Your workspace has been suspended by the platform team."

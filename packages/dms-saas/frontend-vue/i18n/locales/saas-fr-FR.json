@@ -333,6 +333,10 @@
 				"invitation_email_failed": "E-mail d'invitation non envoyé"
 			},
 			"payload": {
+				"free_downgrade_blocked": {
+					"title": "Le passage à l'offre gratuite est bloqué",
+					"description": "La période payée est terminée, mais l'espace de travail dépasse ce que l'offre gratuite permet. L'accès est fermé et les données sont conservées. Ramenez l'espace dans les limites, ou choisissez une offre payante."
+				},
 				"workspace_suspended_admin": {
 					"title": "Espace de travail suspendu",
 					"description": "Votre espace de travail a été suspendu par l'équipe plateforme."
