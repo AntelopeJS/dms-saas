@@ -37,6 +37,7 @@
     "./segment-conditions-builder.dom.test.ts",
     "./segment-late-recount.test.ts",
     "./status-vocabulary.test.ts",
+    "./workspace-create-card-retry.dom.test.ts",
     "./workspace-create-owner.dom.test.ts",
     "./workspace-list-auth-boundary.test.ts",
     "./helpers/api-data.ts"
