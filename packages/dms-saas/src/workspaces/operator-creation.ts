@@ -296,6 +296,36 @@ async function provisionOperatorWorkspace(
 }
 
 /**
+ * Gives a new workspace its owner, its default role and its subscription. A
+ * step that fails, such as an invitation another module refuses, takes the
+ * workspace down and answers its own error.
+ */
+async function populateWorkspace(
+  tenantId: string,
+  input: ValidatedWorkspaceInput,
+  operator: User,
+): Promise<InviteUserToTenantResult> {
+  try {
+    const owner = await addOwner(tenantId, input, operator);
+    await createDefaultMemberRole(tenantId, operator.language);
+    await insertSubscription(tenantId, input, operator);
+    await recomputeTenantBillingState(tenantId);
+    return owner;
+  } catch (error) {
+    Logging.Error(
+      `[dms-saas:operator-creation] creation of workspace ${tenantId} failed`,
+      error,
+    );
+    assert(
+      await rollbackOperatorCreatedWorkspace(tenantId),
+      HTTP_INTERNAL_ERROR,
+      "saas.errors.workspace_create.provisioning_failed_still_listed",
+    );
+    throw error;
+  }
+}
+
+/**
  * Creates the workspace, its subscription and its owner (added or invited).
  * The invitation is in the operator's language, and so is the role the owner
  * invites their own members with. The creation gate goes in before the tenant
@@ -313,10 +343,7 @@ export async function createWorkspaceForOwner(
   await GetModel(TenantModel).insert([
     { _id: tenantId, name: input.name, createdAt: now, updatedAt: now },
   ]);
-  const owner = await addOwner(tenantId, input, operator);
-  await createDefaultMemberRole(tenantId, operator.language);
-  await insertSubscription(tenantId, input, operator);
-  await recomputeTenantBillingState(tenantId);
+  const owner = await populateWorkspace(tenantId, input, operator);
   await provisionOperatorWorkspace(tenantId, owner);
   await deliverWorkspaceCreated(tenantId);
   const invitationEmail = emailOwnerInvitation(

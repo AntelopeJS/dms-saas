@@ -125,7 +125,7 @@ describe("owner upgrade", () => {
         items: [{ id: "si_a", quantity: 6 }],
         proration_behavior: "create_prorations",
       },
-      expect.anything(),
+      undefined,
     );
     expect(await model.findOne()).toMatchObject({
       planId: "enterprise",

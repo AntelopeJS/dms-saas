@@ -38,8 +38,12 @@ const LOG_PREFIX = "[dms-saas:invoice-line-recovery]";
  * every Stripe call, so a stalled one is fenced out once this has elapsed.
  */
 export const INVOICE_LINE_LEASE_MS = 5 * 60 * 1000;
-/** A failed or not-ready step is retried by the next cron run after this. */
-const RETRY_AFTER_MS = 5 * 60 * 1000;
+/**
+ * A failed or not-ready step is retried by the next cron run after this. It is
+ * counted from the end of the step, so it stays under the 5 minutes between two
+ * runs: the very next one retries.
+ */
+const RETRY_AFTER_MS = 4 * 60 * 1000;
 /**
  * How long after registration lines still missing are waited for; past it
  * the invoice is finalized with the lines available. Longer than a usage

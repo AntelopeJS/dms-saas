@@ -46,6 +46,7 @@ import {
 } from "../../plans/plan-diff";
 import { getRowInstance } from "../../utils/row-instance";
 import { processPlanMigrationJob } from "../../workers";
+import { loadSellablePlan } from "../tenant/tenant-plan-ops";
 
 const HTTP_BAD_REQUEST = 400;
 const HTTP_NOT_FOUND = 404;
@@ -490,6 +491,7 @@ export class SaasPlanDeletionController extends Controller(
     return { migrationId: jobId };
   }
 
+  /** A priced target Stripe does not bill is refused: it would be given free. */
   private async loadRetireTarget(
     fromPlanId: string,
     body: RetireBody,
@@ -503,7 +505,7 @@ export class SaasPlanDeletionController extends Controller(
       HTTP_BAD_REQUEST,
       "saas.errors.plan.target_must_be_active",
     );
-    return targetPlan;
+    return loadSellablePlan(this.planModel, targetPlan._id);
   }
 
   /** The operator types the plan's slug to retire it. */

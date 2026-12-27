@@ -110,6 +110,12 @@ export async function handleInvoiceFinalized(
   await mirrorInvoiceFromEvent(event);
 }
 
+export async function handleInvoiceMarkedUncollectible(
+  event: Stripe.InvoiceMarkedUncollectibleEvent,
+): Promise<void> {
+  await mirrorInvoiceFromEvent(event);
+}
+
 export async function handleInvoiceVoided(
   event: Stripe.InvoiceVoidedEvent,
 ): Promise<void> {
@@ -127,7 +133,8 @@ export async function handleInvoiceVoided(
  * past_due, as the retention cron would never find the tenant again and the
  * auto-suspend cron would park it suspended for good. Stripe keeps retrying
  * after the grace period suspended the workspace, and a failed retry must not
- * lift the suspension either.
+ * lift the suspension either. A failure delivered after the invoice was paid is
+ * over: it moves nothing and notifies nobody.
  */
 export async function handleInvoicePaymentFailed(
   event: Stripe.InvoicePaymentFailedEvent,
@@ -137,7 +144,7 @@ export async function handleInvoicePaymentFailed(
   if (!customerId) return;
   const tenant = await findTenantByCustomerId(customerId);
   if (!tenant) return;
-  await upsertInvoice(invoice, tenant._id);
+  if (!(await upsertInvoice(invoice, tenant._id))) return;
   if (await isPendingUpdatePayment(invoice)) return;
   const localSubscription = await GetModel(
     TenantSubscriptionModel,
@@ -194,7 +201,8 @@ function wasRefundedOnSubscription(
  * refunding the customer a second time. The amount is computed at the
  * cancellation instant, not the processing instant: a redelivery must compute
  * the same amount, or the idempotency key would reject the replay as a changed
- * request instead of deduplicating it.
+ * request instead of deduplicating it. A paid invoice that covers no time after
+ * the cancellation leaves nothing to refund: the current cycle was never paid.
  */
 async function applyAutoProrataIfEnabled(
   customerId: string,
@@ -214,6 +222,8 @@ async function applyAutoProrataIfEnabled(
   });
   const lastInvoice = invoices.data[0];
   if (!lastInvoice?.id) return;
+  const endedAt = subscription.ended_at ?? nowInStripeSeconds();
+  if (!lastInvoice.lines.data.some((line) => line.period.end > endedAt)) return;
 
   const existingNotes = await stripe.creditNotes.list({
     invoice: lastInvoice.id,
@@ -228,7 +238,7 @@ async function applyAutoProrataIfEnabled(
     lastInvoice.amount_paid,
     period.start,
     period.end,
-    subscription.ended_at ?? nowInStripeSeconds(),
+    endedAt,
   );
   if (remaining <= 0) return;
 

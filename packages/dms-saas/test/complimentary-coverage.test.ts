@@ -262,6 +262,7 @@ describe("GetTenantBillingPeriod", () => {
   it.each([
     ["complimentary", () => paid({ isComplimentary: true })],
     ["free", () => paid({ stripeSubscriptionId: null })],
+    ["cancelled", () => paid({ status: "cancelled" })],
     ["not yet recorded", () => paid({ currentPeriodStart: null })],
     ["missing", () => undefined],
   ])("is null for a %s subscription", async (_label, subscription) => {

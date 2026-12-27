@@ -170,6 +170,7 @@
 				"too_long": "This text is too long."
 			},
 			"registration": {
+				"in_progress": "This registration is already being processed. Wait a moment.",
 				"extras_invalid": "The additional registration fields are not in a supported format",
 				"extras_too_large": "The additional registration fields are too large",
 				"extras_too_complex": "The additional registration fields have too many entries",

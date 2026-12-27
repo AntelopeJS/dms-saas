@@ -47,7 +47,6 @@ export async function finalizeImmediateChange(
     tenantId,
     plan: newPlan,
     stripeSubscriptionId: subscription.stripeSubscriptionId,
-    idempotencyKey: `seat-sync:change-plan:${tenantId}:${subscription._id}:${newPlan._id}`,
   });
   await recomputeTenantBillingState(tenantId);
 }

@@ -8,6 +8,7 @@ export const covers = [
   "packages/dms-saas/src/workspaces/provisioning*.ts",
   "packages/dms-saas/src/workspaces/registration-extras.ts",
   "packages/dms-saas/src/workspaces/free-workspaces-per-card.ts",
+  "packages/dms-saas/src/workspaces/creation-hold.ts",
   "packages/dms-saas/src/workspaces/free-plan.ts",
   "packages/dms-saas/src/workspaces/billing-profile.ts",
   "packages/dms-saas/src/workspaces/billing-identity*.ts",

@@ -161,7 +161,10 @@ describe("Stripe invoice mirror keys", () => {
     ]);
     await expect(
       workspace.invoices.get(workspace.invoiceId),
-    ).resolves.toMatchObject({ stripeInvoiceId: workspace.invoiceId });
+    ).resolves.toMatchObject({
+      stripeInvoiceId: workspace.invoiceId,
+      status: "paid",
+    });
   });
 
   it("updates a legacy row found by its Stripe id instead of adding one", async () => {

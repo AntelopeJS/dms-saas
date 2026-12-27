@@ -44,7 +44,8 @@ import {
   reserveTrialIdentities,
 } from "./provisioning-state";
 import { isPlanOfferedTo } from "../plans/plan-audience";
-import type Stripe from "stripe";
+import Stripe from "stripe";
+import { isDefinitiveStripeRejection } from "../stripe/workspace-checkout";
 export { rollbackWorkspaceProvisioning } from "./provisioning-rollback";
 
 const HTTP_BAD_REQUEST = 400;
@@ -193,6 +194,26 @@ export async function resolveRegistrationPlan(): Promise<Plan> {
   const freePlan = await resolveDefaultPlan();
   assert(freePlan, HTTP_CONFLICT, "saas.errors.plan.no_free_plan");
   return freePlan;
+}
+
+/**
+ * Runs a Stripe step of a creation. What Stripe refused had no effect, so the
+ * creation can be undone; a failure whose outcome is unknown keeps it.
+ */
+async function undoableWhenRefused<T>(
+  handles: WorkspaceProvisioningHandles,
+  step: () => Promise<T>,
+): Promise<T> {
+  try {
+    return await step();
+  } catch (error) {
+    if (
+      error instanceof Stripe.errors.StripeError &&
+      isDefinitiveStripeRejection(error)
+    )
+      handles.mustPreserveWorkspace = false;
+    throw error;
+  }
 }
 
 /**
@@ -509,18 +530,22 @@ async function provisionStripeBilling(
   paymentMethodId: string,
 ): Promise<ProvisionedBilling> {
   const { stripeCustomerProfile, handles } = input;
-  const stripeCustomerId = await createStripeCustomer(input, paymentMethodId);
+  const stripeCustomerId = await undoableWhenRefused(handles, () =>
+    createStripeCustomer(input, paymentMethodId),
+  );
   if (isBilledOffStripe(plan)) {
     return { stripeCustomerId, subscription: LOCAL_SUBSCRIPTION };
   }
-  const subscription = await createSubscription({
-    stripeCustomerId,
-    plan,
-    userId: input.userId,
-    email: stripeCustomerProfile.email,
-    cardFingerprint: input.card.fingerprint,
-    handles,
-  });
+  const subscription = await undoableWhenRefused(handles, () =>
+    createSubscription({
+      stripeCustomerId,
+      plan,
+      userId: input.userId,
+      email: stripeCustomerProfile.email,
+      cardFingerprint: input.card.fingerprint,
+      handles,
+    }),
+  );
   return { stripeCustomerId, subscription };
 }
 

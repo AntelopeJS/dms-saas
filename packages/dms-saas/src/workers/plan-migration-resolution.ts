@@ -16,11 +16,13 @@ import {
   settledOutcomes,
   withTenantOutcome,
 } from "../plans/migration-outcomes";
+import { toPendingPatch } from "../plan-changes/pending-target";
 import { publishMigrationChange } from "../plans/migration-realtime";
 import {
   applyPermissionCleanup,
   migrationOperationId,
   migrationProgress,
+  movedWorkspacePatch,
   settledMigrationStatus,
 } from "./plan-migration";
 
@@ -92,8 +94,25 @@ function attemptOperationId(
 }
 
 /**
+ * Whether the migration only redirects the workspace's scheduled change: it
+ * is on neither plan, and stays on its own until the renewal.
+ */
+function isOnlyScheduled(
+  job: PlanMigration,
+  subscription: TenantSubscription,
+): boolean {
+  const migrated = [job.fromPlanId, job.toPlanId];
+  return (
+    !migrated.includes(subscription.planId ?? "") &&
+    migrated.includes(subscription.pendingPlanId ?? "")
+  );
+}
+
+/**
  * Stripe shows the target plan: the DMS follows. The workspace takes the
  * frozen target plan and its permissions, and its pending intent is cleared.
+ * One only scheduled to join the retired plan keeps its plan: its scheduled
+ * change takes the target, or ends when it is already on it.
  */
 async function markMoved(
   job: PlanMigration,
@@ -105,11 +124,19 @@ async function markMoved(
   const model = GetModel(TenantSubscriptionModel, outcome.tenantId);
   const operationId = attemptOperationId(job, outcome);
   const isPending = subscription.domainTransition?.operationId === operationId;
+  if (isPending && isOnlyScheduled(job, subscription)) {
+    await model.completeTransition(
+      subscription._id,
+      operationId,
+      toPendingPatch(target.planId, subscription.pendingPlanChangeAt ?? null),
+    );
+    return;
+  }
   if (isPending) {
-    await model.completeTransition(subscription._id, operationId, {
-      planId: target.planId,
-      updatedAt: new Date(),
-    });
+    const patch = movedWorkspacePatch(subscription, target);
+    if (subscription.pendingPlanId === job.fromPlanId)
+      Object.assign(patch, toPendingPatch(null, null));
+    await model.completeTransition(subscription._id, operationId, patch);
   } else {
     assert(
       subscription.planId === target.planId,
@@ -121,21 +148,28 @@ async function markMoved(
 }
 
 /**
- * Stripe still shows the source plan: nothing moved. The pending intent is
- * released, so a retry can run under a new operation.
+ * Stripe still shows the source plan, or the scheduled switch to it: nothing
+ * moved. The pending intent is released, so a retry can run under a new operation.
+ * A workspace that chose another plan before the migration reached it did not
+ * move either.
  */
 async function markNotMoved(
   job: PlanMigration,
   outcome: PlanMigrationTenantOutcome,
   subscription: TenantSubscription,
 ): Promise<void> {
+  const operationId = attemptOperationId(job, outcome);
+  const isPending = subscription.domainTransition?.operationId === operationId;
+  const isOnSource =
+    subscription.planId === job.fromPlanId ||
+    subscription.pendingPlanId === job.fromPlanId;
+  const choseAnotherPlan = !isPending && subscription.planId !== job.toPlanId;
   assert(
-    subscription.planId === job.fromPlanId,
+    isOnSource || choseAnotherPlan,
     HTTP_CONFLICT,
     "saas.errors.migration.workspace_changed",
   );
-  const operationId = attemptOperationId(job, outcome);
-  if (subscription.domainTransition?.operationId !== operationId) return;
+  if (!isPending) return;
   await GetModel(TenantSubscriptionModel, outcome.tenantId).completeTransition(
     subscription._id,
     operationId,

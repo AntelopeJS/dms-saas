@@ -171,12 +171,15 @@ describe("tenant billing information", () => {
     });
   });
 
-  it("refuses a customer type the plan in force is not open to", async () => {
+  it.each([
+    ["in force", "planId"],
+    ["scheduled", "pendingPlanId"],
+  ])("refuses a customer type the plan %s is not open to", async (_, field) => {
     const planId = randomUUID();
     await GetModel(PlanModel).insert({ _id: planId, audience: "business" });
     await workspace.subscriptions.insert({
       _id: workspace.tenantId,
-      planId,
+      [field]: planId,
       status: "active",
     });
 

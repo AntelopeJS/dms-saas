@@ -150,20 +150,25 @@ export async function loadBillablePlan(
  * Syncs every active plan with Stripe, one at a time. Run once the database is
  * initialised: it links plans written while dms-saas was down or by a module
  * writing the plan table directly, and repairs any sync an earlier failure
- * left behind.
+ * left behind. A plan Stripe refuses is logged and does not stop the others.
+ *
+ * @returns Whether every plan is in line with Stripe
  */
-export async function reconcilePlansWithStripe(): Promise<void> {
+export async function reconcilePlansWithStripe(): Promise<boolean> {
   if (!isStripeConfigured()) {
     Logging.Warn(
       `${LOG_PREFIX} Stripe not configured (no secret key, or a placeholder) — skipping plan reconciliation`,
     );
-    return;
+    return false;
   }
   const model = GetModel(PlanModel);
   const plans = await model.findActiveNotDeleted();
+  let isInLine = true;
   for (const plan of plans) {
-    await ensurePlanStripeRefs(plan, model);
+    const synced = await ensurePlanStripeRefs(plan, model);
+    if ((await planStripeSyncState(synced)) === "out_of_sync") isInLine = false;
   }
+  return isInLine;
 }
 
 /**

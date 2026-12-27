@@ -223,12 +223,14 @@
 					"deleted_by_you": "You deleted this workspace on {date}. You can restore it until {until} by choosing a plan again; its data is deleted after that.",
 					"deleted_by": "{name} deleted this workspace on {date}. It can be restored until {until}; its data is deleted after that.",
 					"deleted": "This workspace was deleted by its owner. It can be restored until {until}; its data is deleted after that.",
+					"plan_change_blocked": "This workspace's paid period has ended, but its move to the free plan could not be completed yet. Its data and configuration are preserved, and access opens again once the move completes.",
 					"complimentary_expired": "The complimentary access of this workspace has ended. Choose a plan to reopen it; its data is preserved."
 				},
 				"timeline": {
 					"invoice_issued": "Invoice {invoice} issued · {amount}",
 					"payment_failed": "Payment failed",
 					"complimentary_ended": "Complimentary access ended",
+					"paid_period_ended": "Paid period ended",
 					"suspended": "Workspace suspended after the grace period",
 					"suspended_by_operator": "Workspace suspended by the platform's team",
 					"awaiting_payment": "Workspace created, waiting for its first payment",
@@ -249,6 +251,7 @@
 						"pending_payment": "Complete payment",
 						"cancelled": "Choose a plan",
 						"deleted": "Restore the workspace",
+						"plan_change_blocked": "View billing",
 						"complimentary_expired": "Choose a plan"
 					},
 					"manage_in_stripe": "Manage in Stripe",

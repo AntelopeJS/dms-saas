@@ -24,15 +24,26 @@ import {
   withTenantOutcome,
 } from "../plans/migration-outcomes";
 import { publishMigrationChange } from "../plans/migration-realtime";
-import { redirectPendingPlanChange } from "../plan-changes/pending-target";
+import {
+  redirectPendingPlanChange,
+  toPendingPatch,
+} from "../plan-changes/pending-target";
 import Stripe from "stripe";
 import { getStripeClient } from "../stripe/client";
 import { isDefinitiveStripeRejection } from "../stripe/workspace-checkout";
 import { getRowInstance } from "../utils";
+import { liveStripeSubscriptionId } from "../workspaces/first-payment";
 
 const ALL_PERMISSIONS = "*";
 const ICON_MIGRATION = "i-ph-stack";
 const PRORATION_BEHAVIOR = "create_prorations" as const;
+const SEAT_BILLING_MODE = "seat";
+const FLAT_QUANTITY = 1;
+const KEPT_STATUSES: ReadonlySet<TenantSubscription["status"]> = new Set([
+  "past_due",
+  "suspended",
+  "cancelled",
+]);
 const UNKNOWN_FAILURE = "Reconciliation required";
 /** What the owners are told: moved now, or their scheduled change redirected. */
 const MIGRATION_NOTICES = {
@@ -193,7 +204,7 @@ export async function applyPlanDowngradeCleanup(
 }
 
 async function changeProviderPlan(work: WorkspaceMigration): Promise<void> {
-  const subscriptionId = work.subscription.stripeSubscriptionId;
+  const subscriptionId = liveStripeSubscriptionId(work.subscription);
   if (!subscriptionId) return;
   const stripe = getStripeClient();
   if (!work.target.stripePriceId) {
@@ -208,11 +219,43 @@ async function changeProviderPlan(work: WorkspaceMigration): Promise<void> {
   await stripe.subscriptions.update(
     subscriptionId,
     {
-      items: [{ id: itemId, price: work.target.stripePriceId }],
+      items: [
+        {
+          id: itemId,
+          price: work.target.stripePriceId,
+          quantity:
+            work.target.billingMode === SEAT_BILLING_MODE
+              ? work.seatQuantity
+              : FLAT_QUANTITY,
+        },
+      ],
       proration_behavior: PRORATION_BEHAVIOR,
     },
     { idempotencyKey: work.operationId },
   );
+}
+
+/**
+ * What a workspace that moved to `target` is stored with. A free plan bills
+ * nothing, so the Stripe subscription goes, with the plan change scheduled on
+ * it. A past due, suspended or cancelled workspace stays so: retiring its plan
+ * pays nothing and reopens nothing.
+ */
+export function movedWorkspacePatch(
+  subscription: TenantSubscription,
+  target: PlanMigrationTarget,
+): Partial<TenantSubscription> {
+  const moved = { planId: target.planId, updatedAt: new Date() };
+  if (target.stripePriceId) return moved;
+  return {
+    ...moved,
+    ...toPendingPatch(null, null),
+    status: KEPT_STATUSES.has(subscription.status)
+      ? subscription.status
+      : "active",
+    stripeSubscriptionId: null,
+    stripeCheckoutSessionId: null,
+  };
 }
 
 async function redirectScheduledChange(
@@ -232,28 +275,17 @@ async function applyWorkspaceMigration(
   if (work.isScheduledChange) return redirectScheduledChange(work);
   await changeProviderPlanOrRefuse(work);
   const subscriptionModel = GetModel(TenantSubscriptionModel, work.tenantId);
-  const freePlanPatch: Partial<TenantSubscription> = work.target.stripePriceId
-    ? {}
-    : {
-        status: "active",
-        stripeSubscriptionId: null,
-        stripeCheckoutSessionId: null,
-      };
   await subscriptionModel.updateDuringTransition(
     work.subscription._id,
     work.operationId,
-    {
-      ...freePlanPatch,
-      planId: work.target.planId,
-      updatedAt: new Date(),
-    },
+    movedWorkspacePatch(work.subscription, work.target),
   );
   await applyPermissionCleanup(work.tenantId, work.target.permissions);
   await syncStripeSeatQuantity({
     tenantId: work.tenantId,
     plan: work.target,
     stripeSubscriptionId: work.target.stripePriceId
-      ? work.subscription.stripeSubscriptionId
+      ? liveStripeSubscriptionId(work.subscription)
       : null,
     idempotencyKey: `seat-sync:${work.operationId}`,
     quantityOverride: work.seatQuantity,
@@ -508,8 +540,21 @@ export async function processPlanMigrationJob(jobId: string): Promise<void> {
   }
 }
 
+/** A job that cannot start, its target off sale, waits for the next start. */
+async function resumeUnstartedJob(jobId: string): Promise<void> {
+  try {
+    await processPlanMigrationJob(jobId);
+  } catch (error) {
+    Logging.Error(
+      `[dms-saas:plan-migration] migration ${jobId} could not start`,
+      error,
+    );
+  }
+}
+
 /**
- * Resume only unstarted jobs. A running job whose executor is still live in
+ * Resume only unstarted jobs; one that cannot start holds back neither the
+ * others nor the start of the DMS. A running job whose executor is still live in
  * this process is left alone, so the pass is safe to replay on every reload;
  * one without a live executor was interrupted and requires reconciliation.
  */
@@ -517,7 +562,7 @@ export async function resumePendingPlanMigrations(): Promise<void> {
   const model = GetModel(PlanMigrationModel);
   for (const job of await model.findResumable()) {
     if (job.status !== "running") {
-      await processPlanMigrationJob(job._id);
+      await resumeUnstartedJob(job._id);
       continue;
     }
     if (liveExecutors().has(job._id)) continue;

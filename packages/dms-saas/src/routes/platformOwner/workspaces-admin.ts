@@ -184,6 +184,8 @@ async function upsertFreeSubscription(
     status: ACTIVE_STATUS,
     stripeSubscriptionId: null,
     stripeCheckoutSessionId: null,
+    pendingPlanId: null,
+    pendingPlanChangeAt: null,
     refundRequestedAt: null,
     freeUntil,
     isComplimentary: true,

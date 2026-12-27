@@ -170,6 +170,7 @@
 				"too_long": "Ce texte est trop long."
 			},
 			"registration": {
+				"in_progress": "Cette inscription est déjà en cours de traitement. Patientez un instant.",
 				"extras_invalid": "Les champs d'inscription supplémentaires ne sont pas dans un format accepté",
 				"extras_too_large": "Les champs d'inscription supplémentaires sont trop volumineux",
 				"extras_too_complex": "Les champs d'inscription supplémentaires comportent trop d'entrées",

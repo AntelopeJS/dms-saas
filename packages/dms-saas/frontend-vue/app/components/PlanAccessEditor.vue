@@ -215,6 +215,7 @@ function startNewPlanWithEveryPermission(): void {
 
 async function load(): Promise<void> {
 	await Promise.all([planCatalog.refresh(), permissionsTree.refresh()])
+	if (planCatalog.data.value) startNewPlanWithEveryPermission()
 }
 
 onMounted(async () => {

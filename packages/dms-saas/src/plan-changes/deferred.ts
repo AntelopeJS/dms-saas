@@ -12,6 +12,7 @@ import {
 } from "../plans/seat-capacity";
 import { syncStripeSeatQuantity } from "../plans/seat-sync";
 import { getStripeClient } from "../stripe/client";
+import { NO_SUBSCRIPTION_PERIOD } from "../stripe/payload-shapes";
 import {
   establishPendingTarget,
   pendingTargetOf,
@@ -211,6 +212,22 @@ function toActivePriceId(
   return stripeSubscription.items.data[0]?.price?.id ?? null;
 }
 
+/**
+ * Whether the subscription bills the plan, on its current price or a former
+ * one: a price edit gives the plan a new Stripe price, while a change
+ * scheduled before it lands on the price it was scheduled with.
+ */
+function billsPlan(
+  stripeSubscription: Stripe.Subscription,
+  plan: Plan,
+): boolean {
+  const price = stripeSubscription.items.data[0]?.price;
+  return (
+    price?.id === plan.paymentProviderRefs?.stripePriceId ||
+    price?.metadata?.planId === plan._id
+  );
+}
+
 function holdsPendingState(stripeSubscription: Stripe.Subscription): boolean {
   return (
     !!stripeSubscription.schedule || stripeSubscription.cancel_at_period_end
@@ -296,7 +313,9 @@ export async function reconcilePendingWithStripe(
 
 /**
  * Applies a parked downgrade once Stripe has actually entered the new phase,
- * recognised by the subscription now billing the pending plan's price.
+ * recognised by the subscription now billing the pending plan. An
+ * event sent while the workspace was last on that plan can arrive after the
+ * change was parked, so the subscription's live state decides.
  */
 export async function applyPendingPlanChangeIfEntered(
   tenantId: string,
@@ -307,9 +326,12 @@ export async function applyPendingPlanChangeIfEntered(
   if (subscription?.guardedPlanChange) return;
   const pendingPlan = await loadPendingPlan(subscription);
   if (!subscription || !pendingPlan) return;
-  const pendingPriceId = pendingPlan.paymentProviderRefs?.stripePriceId;
-  if (!pendingPriceId) return;
-  if (toActivePriceId(stripeSubscription) !== pendingPriceId) return;
+  if (!pendingPlan.paymentProviderRefs?.stripePriceId) return;
+  if (!billsPlan(stripeSubscription, pendingPlan)) return;
+  const live = await getStripeClient().subscriptions.retrieve(
+    stripeSubscription.id,
+  );
+  if (!billsPlan(live, pendingPlan)) return;
   await commitPendingPlan(tenantId, subscription, pendingPlan, {});
 }
 
@@ -341,6 +363,7 @@ export async function applyPendingFreePlanOnCancellation(
     : ACTIVE_STATUS;
   await commitPendingPlan(tenantId, subscription, pendingPlan, {
     status: preservedStatus,
+    ...NO_SUBSCRIPTION_PERIOD,
     stripeSubscriptionId: null,
     stripeCheckoutSessionId: null,
   });

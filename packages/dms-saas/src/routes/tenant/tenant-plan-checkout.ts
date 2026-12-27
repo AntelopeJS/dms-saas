@@ -34,6 +34,7 @@ import {
   HTTP_BAD_REQUEST,
   HTTP_CONFLICT,
   type PlanChangeRequest,
+  planQuantity,
   startsPaidCheckout,
   UNCHANGED_RESULT_BASE,
 } from "./tenant-plan-ops";
@@ -291,6 +292,7 @@ async function openCheckoutSession(
     ownerEmail: request.user.email,
     ownerLanguage: request.user.language,
     stripePriceId: target.stripePriceId,
+    quantity: await planQuantity(request.tenantId, request.newPlan),
     trialDays: trial.days,
     successUrl: redirect.successUrl,
     cancelUrl: withCheckoutCancelMarker(

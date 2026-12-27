@@ -75,9 +75,7 @@ describe("immediate plan change finalization", () => {
     expect(update).toHaveBeenCalledWith(
       "sub_123",
       expect.objectContaining({ items: [{ id: "si_seats", quantity: 1 }] }),
-      {
-        idempotencyKey: `seat-sync:change-plan:${tenantId}:subscription-123:growth-plan`,
-      },
+      undefined,
     );
     expect(atSeatSync).toEqual([
       { permissions: ["billing.plan"], isBillingPublished: false },

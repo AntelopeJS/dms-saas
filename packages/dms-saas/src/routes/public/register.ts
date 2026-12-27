@@ -24,6 +24,7 @@ import {
   validateTenantAssignmentToken,
 } from "@antelopejs/interface-dms/auth";
 import {
+  normalizeEmail,
   SessionModel,
   type User,
   UserModel,
@@ -55,6 +56,7 @@ import type {
   WorkspaceProvisioningHandles,
   WorkspaceProvisioningInput,
 } from "../../workspaces";
+import { withCreationHold } from "../../workspaces/creation-hold";
 import {
   assertRegistrationExtras,
   cardMayBackFreeWorkspace,
@@ -65,6 +67,7 @@ import {
   resolveFreeWorkspacesPerCard,
   resolveRegistrationPlan,
   rollbackWorkspaceProvisioning,
+  withCardHold,
 } from "../../workspaces";
 import {
   findLinkedPlan,
@@ -96,6 +99,7 @@ const clientAddresses = new WeakMap<RequestContext, string>();
 /** A registration starts as an individual; the upgrade flow collects a business. */
 const REGISTRATION_CUSTOMER_TYPE: WorkspaceCustomerType = "individual";
 const AUTH_KEY_BYTES = 32;
+const REGISTRATION_IN_PROGRESS = "saas.errors.registration.in_progress";
 /** Renamable from the workspace settings; the screens send a localised one. */
 const DEFAULT_WORKSPACE_NAME = "My workspace";
 
@@ -227,20 +231,6 @@ function assertRegistrationPassword(password: JsonValue | undefined): void {
 }
 
 /**
- * Whether the registration's card may back one more free workspace, under
- * the billing rules' free workspaces per card, like a workspace created from
- * the app. A card-less registration has no fingerprint to count.
- */
-async function registrationCardMayBackFreeWorkspace(
-  card: CardDetails,
-): Promise<boolean> {
-  if (!card.fingerprint) return true;
-  const limit = await resolveFreeWorkspacesPerCard();
-  if (!isFreePerCardPolicyActive(limit)) return true;
-  return cardMayBackFreeWorkspace(card.fingerprint, limit);
-}
-
-/**
  * The paid plan chosen on Pricing, when a workspace may open on it waiting
  * for its first payment: public, priced, billed by Stripe, and offered to an
  * individual, the customer type a registration starts as.
@@ -282,23 +272,29 @@ async function admitPendingPaymentRegistration(
 }
 
 /**
- * Validate a registration against the deployment before anything is created:
- * the card policy and the card's free workspaces, the extras bounds, and the
- * plan it will land on.
+ * Validates a registration against the deployment before anything is created
+ * (the card policy, the extras bounds, the plan it will land on), then runs it
+ * holding its card while the billing rules count the free workspaces a card
+ * backs, like a workspace created from the app. A card-less registration has
+ * no card to count.
  */
-async function admitRegistration(
+async function withAdmittedRegistration<T>(
   body: RegistrationPayload,
-): Promise<AdmittedRegistration> {
+  work: (admitted: AdmittedRegistration) => Promise<T>,
+): Promise<T> {
   const paymentMethodId = resolveRegistrationPaymentMethodId(
     body.paymentMethodId,
   );
   assertRegistrationExtras(body.extras);
   const plan = await resolveRegistrationPlan();
   const card = await resolveCardDetails(paymentMethodId);
-  if (!(await registrationCardMayBackFreeWorkspace(card))) {
-    return admitPendingPaymentRegistration(body, card);
-  }
-  return { plan, paymentMethodId, card, awaitsFirstPayment: false };
+  const limit = await resolveFreeWorkspacesPerCard();
+  const counted = isFreePerCardPolicyActive(limit) ? card.fingerprint : null;
+  return withCardHold(counted, async () => {
+    if (counted && !(await cardMayBackFreeWorkspace(counted, limit)))
+      return work(await admitPendingPaymentRegistration(body, card));
+    return work({ plan, paymentMethodId, card, awaitsFirstPayment: false });
+  });
 }
 
 /**
@@ -486,12 +482,26 @@ export class SaasRegisterApiController extends Controller(
   @RateLimit(REGISTRATIONS_PER_WINDOW, REGISTRATION_WINDOW_MS, {
     key: (context) => clientAddresses.get(context),
   })
-  async register(@JSONBody() body: RegisterBody): Promise<RegisterResult> {
+  async register(@JSONBody() submitted: RegisterBody): Promise<RegisterResult> {
     assertAdmissionOpen();
-    assertRegistrationPassword(body.password);
-    const admitted = await withStripeAvailability(() =>
-      admitRegistration(body),
+    assertRegistrationPassword(submitted.password);
+    const body = { ...submitted, email: normalizeEmail(submitted.email) };
+    return withCreationHold(
+      `account:${body.email}`,
+      REGISTRATION_IN_PROGRESS,
+      () =>
+        withStripeAvailability(() =>
+          withAdmittedRegistration(body, (admitted) =>
+            this.createAccount(body, admitted),
+          ),
+        ),
     );
+  }
+
+  private async createAccount(
+    body: RegisterBody,
+    admitted: AdmittedRegistration,
+  ): Promise<RegisterResult> {
     await this.ensureEmailAvailable(body.email);
 
     const handles: WorkspaceProvisioningHandles = {};
@@ -558,14 +568,27 @@ export class SaasRegisterApiController extends Controller(
   @Post("/finalize")
   async finalize(@JSONBody() body: FinalizeBody): Promise<AuthResponse> {
     assertAdmissionOpen();
-    const admitted = await withStripeAvailability(() =>
-      admitRegistration(body),
-    );
     const { user } = await validateTenantAssignmentToken(
       body.tenant_assignment_token,
     );
-    await this.ensureNoWorkspaceYet(user._id);
+    return withCreationHold(
+      `account:${user._id}`,
+      REGISTRATION_IN_PROGRESS,
+      () =>
+        withStripeAvailability(() =>
+          withAdmittedRegistration(body, (admitted) =>
+            this.openFirstWorkspace(user, body, admitted),
+          ),
+        ),
+    );
+  }
 
+  private async openFirstWorkspace(
+    user: User,
+    body: FinalizeBody,
+    admitted: AdmittedRegistration,
+  ): Promise<AuthResponse> {
+    await this.ensureNoWorkspaceYet(user._id);
     const handles: WorkspaceProvisioningHandles = { userId: user._id };
     try {
       const account = {

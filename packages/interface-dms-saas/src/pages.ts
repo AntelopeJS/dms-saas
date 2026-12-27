@@ -130,7 +130,7 @@ export const platformWorkspaceDetailPage = {
   fullId: "modules.saas.customers.workspaces.detail",
   components: {
     header: "header",
-    summary: "summary",
+    summary: "facts",
     body: "body",
   },
 } as const;

@@ -42,6 +42,7 @@ import { isStripeConfigured } from "../../stripe/client";
 import { zodIssuesJson } from "../../utils/zod-json";
 
 const HTTP_CONFLICT = 409;
+const HTTP_SERVICE_UNAVAILABLE = 503;
 
 /**
  * Everything the Billing rules & legal page loads: the settings, the legal
@@ -166,7 +167,11 @@ export class SaasBillingSettingsController extends Controller(
       "saas.errors.stripe.not_configured",
     );
     await this.loadSettings();
-    await reconcilePlansWithStripe();
+    assert(
+      await reconcilePlansWithStripe(),
+      HTTP_SERVICE_UNAVAILABLE,
+      "saas.errors.stripe.unavailable",
+    );
     await this.billingSettingsModel.update(BILLING_SETTINGS_SINGLETON_ID, {
       plansSyncedAt: new Date(),
     });

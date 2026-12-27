@@ -8,7 +8,12 @@ interface SyncStripeSeatParams {
   tenantId: string;
   plan: Pick<Plan, "billingMode">;
   stripeSubscriptionId: string | null | undefined;
-  idempotencyKey: string;
+  /**
+   * Names the one operation a retry repeats. Without it every sync lands: the
+   * quantity is absolute, and a key naming only the workspace, the member or
+   * the plan makes Stripe replay or refuse a later sync.
+   */
+  idempotencyKey?: string;
   quantityOverride?: number;
 }
 
@@ -31,6 +36,8 @@ export async function syncStripeSeatQuantity(
       items: [{ id: itemId, quantity }],
       proration_behavior: PRORATION_BEHAVIOR,
     },
-    { idempotencyKey: params.idempotencyKey },
+    params.idempotencyKey
+      ? { idempotencyKey: params.idempotencyKey }
+      : undefined,
   );
 }

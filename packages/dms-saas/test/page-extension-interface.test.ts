@@ -108,7 +108,7 @@ describe("platform workspace page extension interface", () => {
       fullId: "modules.saas.customers.workspaces.detail",
       components: {
         header: "header",
-        summary: "summary",
+        summary: "facts",
         body: "body",
       },
     });

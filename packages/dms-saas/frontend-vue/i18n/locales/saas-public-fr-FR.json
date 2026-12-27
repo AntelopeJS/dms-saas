@@ -223,12 +223,14 @@
 					"deleted_by_you": "Vous avez supprimé cet espace de travail le {date}. Vous pouvez le restaurer jusqu'au {until} en choisissant à nouveau une offre ; ses données sont ensuite supprimées.",
 					"deleted_by": "{name} a supprimé cet espace de travail le {date}. Il peut être restauré jusqu'au {until} ; ses données sont ensuite supprimées.",
 					"deleted": "Cet espace de travail a été supprimé par son propriétaire. Il peut être restauré jusqu'au {until} ; ses données sont ensuite supprimées.",
+					"plan_change_blocked": "La période payée de cet espace de travail est terminée, mais son passage à l'offre gratuite n'a pas encore pu aboutir. Ses données et sa configuration sont conservées, et l'accès rouvre dès que ce passage aboutit.",
 					"complimentary_expired": "L'accès offert à cet espace de travail a pris fin. Choisissez une offre pour le rouvrir ; ses données sont conservées."
 				},
 				"timeline": {
 					"invoice_issued": "Facture {invoice} émise · {amount}",
 					"payment_failed": "Échec du paiement",
 					"complimentary_ended": "Fin de l'accès offert",
+					"paid_period_ended": "Fin de la période payée",
 					"suspended": "Espace de travail suspendu après le délai de grâce",
 					"suspended_by_operator": "Espace de travail suspendu par l'équipe de la plateforme",
 					"awaiting_payment": "Espace de travail créé, en attente de son premier paiement",
@@ -249,6 +251,7 @@
 						"pending_payment": "Finaliser le paiement",
 						"cancelled": "Choisir une offre",
 						"deleted": "Restaurer l'espace de travail",
+						"plan_change_blocked": "Voir la facturation",
 						"complimentary_expired": "Choisir une offre"
 					},
 					"manage_in_stripe": "Gérer dans Stripe",

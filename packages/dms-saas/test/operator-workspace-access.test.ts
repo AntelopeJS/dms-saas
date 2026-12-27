@@ -1,7 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { UserModel } from "@antelopejs/interface-dms/auth/db";
-import { describe, expect, it } from "vitest";
+import { fromPartial } from "@total-typescript/shoehorn";
+import { describe, expect, it, vi } from "vitest";
+import { setRuntimeConfig } from "../src/config";
 import { PlanModel, TenantSubscriptionModel } from "../src/db";
 import { requestWorkspaceDeletion } from "../src/workspaces/deletion";
 import { defined } from "./helpers/defined";
@@ -18,9 +20,11 @@ import {
 } from "./helpers/operator-workspaces";
 import { useMongoDatabase } from "./helpers/mongo";
 import { lineUpInserts } from "./helpers/replicas";
+import { SUITE_STRIPE_KEYS, useSuiteStripe } from "./helpers/stripe";
 
 useMongoDatabase();
 useBackOffice();
+const stripe = useSuiteStripe();
 
 const DAY_MS = 86_400_000;
 
@@ -141,6 +145,38 @@ describe("complimentary access over a paid subscription", () => {
     ).rejects.toMatchObject({
       status: 400,
       body: "saas.errors.workspace.cancellation_not_acknowledged",
+    });
+  });
+});
+
+describe("complimentary access to a workspace with a scheduled change", () => {
+  it("drops the change along with the subscription it was scheduled on", async () => {
+    setRuntimeConfig({ stripe: SUITE_STRIPE_KEYS });
+    vi.spyOn(stripe.write.subscriptions, "cancel").mockResolvedValue(
+      fromPartial({}),
+    );
+    const { tenantId } = await createInvitedWorkspace();
+    const subscription = await subscriptionOf(tenantId);
+    await GetModel(TenantSubscriptionModel, tenantId).update(
+      defined(subscription)._id,
+      {
+        planId: await insertPaidPlan(),
+        isComplimentary: false,
+        stripeSubscriptionId: "sub_paid",
+        pendingPlanId: await insertPlan(),
+        pendingPlanChangeAt: new Date("2027-02-01T00:00:00.000Z"),
+      },
+    );
+
+    await adminController().grantFreeAccess(operator, tenantId, {
+      planId: await insertPlan(),
+      acknowledgeCancellation: true,
+    });
+
+    expect(await subscriptionOf(tenantId)).toMatchObject({
+      stripeSubscriptionId: null,
+      pendingPlanId: null,
+      pendingPlanChangeAt: null,
     });
   });
 });

@@ -437,17 +437,10 @@ describe("platform role changes", () => {
         proration_behavior: "create_prorations",
       },
     ];
-    const idempotencyKey = new RegExp(
-      `^seat-sync:platform-role:${tenantId}:${member._id}:\\d+$`,
-    );
     expect(update.mock.calls.map(([id, params]) => [id, params])).toEqual([
       seatSync(1),
       seatSync(2),
     ]);
-    for (const [, , options] of update.mock.calls) {
-      expect(Object.keys(options ?? {})).toEqual(["idempotencyKey"]);
-      expect(options?.idempotencyKey).toMatch(idempotencyKey);
-    }
     expect(
       sendToUser.mock.calls.map(([userId, data]) => [
         userId,

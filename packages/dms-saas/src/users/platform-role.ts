@@ -175,16 +175,11 @@ export function demoteConfirm(
  * sync is logged; the next membership change syncs again.
  */
 export async function syncSeatsAfterPlatformRoleChange(
-  userId: string,
   workspaces: readonly WorkspaceRef[],
 ): Promise<void> {
-  const changedAt = Date.now();
   await Promise.all(
     workspaces.map(({ tenantId }) =>
-      syncSeatsAfterChange(
-        tenantId,
-        `seat-sync:platform-role:${tenantId}:${userId}:${changedAt}`,
-      ).catch((error: unknown) => {
+      syncSeatsAfterChange(tenantId).catch((error: unknown) => {
         Logging.Error("[dms-saas] seat sync after platform role change", error);
       }),
     ),

@@ -34,6 +34,7 @@ import {
 } from "../../utils/content-language";
 import { MS_PER_DAY } from "../../utils/time";
 import { isComplimentarySubscription } from "@antelopejs/interface-dms-saas/billing";
+import { isGuardedPlanChangeBlocked } from "../../plan-changes/guarded-state";
 import { canRecoverComplimentarySubscription } from "../../workspaces/complimentary";
 import { loadBillingSettings } from "../../operator-billing/billing-settings-store";
 import {
@@ -48,6 +49,7 @@ export type AccessBlockReason =
   | "pending_payment"
   | "cancelled"
   | "deleted"
+  | "plan_change_blocked"
   | "complimentary_expired";
 
 /** One dated step of how the workspace came to be blocked. */
@@ -55,6 +57,7 @@ type AccessTimelineKind =
   | "invoice_issued"
   | "payment_failed"
   | "complimentary_ended"
+  | "paid_period_ended"
   | "suspended"
   | "suspended_by_operator"
   | "awaiting_payment"
@@ -132,7 +135,8 @@ const SUSPENDED_STATUS: TenantSubscriptionStatus = "suspended";
  * Why the workspace is blocked, or null when it is not. A suspension that
  * follows the end of complimentary access reads differently from one that
  * follows a failed payment: there is no invoice to pay, a plan to choose. One
- * an operator decided leaves the owner neither, even once cancelled.
+ * an operator decided leaves the owner neither, even once cancelled. A free
+ * downgrade past its date closes the workspace until it lands.
  *
  * @param subscription The workspace's subscription
  * @param now Reference time
@@ -141,8 +145,11 @@ export function resolveAccessBlockReason(
   subscription: TenantSubscription | undefined,
   now = new Date(),
 ): AccessBlockReason | null {
-  if (!subscription || !isBlockingStatus(subscription.status)) {
-    return null;
+  if (!subscription) return null;
+  if (!isBlockingStatus(subscription.status)) {
+    return isGuardedPlanChangeBlocked(subscription, now)
+      ? "plan_change_blocked"
+      : null;
   }
   if (subscription.operatorSuspendedAt) return "suspended_by_operator";
   const isEndedGift =
@@ -231,6 +238,9 @@ const TIMELINE_STEPS: Record<
   complimentary_expired: (subscription, rules) => [
     ["complimentary_ended", subscription.freeUntil],
     ["suspended", suspensionDate(subscription, rules)],
+  ],
+  plan_change_blocked: (subscription) => [
+    ["paid_period_ended", subscription.guardedPlanChange?.effectiveAt],
   ],
   pending_payment: (subscription) => [
     ["awaiting_payment", subscription.createdAt],

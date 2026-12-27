@@ -11,6 +11,7 @@ import { NO_SUBSCRIPTION_PERIOD } from "../../stripe/payload-shapes";
 import { closePaidUsagePeriods } from "../../workspaces/complimentary";
 import { canResubscribe } from "../../workspaces/first-payment";
 import { DELETION_REQUEST_CLEARED } from "../../workspaces/deletion-request";
+import { assertNoOpenChange } from "../../workspaces/open-change";
 import {
   assertCardMayBackFreeWorkspace,
   isFreePerCardPolicyActive,
@@ -26,7 +27,6 @@ import {
 } from "./tenant-plan-ops";
 
 const ACTIVE_STATUS = "active" as const;
-const CHECKOUT_KIND = "checkout";
 
 /** The local free subscription a cancelled workspace resumes on. */
 function freeResumptionPatch(
@@ -67,13 +67,7 @@ async function loadResumableSubscription(
     "saas.errors.plan.change_in_progress",
   );
   const subscription = await releaseAbandonedCheckout(stored, model);
-  assert(
-    !subscription.domainTransition,
-    HTTP_CONFLICT,
-    subscription.domainTransition?.kind === CHECKOUT_KIND
-      ? "saas.errors.plan.checkout_in_progress"
-      : "saas.errors.plan.change_in_progress",
-  );
+  assertNoOpenChange(subscription);
   return subscription;
 }
 

@@ -6,6 +6,7 @@ import { UserInviteModel } from "@antelopejs/interface-dms/db";
 import { emitAutomationEvent } from "../automation/events";
 import { recomputeTenantBillingState } from "../billing-state";
 import { cancelInvitation } from "./invitations";
+import { assertNoOpenChange } from "./open-change";
 import type { TenantSubscription, TenantSubscriptionStatus } from "../db";
 import { DEFAULT_DATA_RETENTION_DAYS, TenantSubscriptionModel } from "../db";
 import {
@@ -75,6 +76,7 @@ export async function requestWorkspaceDeletion(
     HTTP_CONFLICT,
     "saas.errors.workspace.is_cancelled",
   );
+  assertNoOpenChange(subscription);
   const operationId = randomUUID();
   await subscriptionModel.beginTransition(subscription, {
     operationId,

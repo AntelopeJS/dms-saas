@@ -13,6 +13,7 @@ import {
   type TenantSubscription,
   TenantSubscriptionModel,
 } from "../src/db";
+import { isTenantSubscriptionBlocked } from "../src/auth/subscription-access-gate";
 import { workspaceInitials } from "../frontend-vue/app/build/public/access";
 import {
   buildAccessTimeline,
@@ -366,6 +367,40 @@ describe("GET /api/saas/workspace-access", () => {
       reason: null,
       unpaidInvoice: null,
       timeline: [],
+    });
+  });
+});
+
+describe("GET /api/saas/workspace-access past the date of a free downgrade", () => {
+  beforeEach(seedAccessWorkspaces);
+
+  it("explains the workspace the access gate closes", async () => {
+    const effectiveAt = new Date(NOW.getTime() - DAY);
+    await subscribeCurrent(
+      subscription({
+        status: "active",
+        pastDueSince: null,
+        guardedPlanChange: {
+          operationId: "downgrade",
+          policyName: "cloud",
+          targetPlanId: "free",
+          stripeSubscriptionId: "sub_1",
+          requestedAt: effectiveAt,
+          effectiveAt,
+          barrierId: "barrier",
+          phase: "blocked",
+          incompatibilities: [{ code: "too_many", message: "Too many" }],
+        },
+      }),
+    );
+    expect(await isTenantSubscriptionBlocked(currentTenant)).toMatchObject({
+      blocked: true,
+    });
+
+    expect(await getWorkspaceAccess(OWNER)).toMatchObject({
+      blocked: true,
+      reason: "plan_change_blocked",
+      timeline: [{ kind: "paid_period_ended", at: effectiveAt }],
     });
   });
 });

@@ -57,6 +57,8 @@ export interface WorkspaceCheckoutSessionInput {
   /** The owner's language, the one Stripe words a new customer's documents in. */
   ownerLanguage?: string;
   stripePriceId: string;
+  /** Units billed at the price: the occupied seats of a per-seat plan, else 1. */
+  quantity: number;
   trialDays?: number;
   successUrl: string;
   cancelUrl: string;
@@ -280,7 +282,7 @@ export async function createWorkspaceCheckoutSession(
     {
       mode: "subscription",
       customer: customerId,
-      line_items: [{ price: input.stripePriceId, quantity: 1 }],
+      line_items: [{ price: input.stripePriceId, quantity: input.quantity }],
       success_url: input.successUrl,
       cancel_url: input.cancelUrl,
       subscription_data: buildCheckoutSubscriptionData(
