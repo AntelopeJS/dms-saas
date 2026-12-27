@@ -29,12 +29,18 @@ import Stripe from "stripe";
 import { getStripeClient } from "../stripe/client";
 import { isDefinitiveStripeRejection } from "../stripe/workspace-checkout";
 import { getRowInstance } from "../utils";
+import { liveStripeSubscriptionId } from "../workspaces/first-payment";
 
 const ALL_PERMISSIONS = "*";
 const ICON_MIGRATION = "i-ph-stack";
 const PRORATION_BEHAVIOR = "create_prorations" as const;
 const SEAT_BILLING_MODE = "seat";
 const FLAT_QUANTITY = 1;
+const KEPT_STATUSES: ReadonlySet<TenantSubscription["status"]> = new Set([
+  "past_due",
+  "suspended",
+  "cancelled",
+]);
 const UNKNOWN_FAILURE = "Reconciliation required";
 /** What the owners are told: moved now, or their scheduled change redirected. */
 const MIGRATION_NOTICES = {
@@ -195,7 +201,7 @@ export async function applyPlanDowngradeCleanup(
 }
 
 async function changeProviderPlan(work: WorkspaceMigration): Promise<void> {
-  const subscriptionId = work.subscription.stripeSubscriptionId;
+  const subscriptionId = liveStripeSubscriptionId(work.subscription);
   if (!subscriptionId) return;
   const stripe = getStripeClient();
   if (!work.target.stripePriceId) {
@@ -226,6 +232,28 @@ async function changeProviderPlan(work: WorkspaceMigration): Promise<void> {
   );
 }
 
+/**
+ * What a workspace that moved to `target` is stored with. A free plan bills
+ * nothing, so the Stripe subscription goes. A past due, suspended or
+ * cancelled workspace stays so: retiring its plan pays nothing and reopens
+ * nothing.
+ */
+export function movedWorkspacePatch(
+  subscription: TenantSubscription,
+  target: PlanMigrationTarget,
+): Partial<TenantSubscription> {
+  const moved = { planId: target.planId, updatedAt: new Date() };
+  if (target.stripePriceId) return moved;
+  return {
+    ...moved,
+    status: KEPT_STATUSES.has(subscription.status)
+      ? subscription.status
+      : "active",
+    stripeSubscriptionId: null,
+    stripeCheckoutSessionId: null,
+  };
+}
+
 async function redirectScheduledChange(
   work: WorkspaceMigration,
 ): Promise<void> {
@@ -243,28 +271,17 @@ async function applyWorkspaceMigration(
   if (work.isScheduledChange) return redirectScheduledChange(work);
   await changeProviderPlanOrRefuse(work);
   const subscriptionModel = GetModel(TenantSubscriptionModel, work.tenantId);
-  const freePlanPatch: Partial<TenantSubscription> = work.target.stripePriceId
-    ? {}
-    : {
-        status: "active",
-        stripeSubscriptionId: null,
-        stripeCheckoutSessionId: null,
-      };
   await subscriptionModel.updateDuringTransition(
     work.subscription._id,
     work.operationId,
-    {
-      ...freePlanPatch,
-      planId: work.target.planId,
-      updatedAt: new Date(),
-    },
+    movedWorkspacePatch(work.subscription, work.target),
   );
   await applyPermissionCleanup(work.tenantId, work.target.permissions);
   await syncStripeSeatQuantity({
     tenantId: work.tenantId,
     plan: work.target,
     stripeSubscriptionId: work.target.stripePriceId
-      ? work.subscription.stripeSubscriptionId
+      ? liveStripeSubscriptionId(work.subscription)
       : null,
     idempotencyKey: `seat-sync:${work.operationId}`,
     quantityOverride: work.seatQuantity,

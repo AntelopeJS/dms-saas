@@ -31,6 +31,12 @@ async function paidPlan(fields: Partial<Plan> = {}): Promise<string> {
   return _id;
 }
 
+async function freePlan(fields: Partial<Plan> = {}): Promise<string> {
+  const _id = randomUUID();
+  await insertPlan({ _id, ...fields });
+  return _id;
+}
+
 async function createJob(
   fromPlanId: string,
   toPlanId: string,
@@ -64,6 +70,10 @@ async function createWorkspace(
     ...fields,
   });
   return tenantId;
+}
+
+function subscriptionOf(tenantId: string) {
+  return GetModel(TenantSubscriptionModel, tenantId).findOne();
 }
 
 async function loadJob(id: string): Promise<PlanMigration> {
@@ -102,3 +112,41 @@ it.each([
     ]);
   },
 );
+
+it.each([
+  ["cancelled", "cancelled"],
+  ["suspended", "suspended"],
+  ["past_due", "past_due"],
+  ["trialing", "active"],
+] as const)(
+  "stores a %s workspace as %s when its plan is retired to a free one",
+  async (status, expected) => {
+    const [from, to] = [await freePlan(), await freePlan()];
+    const tenantId = await createWorkspace({ planId: from, status });
+
+    await processPlanMigrationJob(await createJob(from, to));
+
+    expect(await subscriptionOf(tenantId)).toMatchObject({
+      planId: to,
+      status: expected,
+    });
+  },
+);
+
+it("moves a cancelled workspace without touching the subscription Stripe ended", async () => {
+  const [from, to] = [await paidPlan(), await paidPlan()];
+  const tenantId = await createWorkspace({
+    planId: from,
+    status: "cancelled",
+    stripeSubscriptionId: "sub_ended",
+  });
+  const retrieve = vi.spyOn(stripe.write.subscriptions, "retrieve");
+
+  await processPlanMigrationJob(await createJob(from, to));
+
+  expect(await subscriptionOf(tenantId)).toMatchObject({
+    planId: to,
+    status: "cancelled",
+  });
+  expect(retrieve).not.toHaveBeenCalled();
+});
