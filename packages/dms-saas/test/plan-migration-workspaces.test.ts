@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { fromPartial } from "@total-typescript/shoehorn";
+import Stripe from "stripe";
 import { afterEach, expect, it, vi } from "vitest";
 import {
   type Plan,
@@ -9,7 +10,11 @@ import {
   type TenantSubscription,
   TenantSubscriptionModel,
 } from "../src/db";
-import { processPlanMigrationJob } from "../src/workers";
+import {
+  processPlanMigrationJob,
+  resolveUncertainWorkspace,
+  type UncertainResolution,
+} from "../src/workers";
 import { useMongoDatabase } from "./helpers/mongo";
 import { insertPlan } from "./helpers/plans";
 import { useSuiteStripe } from "./helpers/stripe";
@@ -20,6 +25,10 @@ const stripe = useSuiteStripe();
 
 afterEach(() => vi.restoreAllMocks());
 
+const STRIPE_TIMEOUT = new Stripe.errors.StripeConnectionError({
+  type: "api_error",
+  message: "timed out",
+});
 const RENEWAL = new Date("2027-02-01T00:00:00.000Z");
 
 async function paidPlan(fields: Partial<Plan> = {}): Promise<string> {
@@ -76,6 +85,19 @@ async function createWorkspace(
 
 function subscriptionOf(tenantId: string) {
   return GetModel(TenantSubscriptionModel, tenantId).findOne();
+}
+
+function settle(
+  migrationId: string,
+  tenantId: string,
+  resolution: UncertainResolution,
+): Promise<void> {
+  return resolveUncertainWorkspace({
+    migrationId,
+    tenantId,
+    resolution,
+    operatorId: "operator",
+  });
 }
 
 async function loadJob(id: string): Promise<PlanMigration> {
@@ -176,5 +198,54 @@ it("drops the scheduled change of a workspace it moves to a free plan", async ()
     stripeSubscriptionId: null,
     pendingPlanId: null,
     pendingPlanChangeAt: null,
+  });
+});
+
+/** A scheduled change whose redirection Stripe did not answer. */
+async function uncertainRedirect() {
+  const [current, from, to] = [
+    await paidPlan(),
+    await paidPlan(),
+    await paidPlan(),
+  ];
+  const tenantId = await createWorkspace({
+    planId: current,
+    stripeSubscriptionId: "sub_1",
+    pendingPlanId: from,
+    pendingPlanChangeAt: RENEWAL,
+  });
+  vi.spyOn(stripe.write.subscriptions, "retrieve").mockRejectedValue(
+    STRIPE_TIMEOUT,
+  );
+  const migrationId = await createJob(from, to);
+  await processPlanMigrationJob(migrationId);
+  expect((await loadJob(migrationId)).status).toBe("reconciliation_required");
+  return { migrationId, tenantId, current, from, to };
+}
+
+it("allows a retry of a scheduled change that was not redirected", async () => {
+  const { migrationId, tenantId, current, from } = await uncertainRedirect();
+
+  await settle(migrationId, tenantId, "not_moved");
+
+  expect((await loadJob(migrationId)).status).toBe("failed");
+  expect(await subscriptionOf(tenantId)).toMatchObject({
+    planId: current,
+    pendingPlanId: from,
+    domainTransition: null,
+  });
+});
+
+it("keeps the plan in force until the renewal when a redirected change is settled as moved", async () => {
+  const { migrationId, tenantId, current, to } = await uncertainRedirect();
+
+  await settle(migrationId, tenantId, "moved");
+
+  expect((await loadJob(migrationId)).status).toBe("completed");
+  expect(await subscriptionOf(tenantId)).toMatchObject({
+    planId: current,
+    pendingPlanId: to,
+    pendingPlanChangeAt: RENEWAL,
+    domainTransition: null,
   });
 });
