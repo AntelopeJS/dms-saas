@@ -24,6 +24,7 @@ import {
 } from "../../db";
 import { buildActivityFeed, parseActivityKind } from "../../metrics/activity";
 import {
+  loadCancelledRows,
   loadDirectoryRows,
   nameWorkspaces,
   summariseDirectory,
@@ -168,9 +169,12 @@ export class SaasDashboardController extends Controller("/api/saas/dashboard") {
     @AuthOwnerOnly() _user: User,
     @Context() ctx: RequestContext,
   ): Promise<KpiCardPayload> {
-    const { rows, currency } = await this.summary();
+    const [{ rows, currency }, cancelled] = await Promise.all([
+      this.summary(),
+      loadCancelledRows(),
+    ]);
     const mrr = summariseDirectory(rows, new Date(), currency).mrr;
-    return churnKpi(rows, readPeriodQuery(ctx.url.searchParams), mrr);
+    return churnKpi(cancelled, readPeriodQuery(ctx.url.searchParams), mrr);
   }
 
   @Get("/paid-invoices")
