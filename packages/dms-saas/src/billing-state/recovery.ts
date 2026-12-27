@@ -88,14 +88,13 @@ async function fetchNextRetryAt(stripeInvoiceId: string): Promise<Date | null> {
 }
 
 /**
- * The unpaid invoice as the billing screens name it. `total` is only mirrored
- * from the invoice's next Stripe event, so older rows fall back to the amount
- * captured when they were first stored.
+ * The unpaid invoice as the billing screens name it, with what is still due:
+ * the amount due after the customer balance, less what was paid on it.
  */
 export function toUnpaidInvoiceRef(invoice: Invoice): UnpaidInvoiceRef {
   return {
     number: invoice.number,
-    amount: invoice.total || invoice.amount,
+    amount: Math.max(0, invoice.amount - (invoice.amountPaid ?? 0)),
     currency: invoice.currency,
     hostedInvoiceUrl: invoice.hostedInvoiceUrl,
   };
