@@ -44,6 +44,7 @@
     "./workspace-delete-landing.dom.test.ts",
     "./workspace-link-copy.dom.test.ts",
     "./workspace-list-auth-boundary.test.ts",
+    "./workspace-suspended-zone.dom.test.ts",
     "./helpers/api-data.ts"
   ]
 }
