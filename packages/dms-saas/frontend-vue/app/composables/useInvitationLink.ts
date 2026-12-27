@@ -47,6 +47,7 @@ export function useInvitationLink() {
 		toast.add({
 			title: t('saas.workspace_detail.invitations.link.copy_failed'),
 			description: link,
+			ui: { description: 'break-all' },
 			color: 'warning',
 			icon: 'i-ph-warning',
 			duration: 0,

@@ -73,6 +73,7 @@ async function copyLink(): Promise<void> {
 			: {
 					title: t(`${D}.link_copy_failed`),
 					description: link,
+					ui: { description: 'break-all' },
 					color: 'warning',
 					icon: 'i-ph-warning',
 					duration: 0,
