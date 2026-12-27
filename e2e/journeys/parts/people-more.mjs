@@ -47,9 +47,9 @@ export const peopleMoreJourneys = [
       await tab.signIn("admin");
       await tab.goto(USERS_PAGE);
       await ctx.verify("the tabs carry their counts", [tab.visible({ role: "button", name: "All 3" }, { timeoutMs: 60_000 }), tab.visible({ role: "button", name: "Platform admins 1" }, { timeoutMs: 15_000 })]);
-      await ctx.verify("All lists the three accounts", [tab.shows(/plain-one/, { timeoutMs: 30_000 }), tab.shows(/plain-two/, { timeoutMs: 15_000 }), tab.shows(/Platform admin/, { timeoutMs: 15_000 })]);
+      await ctx.verify("All lists the three accounts", [tab.shows(/plain-one/, { timeoutMs: 30_000 }), tab.shows(/plain-two/, { timeoutMs: 15_000 }), tab.visible({ role: "row", name: /Verify admin/i }, { timeoutMs: 15_000 })]);
       await tab.click({ role: "button", name: "Platform admins 1" });
-      await ctx.verify("Platform admins lists the admin and neither visitor", [tab.shows(/Verify admin/i, { timeoutMs: 30_000 }), tab.count({ role: "row", name: /plain-one/ }, 0), tab.count({ role: "row", name: /plain-two/ }, 0)]);
+      await ctx.verify("Platform admins lists the admin and neither visitor", [tab.visible({ role: "row", name: /Verify admin/i }, { timeoutMs: 30_000 }), tab.count({ role: "row", name: /plain-one/ }, 0), tab.count({ role: "row", name: /plain-two/ }, 0)]);
     },
   },
   {
@@ -69,7 +69,7 @@ export const peopleMoreJourneys = [
         tab.visible({ role: "button", name: "Unverified 3" }, { timeoutMs: 60_000 }),
       ]);
       await tab.click({ role: "button", name: /^Unverified/ });
-      await ctx.verify("and lists them", [tab.shows(/unverified-one/, { timeoutMs: 30_000 }), tab.shows(/unverified-two/, { timeoutMs: 15_000 }), tab.shows(/never/i, { timeoutMs: 15_000 })]);
+      await ctx.verify("and lists them", [tab.shows(/unverified-one/, { timeoutMs: 30_000 }), tab.shows(/unverified-two/, { timeoutMs: 15_000 }), tab.visible({ role: "row", name: /Never Verified/ }, { timeoutMs: 15_000 })]);
     },
   },
 ];
