@@ -12,10 +12,12 @@ import { type User } from "@antelopejs/interface-dms/auth/db";
 import {
   type Plan,
   PlanModel,
+  TenantBillingInfoModel,
   TenantSubscriptionModel,
   PLAN_UNLIMITED,
 } from "../../db";
 import { getSeatUsage, type SeatUsage } from "../../plans";
+import { isPlanOpenToWorkspace } from "../../plans/plan-audience";
 import {
   type WorkspaceOwnerContact,
   listWorkspaceOwnerContacts,
@@ -25,7 +27,7 @@ import {
 interface SeatQuotaResult extends SeatUsage {
   maxMembers: number | null;
   planName: string | null;
-  /** The first plan on sale with more seats, named in the "full" banner. */
+  /** The first plan the workspace can buy with more seats, for the "full" banner. */
   upgradePlanName: string | null;
   isTenantOwner: boolean;
   owners: WorkspaceOwnerContact[];
@@ -51,11 +53,21 @@ export class SaasTenantSeatsController extends Controller(
   @Model(PlanModel)
   declare planModel: PlanModel;
 
-  private async resolveUpgradePlanName(plan: Plan): Promise<string | null> {
+  private async resolveUpgradePlanName(
+    tenantId: string,
+    plan: Plan,
+  ): Promise<string | null> {
     if (plan.maxMembers === PLAN_UNLIMITED) return null;
-    const plans = await this.planModel.findPubliclyVisible();
+    const [plans, billing] = await Promise.all([
+      this.planModel.findPubliclyVisible(),
+      GetModel(TenantBillingInfoModel, tenantId).findOne(),
+    ]);
     const upgrade = plans
-      .filter((candidate) => offersMoreSeats(candidate, plan))
+      .filter(
+        (candidate) =>
+          offersMoreSeats(candidate, plan) &&
+          isPlanOpenToWorkspace(candidate, billing?.customerType),
+      )
       .sort((a, b) => a.order - b.order)[0];
     return upgrade?.name ?? null;
   }
@@ -81,7 +93,9 @@ export class SaasTenantSeatsController extends Controller(
       ...usage,
       maxMembers: isLimited ? plan.maxMembers : null,
       planName: plan?.name ?? null,
-      upgradePlanName: plan ? await this.resolveUpgradePlanName(plan) : null,
+      upgradePlanName: plan
+        ? await this.resolveUpgradePlanName(tenantId, plan)
+        : null,
       isTenantOwner: owners.some((owner) => owner.userId === user._id),
       owners: await listWorkspaceOwnerContacts(owners),
     };
