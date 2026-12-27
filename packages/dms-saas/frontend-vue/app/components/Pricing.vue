@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import PricingComparison from '../build/public/PricingComparison.vue'
 import PricingFaq from '../build/public/PricingFaq.vue'
 import {
@@ -44,11 +44,17 @@ const loadError = computed(() =>
 			})?.message ?? '')
 		: null,
 )
-const interval = ref<PlanInterval>('month')
-
 const canRegister = isSelfRegistrationOpen(saasConfig)
 
 const intervals = computed(() => paidIntervals(pricing.value?.plans ?? []))
+const chosenInterval = ref<PlanInterval>('month')
+/** The chosen interval, or the first one sold when no plan has it. */
+const interval = computed(() => {
+	const [first] = intervals.value
+	return !first || intervals.value.includes(chosenInterval.value)
+		? chosenInterval.value
+		: first
+})
 const intervalItems = computed(() =>
 	intervals.value.map((value) => ({
 		value,
@@ -94,13 +100,8 @@ const reassurances = computed(() => {
 
 function selectInterval(value: string | number | undefined): void {
 	const chosen = intervals.value.find((entry) => entry === value)
-	if (chosen) interval.value = chosen
+	if (chosen) chosenInterval.value = chosen
 }
-
-watch(intervals, (available) => {
-	const [first] = available
-	if (first && !available.includes(interval.value)) interval.value = first
-})
 
 function loadPricing(): void {
 	void pricingRead.refresh()
