@@ -98,6 +98,7 @@ const DEFERRED_PRORATION_BILLING: ImmediateChangeBilling = {
 };
 
 interface StripePlanChange {
+  tenantId: string;
   subscription: TenantSubscription;
   newPlan: Plan;
   operationId: string;
@@ -308,7 +309,7 @@ function toChargeParams(
 async function syncStripePlanChange(
   change: StripePlanChange,
 ): Promise<Stripe.Subscription | null> {
-  const { subscription, newPlan, operationId, billing } = change;
+  const { tenantId, subscription, newPlan, operationId, billing } = change;
   if (!subscription.stripeSubscriptionId) return null;
   const stripePriceId = newPlan.paymentProviderRefs?.stripePriceId;
   assert(stripePriceId, HTTP_BAD_REQUEST, "saas.errors.plan.no_stripe_price");
@@ -318,7 +319,7 @@ async function syncStripePlanChange(
   );
   const itemId = stripeSubscription.items.data[0]?.id;
   assert(itemId, HTTP_BAD_REQUEST, "saas.errors.stripe.subscription_no_item");
-  const quantity = await planQuantity(subscription._id, newPlan);
+  const quantity = await planQuantity(tenantId, newPlan);
   return stripe.subscriptions.update(
     subscription.stripeSubscriptionId,
     {
@@ -477,6 +478,7 @@ export async function applyImmediateChange(
 ): Promise<ChangePlanResult> {
   const intent = operatorIntent ?? newChangeIntent(newPlan);
   const change: StripePlanChange = {
+    tenantId,
     subscription,
     newPlan,
     operationId: intent.operationId,
@@ -529,6 +531,7 @@ export async function applyOwnerUpgrade(
   const intent = newChangeIntent(newPlan);
   const admission = { tenantId, intent, model: tenantSubscriptionModel };
   const change: StripePlanChange = {
+    tenantId,
     subscription,
     newPlan,
     operationId: intent.operationId,
