@@ -24,6 +24,7 @@ import {
   validateTenantAssignmentToken,
 } from "@antelopejs/interface-dms/auth";
 import {
+  normalizeEmail,
   SessionModel,
   type User,
   UserModel,
@@ -486,9 +487,10 @@ export class SaasRegisterApiController extends Controller(
   @RateLimit(REGISTRATIONS_PER_WINDOW, REGISTRATION_WINDOW_MS, {
     key: (context) => clientAddresses.get(context),
   })
-  async register(@JSONBody() body: RegisterBody): Promise<RegisterResult> {
+  async register(@JSONBody() submitted: RegisterBody): Promise<RegisterResult> {
     assertAdmissionOpen();
-    assertRegistrationPassword(body.password);
+    assertRegistrationPassword(submitted.password);
+    const body = { ...submitted, email: normalizeEmail(submitted.email) };
     const admitted = await withStripeAvailability(() =>
       admitRegistration(body),
     );
