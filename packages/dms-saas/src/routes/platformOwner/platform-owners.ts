@@ -71,7 +71,7 @@ export class SaasPlatformOwnersController extends Controller(
       "saas.errors.platform_owner.already_owner",
     );
     await this.userModel.update(userId, { owner: true });
-    await syncSeatsAfterPlatformRoleChange(userId, impact.memberWorkspaces);
+    await syncSeatsAfterPlatformRoleChange(impact.memberWorkspaces);
     await notifyAllPlatformOwners(
       platformOwnerAddedSubject,
       {
@@ -108,7 +108,7 @@ export class SaasPlatformOwnersController extends Controller(
       "saas.errors.platform_owner.cannot_demote_last_owner",
     );
     await this.userModel.update(userId, { owner: false });
-    await syncSeatsAfterPlatformRoleChange(userId, impact.memberWorkspaces);
+    await syncSeatsAfterPlatformRoleChange(impact.memberWorkspaces);
     await notifyAllPlatformOwners(platformOwnerRemovedSubject, {
       icon: REMOVED_ICON,
       title: REMOVED_TITLE,

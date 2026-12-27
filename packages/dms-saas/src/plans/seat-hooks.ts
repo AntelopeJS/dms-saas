@@ -103,7 +103,6 @@ async function resolveInviteSeatAvailability({
 /** Bring the billed seat quantity of a per-seat workspace up to date. */
 export async function syncSeatsAfterChange(
   tenantId: string,
-  idempotencyKey: string,
   releasedInviteeEmail?: string,
 ): Promise<void> {
   const active = await getActivePlanForTenant(tenantId);
@@ -112,7 +111,6 @@ export async function syncSeatsAfterChange(
     tenantId,
     plan: active.plan,
     stripeSubscriptionId: active.stripeSubscriptionId,
-    idempotencyKey,
     quantityOverride: releasedInviteeEmail
       ? await countOccupiedSeats(tenantId, releasedInviteeEmail)
       : undefined,
@@ -122,7 +120,6 @@ export async function syncSeatsAfterChange(
 async function syncSeatsAfterRemoval(
   tenantId: string,
   removedUserIds: string[],
-  idempotencyKey: string,
 ): Promise<void> {
   const active = await getActivePlanForTenant(tenantId);
   if (!active) return;
@@ -135,7 +132,6 @@ async function syncSeatsAfterRemoval(
     tenantId,
     plan: active.plan,
     stripeSubscriptionId: active.stripeSubscriptionId,
-    idempotencyKey,
     quantityOverride: nextOccupied,
   });
 }
@@ -243,37 +239,23 @@ export function registerSeatHooks(): void {
     async ({ tenantId, userId, isTenantOwner, deliveryId }) => {
       if (deliveryId) return undefined;
       if (await isPlatformSupportEntry(userId, isTenantOwner)) return undefined;
-      await syncSeatsAfterChange(
-        tenantId,
-        `seat-sync:member-added:${tenantId}:${userId}`,
-      );
+      await syncSeatsAfterChange(tenantId);
       return undefined;
     },
   );
-  RegisterHook(Hook.INVITE_CREATED, async ({ tenantId, inviteId }) => {
+  RegisterHook(Hook.INVITE_CREATED, async ({ tenantId }) => {
+    await syncSeatsAfterChange(tenantId);
+    return undefined;
+  });
+  RegisterHook(Hook.INVITE_DELETED, async ({ tenantId, email, reason }) => {
     await syncSeatsAfterChange(
       tenantId,
-      `seat-sync:invite-created:${tenantId}:${inviteId}`,
+      REISSUED_INVITE_REASONS.has(reason) ? undefined : email,
     );
     return undefined;
   });
-  RegisterHook(
-    Hook.INVITE_DELETED,
-    async ({ tenantId, inviteId, email, reason }) => {
-      await syncSeatsAfterChange(
-        tenantId,
-        `seat-sync:invite-deleted:${tenantId}:${inviteId}`,
-        REISSUED_INVITE_REASONS.has(reason) ? undefined : email,
-      );
-      return undefined;
-    },
-  );
   RegisterHook(Hook.MEMBER_REMOVED, async ({ tenantId, userIds }) => {
-    await syncSeatsAfterRemoval(
-      tenantId,
-      userIds,
-      `seat-sync:member-removed:${tenantId}:${userIds.join(",")}`,
-    );
+    await syncSeatsAfterRemoval(tenantId, userIds);
     return undefined;
   });
 }
