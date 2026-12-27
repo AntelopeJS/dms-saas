@@ -248,11 +248,20 @@ export class TenantSubscriptionModel extends BasicDataModel(
       .filter((row): row is TenantSubscription => row !== undefined);
   }
 
+  /**
+   * Claims the workspace's one self-service refund. Of several claims made at
+   * once, one gets `true`.
+   */
   async claimSelfRefund(subscriptionId: string): Promise<boolean> {
     const existing = await this.get(subscriptionId);
     if (!existing || existing.refundRequestedAt) return false;
-    await this.update(subscriptionId, { refundRequestedAt: new Date() });
-    return true;
+    if (existing.deletionStartedAt || existing.domainTransition)
+      throw new Error("Subscription transition requires reconciliation");
+    const outcome = await this.mutateRevision(existing, {
+      refundRequestedAt: new Date(),
+    });
+    if (outcome === "unknown") throw new Error("Refund claim is unknown");
+    return outcome === "applied" || this.claimSelfRefund(subscriptionId);
   }
 
   async releaseSelfRefund(subscriptionId: string): Promise<void> {
