@@ -6,7 +6,11 @@ import {
   type TenantSubscription,
   TenantSubscriptionModel,
 } from "../db";
-import { asCustomerId, findTenantByCustomerId } from "../stripe/webhook-shared";
+import {
+  asCustomerId,
+  findTenantByCustomerId,
+  readReportedSubscription,
+} from "../stripe/webhook-shared";
 import {
   finalizeImmediateChange,
   newChangeIntent,
@@ -66,7 +70,8 @@ async function findPlanByPrice(priceId: string | null): Promise<Plan | null> {
 export async function handleSubscriptionPendingUpdateApplied(
   event: Stripe.CustomerSubscriptionPendingUpdateAppliedEvent,
 ): Promise<void> {
-  const stripeSubscription = event.data.object;
+  const stripeSubscription = await readReportedSubscription(event);
+  if (!stripeSubscription) return;
   const customerId = asCustomerId(stripeSubscription.customer);
   if (!customerId) return;
   const tenant = await findTenantByCustomerId(customerId);

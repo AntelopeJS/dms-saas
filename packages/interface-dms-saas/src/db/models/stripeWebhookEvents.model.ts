@@ -63,6 +63,22 @@ export class StripeWebhookEventModel extends BasicDataModel(
   }
 
   /**
+   * Forget an admitted event that its handler refused before any effect that a
+   * second run would repeat, so that Stripe's next delivery is admitted again.
+   */
+  async release(eventId: string, admittedRevision: string): Promise<void> {
+    const outcome = await this.table
+      .atomicMutation(eventId, {
+        type: "delete",
+        revisionField: "revision",
+        expectedRevision: admittedRevision,
+      })
+      .run();
+    if (outcome !== "applied")
+      throw new Error(`Webhook release ${outcome}; reconciliation required`);
+  }
+
+  /**
    * Close an unresolved receipt whose effects a durable task has since taken
    * over, so Stripe's redeliveries are acknowledged. Only the given type, and
    * only a receipt that failed or whose admitted attempt is older than

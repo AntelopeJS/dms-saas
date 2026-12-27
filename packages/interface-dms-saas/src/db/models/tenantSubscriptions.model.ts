@@ -47,6 +47,15 @@ function keepOperatorSuspension(
   return { ...patch, status: STATUS_SUSPENDED };
 }
 
+/**
+ * Refuses a write because another change of the subscription is open, or won
+ * the race for its revision. The refused write had no effect: ask again once
+ * that change has finished.
+ */
+export class SubscriptionBusyError extends Error {
+  override readonly name = "SubscriptionBusyError";
+}
+
 type KeyedTenantSubscriptionUpdate = [
   id: string,
   patch: DeepPartial<TenantSubscription>,
@@ -131,9 +140,15 @@ export class TenantSubscriptionModel extends BasicDataModel(
     const current = await this.get(id);
     if (!current) return 0;
     if (current.deletionStartedAt || current.domainTransition)
-      throw new Error("Subscription transition requires reconciliation");
+      throw new SubscriptionBusyError(
+        "Subscription transition requires reconciliation",
+      );
     const { _id, ...changes } = patch;
     const outcome = await this.mutateRevision(current, changes);
+    if (outcome === "not-applied")
+      throw new SubscriptionBusyError(
+        "Subscription update not-applied; reload before retry",
+      );
     if (outcome !== "applied")
       throw new Error(`Subscription update ${outcome}; reload before retry`);
     return 1;
@@ -158,11 +173,17 @@ export class TenantSubscriptionModel extends BasicDataModel(
         new Date(current.domainTransition.requestedAt).getTime() !==
           intent.requestedAt.getTime())
     ) {
-      throw new Error("Subscription has a different pending transition");
+      throw new SubscriptionBusyError(
+        "Subscription has a different pending transition",
+      );
     }
     const outcome = await this.mutateRevision(current, {
       domainTransition: intent,
     });
+    if (outcome === "not-applied")
+      throw new SubscriptionBusyError(
+        "Subscription admission not-applied; reconciliation required",
+      );
     if (outcome !== "applied")
       throw new Error(
         `Subscription admission ${outcome}; reconciliation required`,

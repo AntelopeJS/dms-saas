@@ -1,6 +1,6 @@
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import type Stripe from "stripe";
-import { StripeWebhookEventModel } from "../db";
+import { StripeWebhookEventModel, SubscriptionBusyError } from "../db";
 import { handleSubscriptionPendingUpdateApplied } from "../plan-changes/applied-upgrade";
 import { invalidatePreviewForStripeEvent } from "../upcoming-invoice/invalidation";
 import {
@@ -71,6 +71,12 @@ function handlerFor<Type extends Stripe.Event.Type>(
   return handler && (() => handler(event));
 }
 
+/**
+ * Handles an event once. One that meets an open change of its workspace is
+ * forgotten and fails, so that Stripe delivers it again: handlers write the
+ * subscription before any effect a second run would repeat. Any other failure
+ * keeps the event for an operator to settle.
+ */
 export async function dispatchStripeWebhookEvent(
   event: Stripe.Event,
 ): Promise<void> {
@@ -92,6 +98,10 @@ export async function dispatchStripeWebhookEvent(
   try {
     await handler();
   } catch (error) {
+    if (error instanceof SubscriptionBusyError) {
+      await stripeWebhookEventModel.release(event.id, claimed);
+      throw error;
+    }
     const message = error instanceof Error ? error.message : String(error);
     await stripeWebhookEventModel.markResult(
       event.id,
