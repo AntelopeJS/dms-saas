@@ -189,6 +189,7 @@
 				"open_in_stripe": "Open customer in Stripe",
 				"copy_link": "Copy workspace link",
 				"link_copied": "Workspace link copied.",
+				"link_copy_failed": "Could not copy the link. Copy it manually:",
 				"suspend": "Suspend workspace…",
 				"reactivate": "Reactivate workspace…",
 				"more_actions": "More actions",

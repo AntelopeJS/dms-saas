@@ -190,17 +190,17 @@ describe("the invoice totals of the platform owner's pages", () => {
     const issuedAt = OLDER;
     const first = await createWorkspace([]);
     await insertBilled(first, "open", [
-      { currency: "xts", amount: 1, total: 100, issuedAt },
-      { currency: "xaa", amount: 1, total: 0, issuedAt },
-      { currency: "xbb", amount: 1, total: 0, issuedAt },
-      { currency: "xbb", amount: 1, issuedAt },
-      { amount: 1, total: 7_000, issuedAt },
+      { currency: "xts", amount: 100, total: 1, issuedAt },
+      { currency: "xaa", amount: 0, total: 1, issuedAt },
+      { currency: "xbb", amount: 0, total: 1, issuedAt },
+      { currency: "xbb", amount: 30, issuedAt },
+      { amount: 7_000, total: 1, issuedAt },
     ]);
     const second = await createWorkspace([]);
     await insertBilled(second, "open", [
-      { currency: "XTS", amount: 1, total: 20, issuedAt },
-      { currency: "xcc", amount: 1, total: 500, issuedAt },
-      { currency: "xcc", amount: 1, total: -500, issuedAt },
+      { currency: "XTS", amount: 20, total: 1, issuedAt },
+      { currency: "xcc", amount: 500, total: 1, issuedAt },
+      { currency: "xcc", amount: -500, total: 1, issuedAt },
     ]);
 
     const open = await readAsOnSql(async () => loadOpenInvoices("XTS"));
@@ -208,7 +208,7 @@ describe("the invoice totals of the platform owner's pages", () => {
     expect(open.count - before.count).toBe(8);
     expect(open.awaiting.amountMinor).toBe(120);
     expect(open.awaiting.otherCurrencies).toEqual([
-      { currency: "XBB", amountMinor: 0 },
+      { currency: "XBB", amountMinor: 30 },
       { currency: "XCC", amountMinor: 0 },
     ]);
   });

@@ -44,7 +44,11 @@ async function save(workspace: OwnedWorkspace, body: IdentitySubmission) {
 }
 
 async function switcherLogo(workspace: OwnedWorkspace) {
-  const [row] = await listMyWorkspaces(workspace.owner._id, workspace.tenantId);
+  const [row] = await listMyWorkspaces(
+    workspace.owner._id,
+    workspace.tenantId,
+    "en",
+  );
   return row?.logoUrl;
 }
 
@@ -142,7 +146,7 @@ describe("workspace logo", () => {
     const other = await createOwnedWorkspace();
     await addTenantMember(other.tenantId, acme.owner, false);
 
-    const rows = await listMyWorkspaces(acme.owner._id, other.tenantId);
+    const rows = await listMyWorkspaces(acme.owner._id, other.tenantId, "en");
 
     expect(rows.map((row) => row._id)).toEqual([other.tenantId, acme.tenantId]);
     expect(rows[0]?.logoUrl).toBeNull();

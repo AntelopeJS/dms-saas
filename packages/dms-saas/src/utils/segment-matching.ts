@@ -26,7 +26,6 @@ import {
 } from "../db";
 import { deriveBillingState } from "../billing-state";
 import { type MinorAmount, normalisedMrr } from "../metrics/normalised-mrr";
-import { fromMinorUnits } from "./money";
 import { getRowInstance } from "./row-instance";
 import {
   type InvoiceSummary,
@@ -54,9 +53,10 @@ export type WorkspaceProjection = {
   planName: string | null;
   currency: string;
   /**
-   * Normalised MRR in major units, as the dashboard sums it: yearly prices
-   * divided by 12, seat prices times the billed seats; trials, complimentary
-   * access and workspaces not billed count for 0.
+   * Normalised MRR in minor units, as segment rules store the amount they
+   * compare with and as the dashboard sums it: yearly prices divided by 12,
+   * seat prices times the billed seats; trials, complimentary access and
+   * workspaces not billed count for 0.
    */
   mrr: number;
   isPaying: boolean;
@@ -109,10 +109,6 @@ function workspaceMrr(inputs: ProjectionInputs): MinorAmount {
   });
 }
 
-function toMajorUnits({ amountMinor, currency }: MinorAmount): number {
-  return currency ? fromMinorUnits(amountMinor, currency) : 0;
-}
-
 export function buildWorkspaceProjection(
   inputs: ProjectionInputs,
 ): WorkspaceProjection {
@@ -126,7 +122,7 @@ export function buildWorkspaceProjection(
     now,
   } = inputs;
   const subscriptionStatus = subscription?.status ?? null;
-  const mrr = toMajorUnits(workspaceMrr(inputs));
+  const mrr = workspaceMrr(inputs).amountMinor;
 
   return {
     _id: tenant._id,

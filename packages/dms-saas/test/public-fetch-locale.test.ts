@@ -3,6 +3,7 @@ import {
   onPublicLocaleChange,
   usePublicFetch,
 } from "../frontend-vue/app/build/public/usePublicFetch";
+import { useSaasRegistrationPlan } from "../frontend-vue/app/composables/useSaasRegistrationPlan";
 import { nextTick, ref } from "./helpers/vue-runtime/index.mjs";
 
 interface FetchRequestContext {
@@ -62,5 +63,29 @@ describe("public fetch", () => {
     await nextTick();
 
     expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the sign-up plan in the language chosen last when the first answer comes last", async () => {
+    const answers = new Map<string, () => void>();
+    vi.stubGlobal("useApiErrorPresenter", () => ({}));
+    vi.stubGlobal("$fetch", {
+      create: () => () => {
+        const language = locale.value;
+        return new Promise((resolve) => {
+          answers.set(language, () => resolve({ plan: { name: language } }));
+        });
+      },
+    });
+    const { summary, isLoading, load } = useSaasRegistrationPlan(null);
+    const first = load();
+    locale.value = "fr";
+    await nextTick();
+
+    answers.get("fr")?.();
+    await vi.waitFor(() => expect(isLoading.value).toBe(false));
+    answers.get("en")?.();
+    await first;
+
+    expect(summary.value).toEqual({ plan: { name: "fr" } });
   });
 });

@@ -76,6 +76,7 @@ import {
 import type { TenantPlanFeature } from "../../plans";
 import { isPlanOfferedTo } from "../../plans/plan-audience";
 import { isString } from "../../utils/primitive-guards";
+import { WORKSPACE_NAME_MAX_LENGTH } from "../../workspaces/workspace-name";
 import type { QueryParameterValue } from "../../utils/query-parameter";
 import type { JsonValue } from "@antelopejs/interface-dms-saas/json";
 import type { TenantBeingProvisionedPayload } from "@antelopejs/interface-dms-saas/provisioning";
@@ -321,7 +322,9 @@ async function buildRegistrationProvisioning(
     ownerLanguage: account.language,
     payload: {
       ...billingProfile,
-      workspaceName: body.workspaceName?.trim() || DEFAULT_WORKSPACE_NAME,
+      workspaceName:
+        body.workspaceName?.trim().slice(0, WORKSPACE_NAME_MAX_LENGTH).trim() ||
+        DEFAULT_WORKSPACE_NAME,
       planId: admitted.plan._id,
       paymentMethodId: admitted.paymentMethodId,
       awaitsFirstPayment: admitted.awaitsFirstPayment,

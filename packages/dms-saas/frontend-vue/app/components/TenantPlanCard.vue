@@ -53,6 +53,9 @@ const seats = computed<SeatsInUse>(
 )
 const pendingPlan = computed(() => data.value?.pendingPlan ?? null)
 const status = computed(() => billingStatus.data.value)
+const hasStatusFailed = computed(
+	() => !status.value && !!billingStatus.error.value,
+)
 const isTenantOwner = computed(() => !!status.value?.isTenantOwner)
 const isPaid = computed(() => (current.value?.price ?? 0) > 0)
 const isSeatPlan = computed(() => current.value?.billingMode === 'seat')
@@ -300,14 +303,15 @@ function keepSubscription(): Promise<void> {
 	)
 }
 
+/** The dialog leaves out how long the data is kept when it could not be read. */
 async function cancelSubscription(): Promise<void> {
 	await loadWorkspace().catch(() => undefined)
 	const params = {
 		workspace: workspaceName.value,
 		plan: current.value?.name ?? '',
 		date: day(data.value?.currentPeriodEnd),
-		retention: workspace.value?.retentionDays ?? 0,
 	}
+	const retention = workspace.value?.retentionDays
 	await confirm({
 		title: t(`${KEY_PREFIX}.cancel_title`, params),
 		description: t(`${KEY_PREFIX}.cancel_description`, params),
@@ -327,11 +331,19 @@ async function cancelSubscription(): Promise<void> {
 				label: t(`${KEY_PREFIX}.cancel_members`, params),
 				count: seats.value.members,
 			},
-			{
-				icon: 'i-ph-database',
-				label: t(`${KEY_PREFIX}.cancel_data`),
-				count: t(`${KEY_PREFIX}.cancel_data_days`, params, params.retention),
-			},
+			...(retention === undefined
+				? []
+				: [
+						{
+							icon: 'i-ph-database',
+							label: t(`${KEY_PREFIX}.cancel_data`),
+							count: t(
+								`${KEY_PREFIX}.cancel_data_days`,
+								{ retention },
+								retention,
+							),
+						},
+					]),
 		],
 		body: () => t(`${KEY_PREFIX}.cancel_note`),
 		onConfirm: async () => {
@@ -610,7 +622,11 @@ watch(
 				<UIcon name="i-ph-info" class="me-1 align-middle" />
 				{{ pastDueNote }}
 			</p>
-			<p v-if="canResubscribe && isTenantOwner" class="text-muted text-sm">
+			<DmsSaasLoadFailure
+				v-if="hasStatusFailed"
+				@retry="billingStatus.refresh()"
+			/>
+			<p v-else-if="canResubscribe && isTenantOwner" class="text-muted text-sm">
 				{{ $t(`${KEY_PREFIX}.resubscribe_hint`) }}
 			</p>
 			<p v-else-if="isAccessBlocked" class="text-muted text-sm">

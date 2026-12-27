@@ -8,15 +8,15 @@ const CONTRACT_TEST = new URL(
   "../../test/user-data-contract.test.ts",
   import.meta.url,
 );
-const TABLE_FILE = /\.table\.ts$/;
-const REGISTERED_TABLE = /@RegisterTable\([^)]*\)\s*export class (\w+)/g;
+const SOURCE_FILE = /\.ts$/;
+const REGISTERED_TABLE = /@RegisterTable\(.*?export class (\w+)/gs;
 const CONTRACT_TABLES = /tables:\s*\[([^\]]*)\]/g;
 const IDENTIFIER = /\w+/g;
 const CONTRACT_COUNT = 2;
 
 function registeredTables(root: URL): string[] {
   return readdirSync(root, { recursive: true, encoding: "utf8" })
-    .filter((file) => TABLE_FILE.test(file))
+    .filter((file) => SOURCE_FILE.test(file))
     .flatMap((file) => [
       ...readFileSync(new URL(file, root), "utf8").matchAll(REGISTERED_TABLE),
     ])

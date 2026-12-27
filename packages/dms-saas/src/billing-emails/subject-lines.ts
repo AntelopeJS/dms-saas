@@ -91,5 +91,5 @@ export function billingEmailSubjectLine(
   workspaceName: string,
 ): string {
   const line = SUBJECT_LINES.get(subject)?.[locale] ?? subject;
-  return line.replace(WORKSPACE_PLACEHOLDER, workspaceName);
+  return line.replace(WORKSPACE_PLACEHOLDER, () => workspaceName);
 }

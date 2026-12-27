@@ -44,6 +44,27 @@ describe("paid invoices chart", () => {
     expect(chart.series[1]?.data.at(-1)).toEqual({ x: "2026-10-07", y: 2 });
   });
 
+  it("collects what the customer paid, not what a customer balance covered", () => {
+    const chart = paidInvoicesChart(
+      [
+        document({ total: 10_000, amount: 0, amountPaid: 0 }),
+        document({ total: 10_000, amount: 6_000, amountPaid: 6_000 }),
+        document({
+          documentType: "credit_note",
+          status: "issued",
+          total: 200,
+          amountPaid: 0,
+        }),
+      ],
+      range,
+      null,
+      "EUR",
+    );
+
+    expect(chart.value).toBe(60);
+    expect(chart.series[1]?.data.at(-1)).toEqual({ x: "2026-10-07", y: 2 });
+  });
+
   it("draws one bar per month beyond a quarter", () => {
     const chart = paidInvoicesChart(
       [document({})],

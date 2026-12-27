@@ -21,6 +21,7 @@ import {
 import { getSeatUsage } from "../plans";
 import { MS_PER_DAY } from "../utils/time";
 import { resolveDataRetentionDays } from "./deletion";
+import { localizePlan } from "@antelopejs/interface-dms-saas/plans";
 import { listMyWorkspaces } from "./my-workspaces";
 
 const HTTP_NOT_FOUND = 404;
@@ -96,9 +97,11 @@ function toPlanOverview(
 
 async function resolvePlan(
   subscription: TenantSubscription | undefined,
+  locale: string,
 ): Promise<Plan | null> {
   if (!subscription?.planId) return null;
-  return (await GetModel(PlanModel).get(subscription.planId)) ?? null;
+  const plan = await GetModel(PlanModel).get(subscription.planId);
+  return plan ? localizePlan(plan, locale) : null;
 }
 
 async function resolveOwners(
@@ -132,20 +135,23 @@ function toSeats(
 async function resolveNextWorkspace(
   callerId: string,
   tenantId: string,
+  locale: string,
 ): Promise<NextWorkspaceRef | null> {
-  const rows = await listMyWorkspaces(callerId, tenantId);
+  const rows = await listMyWorkspaces(callerId, tenantId, locale);
   const next = rows.find((row) => row._id !== tenantId);
   return next ? { _id: next._id, name: next.name } : null;
 }
 
 /**
- * Builds the General page's overview of a workspace for one of its owners.
+ * Builds the General page's overview of a workspace for one of its owners, its
+ * plan named in `locale`.
  *
  * @throws 404 when the workspace does not exist
  */
 export async function buildWorkspaceOverview(
   tenantId: string,
   callerId: string,
+  locale: string,
   now: Date = new Date(),
 ): Promise<WorkspaceOverview> {
   const tenant = await GetModel(TenantModel).get(tenantId);
@@ -169,9 +175,9 @@ export async function buildWorkspaceOverview(
       .run(),
     invoiceModel.findLatestOpen(),
     resolveDataRetentionDays(),
-    resolveNextWorkspace(callerId, tenantId),
+    resolveNextWorkspace(callerId, tenantId, locale),
   ]);
-  const plan = await resolvePlan(subscription);
+  const plan = await resolvePlan(subscription, locale);
   return {
     _id: tenant._id,
     name: tenant.name,

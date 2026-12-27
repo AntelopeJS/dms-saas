@@ -1,4 +1,4 @@
-import { mount } from "@vue/test-utils";
+import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ref } from "vue";
 import WorkspaceDetailHeader from "../frontend-vue/app/components/WorkspaceDetailHeader.vue";
@@ -103,4 +103,34 @@ describe("the danger actions an operator is offered", () => {
         .toEqual(expected);
     },
   );
+});
+
+it("opens one dialog when Suspend is clicked twice while its impact is read", async () => {
+  const impactReads: (() => void)[] = [];
+  const impact = { workspaceName: "Acme", status: "active", members: 1 };
+  const confirm = vi.fn(() => Promise.resolve(false));
+  vi.stubGlobal("useOnDemandRead", () => ({
+    read: () =>
+      new Promise((resolve) => impactReads.push(() => resolve(impact))),
+  }));
+  vi.stubGlobal("useConfirm", () => ({ confirm }));
+  vi.stubGlobal("useApiData", () => ({
+    data: ref({ name: "Acme", status: "active" }),
+    status: ref("success"),
+  }));
+  const screen = mount(WorkspaceSuspendButton, {
+    props: { routeParams: { id: "tenant" } },
+    global: {
+      mocks: { $t: translate },
+      stubs: { UButton: { template: "<button><slot /></button>" } },
+    },
+  });
+
+  const suspend = screen.get("button");
+  await suspend.trigger("click");
+  await suspend.trigger("click");
+  for (const answer of impactReads) answer();
+  await flushPromises();
+
+  expect(confirm).toHaveBeenCalledTimes(1);
 });

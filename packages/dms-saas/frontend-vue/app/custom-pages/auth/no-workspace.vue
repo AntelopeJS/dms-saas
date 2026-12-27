@@ -45,6 +45,7 @@ const FALLBACK_PROVIDER_ICON = 'i-ph-shield-check'
 const DEFAULT_WORKSPACE_NAME_KEY = 'saas.public.register.default_workspace_name'
 const ALREADY_HAS_WORKSPACE_KEY = 'saas.errors.user.already_has_workspace'
 const NEW_TAB = '_blank'
+const NAME_MAX_LENGTH = 60
 
 const route = useDmsRoute()
 const config = useDmsRuntimeConfig()
@@ -189,12 +190,14 @@ async function mountPaymentElement(): Promise<void> {
 	try {
 		const clientSecret = await createSetupIntent()
 		if (!clientSecret) return
-		stripeHandle.value = useStripePaymentElement({
+		const handle = useStripePaymentElement({
 			publishableKey,
 			clientSecret,
 			containerId: PAYMENT_ELEMENT_ID,
 			billingEmail: () => pending.value?.email ?? '',
 		})
+		await handle.ready
+		stripeHandle.value = handle
 	} catch (error) {
 		cardError.value =
 			errors.resolveError(error, {
@@ -403,6 +406,7 @@ onMounted(enter)
 					size="lg"
 					class="w-full"
 					autocomplete="organization"
+					:maxlength="NAME_MAX_LENGTH"
 				/>
 			</UFormField>
 

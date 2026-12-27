@@ -3,6 +3,7 @@ import {
   Controller,
   Get,
   HTTPResult,
+  Parameter,
   type RequestContext,
 } from "@antelopejs/interface-api";
 import { GetModel } from "@antelopejs/interface-database-decorators";
@@ -40,6 +41,12 @@ import {
   valueText,
 } from "../../i18n/composed-text";
 import { getUpcomingInvoicePreview } from "../../upcoming-invoice/preview";
+import { localizePlan } from "../../plans";
+import {
+  CONTENT_LANGUAGE_HEADER,
+  type RequestHeaderValue,
+  requestLocale,
+} from "../../utils/content-language";
 import { fromMinorUnits } from "../../utils/money";
 
 const HTTP_SERVICE_UNAVAILABLE = 503;
@@ -331,13 +338,19 @@ function scheduledSwitch(
   };
 }
 
-async function loadContext(tenantId: string): Promise<LoadedContext> {
-  const [subscription, billingInfo, lastPayment, plans] = await Promise.all([
-    GetModel(TenantSubscriptionModel, tenantId).findOne(),
-    GetModel(TenantBillingInfoModel, tenantId).findOne(),
-    loadLastPayment(tenantId),
-    GetModel(PlanModel).findNotDeleted(),
-  ]);
+async function loadContext(
+  tenantId: string,
+  locale: string,
+): Promise<LoadedContext> {
+  const [subscription, billingInfo, lastPayment, catalogue] = await Promise.all(
+    [
+      GetModel(TenantSubscriptionModel, tenantId).findOne(),
+      GetModel(TenantBillingInfoModel, tenantId).findOne(),
+      loadLastPayment(tenantId),
+      GetModel(PlanModel).findNotDeleted(),
+    ],
+  );
+  const plans = catalogue.map((plan) => localizePlan(plan, locale));
   const paymentMethod = subscription?.stripeCustomerId
     ? await fetchDefaultPaymentMethod(subscription.stripeCustomerId)
     : null;
@@ -368,6 +381,7 @@ export class SaasTenantUpcomingInvoiceController extends Controller(
     })
     _user: User,
     @Context() ctx: RequestContext,
+    @Parameter(CONTENT_LANGUAGE_HEADER, "header") language?: RequestHeaderValue,
   ): Promise<NextInvoiceRows> {
     const tenantId = getRequestTenantId(ctx);
     const preview = await getUpcomingInvoicePreview(tenantId);
@@ -377,7 +391,10 @@ export class SaasTenantUpcomingInvoiceController extends Controller(
         "saas.errors.billing.preview_unavailable",
       );
     }
-    const { context, planSwitch } = await loadContext(tenantId);
+    const { context, planSwitch } = await loadContext(
+      tenantId,
+      requestLocale(language),
+    );
     const rows =
       preview.status === "absent"
         ? NOTHING_TO_INVOICE

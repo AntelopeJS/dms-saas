@@ -20,6 +20,7 @@ import {
 } from "../src/db";
 import { getStripeClient } from "../src/stripe/client";
 import type { DmsSaasConfig } from "../src/types";
+import { WORKSPACE_NAME_MAX_LENGTH } from "../src/workspaces/workspace-name";
 import { createUser, useDmsAuth } from "./helpers/dms";
 import { useMongoDatabase } from "./helpers/mongo";
 import {
@@ -318,6 +319,19 @@ describe("registration card policy", () => {
 
     expect(await world.tenants()).toEqual([
       expect.objectContaining({ _id: result.tenantId, name: "My workspace" }),
+    ]);
+  });
+
+  it("cuts a name generated from a long user name to what General saves", async () => {
+    applyPolicy("none");
+
+    await buildController().register({
+      ...cardlessBody(),
+      workspaceName: `${"W".repeat(WORKSPACE_NAME_MAX_LENGTH)}'s workspace`,
+    });
+
+    expect(await world.tenants()).toEqual([
+      expect.objectContaining({ name: "W".repeat(WORKSPACE_NAME_MAX_LENGTH) }),
     ]);
   });
 

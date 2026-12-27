@@ -17,7 +17,10 @@ export interface OnDemandRead<T> {
 	/** The last answer to the current URL, null until one came. */
 	data: Readonly<Ref<T | null>>
 	pending: Readonly<Ref<boolean>>
-	/** Reads the URL now; rejects with the failure. */
+	/**
+	 * Reads the URL now; rejects with the failure. A call made before the last
+	 * one answered supersedes it, and both settle with the newest answer.
+	 */
 	read: () => Promise<T>
 }
 
@@ -46,8 +49,15 @@ export function useOnDemandRead<T>(
 		...ON_DEMAND,
 	})
 
+	let latest: Promise<void>
+
 	async function read(): Promise<T> {
-		await request.execute()
+		latest = request.execute()
+		let settled: Promise<void>
+		do {
+			settled = latest
+			await settled
+		} while (settled !== latest)
 		if (request.status.value === 'error') throw request.error.value
 		const answer = request.data.value
 		if (answer === null || answer === undefined) {

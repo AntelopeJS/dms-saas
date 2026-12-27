@@ -201,7 +201,7 @@
 					"description": "Description",
 					"description_description": "Accroche affichée sur la page de tarifs et les cartes d’offre. Deux lignes tiennent.",
 					"audience": "Qui peut souscrire",
-					"audience_description": "Les entreprises doivent saisir une raison sociale et un numéro de TVA à l’inscription.",
+					"audience_description": "Les entreprises doivent saisir une raison sociale avant de souscrire. Le numéro de TVA est facultatif.",
 					"price": "Prix HT",
 					"price_description": "Prix de base pour une période de facturation, dans la devise ci-dessous.",
 					"price_hint": "Saisi dans l’unité principale de la devise : 34,50 pour 34,50 €.",

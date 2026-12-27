@@ -26,6 +26,7 @@ import {
   type UserProjection,
 } from "../../utils";
 import { CSV_BOM, appendCsvRow } from "../../utils/csv-file";
+import { fromMinorUnits } from "../../utils/money";
 import { slugify } from "../../plans/plan-write";
 
 const HTTP_NOT_FOUND = 404;
@@ -62,12 +63,14 @@ function ownersExportAccessForSegment(
 
 /**
  * One CSV row of a matching user: who they are and what they own. The MRR
- * column is in major units already, as the projection holds it and segment
- * rules read it.
+ * column is in major units, the projection holds minor ones.
  */
 export function segmentExportRow(projection: UserProjection): string[] {
   const owned = projection.workspaces.filter((workspace) => workspace.isOwner);
-  const ownedMrr = owned.reduce((sum, workspace) => sum + workspace.mrr, 0);
+  const ownedMrr = owned.reduce(
+    (sum, workspace) => sum + fromMinorUnits(workspace.mrr, workspace.currency),
+    0,
+  );
   return [
     projection._id,
     projection.email,

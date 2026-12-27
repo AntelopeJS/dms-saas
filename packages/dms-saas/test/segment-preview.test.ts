@@ -243,8 +243,8 @@ describe("segment CSV export", () => {
     const row = segmentExportRow(
       user("eve", {
         workspaces: [
-          workspace({ name: "Initech", mrr: 49 }),
-          workspace({ name: "Hooli", isOwner: false, mrr: 99 }),
+          workspace({ name: "Initech", mrr: 4_900 }),
+          workspace({ name: "Hooli", isOwner: false, mrr: 9_900 }),
         ],
       }),
     );

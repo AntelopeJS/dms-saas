@@ -4,7 +4,7 @@ import { computed, ref } from 'vue'
 /**
  * Internal notes operators keep on a workspace or a user (`targetType`),
  * never shown to the customer: newest first, the older ones behind
- * "Show all", each deletable after a confirmation.
+ * "Show older", each deletable after a confirmation.
  */
 type TargetType = 'user' | 'workspace'
 
@@ -31,7 +31,7 @@ const props = defineProps<{
 const N = 'saas.notes'
 const MAX_CONTENT_LENGTH = 4000
 const PREVIEW_COUNT = 2
-const ALL_COUNT = 50
+const PAGE_SIZE = 50
 const MAX_INITIALS = 2
 
 const { $authFetch } = useAuthFetch()
@@ -46,20 +46,32 @@ const baseUrl = computed(
 
 const isExpanded = ref(false)
 /**
- * The newest notes, or all of them once expanded: the previous ones stay on
- * screen while the longer page loads.
+ * The newest notes, or every page asked for once expanded: the previous ones
+ * stay on screen while a longer page loads.
  */
-const page = useApiData<NotesPage>(
-	() => (targetId.value ? baseUrl.value : null),
-	{
-		query: () => ({
-			page: 1,
-			pageSize: isExpanded.value ? ALL_COUNT : PREVIEW_COUNT,
+const page = useApiPagedData<NotesPage, number>(
+	() =>
+		targetId.value
+			? `${baseUrl.value}:${isExpanded.value ? 'all' : 'preview'}`
+			: null,
+	({ $authFetch: fetchPage, signal, cursor }) =>
+		fetchPage<NotesPage>(baseUrl.value, {
+			signal,
+			query: {
+				page: cursor,
+				pageSize: isExpanded.value ? PAGE_SIZE : PREVIEW_COUNT,
+			},
 		}),
+	{
+		initialCursor: 1,
+		nextCursor: ({ total: count }, pages) =>
+			pages.reduce((sum, { items }) => sum + items.length, 0) < count
+				? pages.length + 1
+				: null,
 	},
 )
-const notes = computed(() => page.data.value?.items ?? [])
-const total = computed(() => page.data.value?.total ?? 0)
+const notes = computed(() => page.pages.value.flatMap(({ items }) => items))
+const total = computed(() => page.pages.value.at(-1)?.total ?? 0)
 const isLoading = computed(
 	() => page.status.value === 'pending' || page.status.value === 'idle',
 )
@@ -112,8 +124,10 @@ function load(): Promise<void> {
 	return page.refresh()
 }
 
-function showAll(): void {
-	isExpanded.value = true
+/** The first press lists a full page, the next ones add the page after it. */
+function showOlder(): void {
+	if (isExpanded.value) void page.loadMore()
+	else isExpanded.value = true
 }
 
 /** Posts the note, which is listed before the button comes back. */
@@ -238,8 +252,8 @@ async function remove(note: PlatformNote): Promise<void> {
 					variant="link"
 					size="sm"
 					class="self-start"
-					:loading="isLoading"
-					@click="showAll"
+					:loading="isLoading || page.loadingMore.value"
+					@click="showOlder"
 				>
 					{{ $t(`${N}.show_all`, { count: olderCount }, olderCount) }}
 				</UButton>

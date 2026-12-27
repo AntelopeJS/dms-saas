@@ -134,7 +134,7 @@ describe("immediate upgrade preview", () => {
     await previewManualUpgrade(tenantId, "plan_enterprise");
 
     const proratedItems: unknown = expect.objectContaining({
-      items: [{ id: "si_1", price: "price_enterprise" }],
+      items: [{ id: "si_1", price: "price_enterprise", quantity: 23 }],
       proration_behavior: "create_prorations",
     });
     expect(createPreview).toHaveBeenCalledWith(

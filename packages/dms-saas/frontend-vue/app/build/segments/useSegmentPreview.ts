@@ -21,7 +21,8 @@ interface SavedCount {
  * Recounts the rules being edited, without saving them: as soon as they are
  * known, on each edit once typing pauses, and after the form saved (the saved
  * version changed). A server render counts the saved rules, and the browser
- * shows that count instead of asking for it again.
+ * shows that count instead of asking for it again. A count answered after the
+ * rules changed, or after the editor closed, is dropped.
  */
 export function useSegmentPreview(segmentId: () => string | undefined) {
 	const { $authFetch } = useAuthFetch()
@@ -67,6 +68,7 @@ export function useSegmentPreview(segmentId: () => string | undefined) {
 	}
 
 	async function recount(): Promise<void> {
+		const request = ++latestRequest
 		const conditions = draft.conditions.value
 		if (!conditions || !hasSegmentConditions(conditions)) {
 			draft.preview.value = null
@@ -80,9 +82,9 @@ export function useSegmentPreview(segmentId: () => string | undefined) {
 			JSON.stringify(count.conditions) === JSON.stringify(conditions)
 		) {
 			show(count.preview)
+			draft.isRecounting.value = false
 			return
 		}
-		const request = ++latestRequest
 		draft.isRecounting.value = true
 		try {
 			const preview = await $authFetch<SegmentPreview>(PREVIEW_URL, {
@@ -118,6 +120,8 @@ export function useSegmentPreview(segmentId: () => string | undefined) {
 	})
 	onBeforeUnmount(() => {
 		if (timer) clearTimeout(timer)
+		latestRequest++
+		draft.isRecounting.value = false
 		window.removeEventListener(FormEvents.SUBMIT_SUCCESS, onSaved)
 	})
 

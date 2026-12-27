@@ -97,8 +97,9 @@ function useImpactEntries() {
  * The operator actions confirmed in the DMS's own dialog: join as platform
  * support, suspend (impact listed, workspace name typed) and reactivate.
  * Each refreshes the page's blocks once it succeeded; a dialog that cannot be
- * prepared says so instead of opening empty (`guarded` runs an action and
- * reports it).
+ * prepared says so instead of opening empty (`guarded` runs one action at a
+ * time and reports it: a second click while one is prepared or confirmed does
+ * nothing).
  */
 export function useWorkspaceActions(tenantId: string) {
 	const { $authFetch } = useAuthFetch()
@@ -113,7 +114,11 @@ export function useWorkspaceActions(tenantId: string) {
 		() => `${base}/suspension-impact`,
 	)
 
+	let isRunning = false
+
 	async function guarded(action: () => Promise<boolean>, successKey: string) {
+		if (isRunning) return
+		isRunning = true
 		try {
 			if (!(await action())) return
 			toast.add({
@@ -124,6 +129,8 @@ export function useWorkspaceActions(tenantId: string) {
 			void refreshPageBlocks()
 		} catch (error) {
 			errors.presentError(error, { fallbackKey: `${D}.error.prepare` })
+		} finally {
+			isRunning = false
 		}
 	}
 

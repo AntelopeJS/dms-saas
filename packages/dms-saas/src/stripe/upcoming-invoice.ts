@@ -131,6 +131,8 @@ export interface PriceChangePreviewRequest {
   subscriptionId: string;
   itemId: string;
   priceId: string;
+  /** The units billed on the new price: the occupied seats, or one. */
+  quantity: number;
   /** The moment the proration is computed at, shared with the change itself. */
   prorationDate: Date;
 }
@@ -148,7 +150,13 @@ export async function previewStripePriceChange(
     customer: request.customerId,
     subscription: request.subscriptionId,
     subscription_details: {
-      items: [{ id: request.itemId, price: request.priceId }],
+      items: [
+        {
+          id: request.itemId,
+          price: request.priceId,
+          quantity: request.quantity,
+        },
+      ],
       proration_behavior: "create_prorations",
       proration_date: toStripeSeconds(request.prorationDate),
     },

@@ -49,8 +49,13 @@ const TENANTS = [
   { _id: "pied", name: "Pied Piper" },
 ];
 
+interface BilledPrice {
+  id: string;
+  metadata: { planId?: string };
+}
+
 /** The price Stripe bills the uncertain workspace at, as the test sets it. */
-let billedPriceId = "price_team";
+let billedPrice: BilledPrice;
 
 beforeAll(async () => {
   await GetModel(PlanModel).insert(PLANS);
@@ -147,10 +152,9 @@ async function controller(
 }
 
 beforeEach(() => {
-  billedPriceId = "price_team";
+  billedPrice = { id: "price_team", metadata: {} };
   vi.spyOn(stripe.write.subscriptions, "retrieve").mockImplementation(
-    async () =>
-      fromPartial({ items: { data: [{ price: { id: billedPriceId } }] } }),
+    async () => fromPartial({ items: { data: [{ price: billedPrice }] } }),
   );
 });
 
@@ -316,7 +320,7 @@ describe("the migration dialogs", () => {
   });
 
   it("warns when the operator settles against what Stripe reads", async () => {
-    billedPriceId = "price_starter";
+    billedPrice = { id: "price_starter", metadata: {} };
     const dialog = await (
       await controller(migration())
     ).resolveConfirmation(OWNER, "mig", "bluth", "moved");
@@ -363,6 +367,16 @@ describe("the migration dialogs", () => {
       ["dms", "Starter"],
       ["verdict", "$saas.catalog.migrations.detail.verdict_target"],
     ]);
+  });
+
+  it("recognises the former plan by a price it no longer sells", async () => {
+    billedPrice = { id: "price_archived", metadata: { planId: "starter" } };
+
+    const { resolution } = await (
+      await controller(migration())
+    ).stripeReading(OWNER, "mig", "bluth");
+
+    expect(resolution).toBe("not_moved");
   });
 });
 

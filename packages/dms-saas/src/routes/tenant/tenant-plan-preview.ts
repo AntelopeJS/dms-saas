@@ -119,11 +119,13 @@ export function recurringAmountMinorUnits(
   return toMinorUnits(plan.price, plan.currency) * quantity;
 }
 
+/** One interval later, on the last day of a month too short for the date. */
 function addInterval(date: Date, interval: PlanInterval): Date {
   const next = new Date(date);
   next.setUTCMonth(
     next.getUTCMonth() + ownValue(MONTHS_PER_INTERVAL, interval),
   );
+  if (next.getUTCDate() !== date.getUTCDate()) next.setUTCDate(0);
   return next;
 }
 

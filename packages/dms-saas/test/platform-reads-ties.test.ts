@@ -3,7 +3,7 @@ import { Schema } from "@antelopejs/interface-database";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { TENANT_SCHEMA_NAME } from "@antelopejs/interface-dms/constants";
 import { describe, expect, it } from "vitest";
-import { InvoiceModel } from "../src/db";
+import { type Invoice, InvoiceModel } from "../src/db";
 import { OperatorActionModel } from "../src/operator-actions/db/operator-action.model";
 import { loadSuspensionImpact } from "../src/operator-actions/previews";
 import { loadOpenInvoices } from "../src/routes/platformOwner/dashboard";
@@ -21,7 +21,8 @@ const READS = 5;
 async function insertOpenInvoice(
   tenantId: string,
   currency: string,
-  total: number,
+  due: number,
+  amounts: Partial<Pick<Invoice, "total" | "amountPaid">> = {},
 ): Promise<void> {
   await GetModel(InvoiceModel, tenantId)
     .table.insert({
@@ -32,8 +33,10 @@ async function insertOpenInvoice(
       number: null,
       status: "open",
       currency,
-      amount: total,
-      total,
+      amount: due,
+      amountPaid: 0,
+      total: due,
+      ...amounts,
       issuedAt: ISSUED_AT,
       paidAt: null,
       createdAt: ISSUED_AT,
@@ -61,6 +64,18 @@ async function insertSuspension(
 }
 
 describe("the dashboard's open invoices", () => {
+  it("awaits what is still due of an invoice a credit note reduced and a payment started", async () => {
+    await insertOpenInvoice("tenant-reduced", "nok", 6_000, {
+      total: 10_000,
+      amountPaid: 1_000,
+    });
+
+    const open = await loadOpenInvoices("NOK");
+
+    expect(open.awaiting.amountMinor).toBe(5_000);
+    await GetModel(InvoiceModel, "tenant-reduced").table.delete().run();
+  });
+
   it("counts an open invoice of total 0 and lists a currency whose open invoices sum to zero", async () => {
     const tenantId = "tenant-open";
     await defined(Schema.get(TENANT_SCHEMA_NAME))

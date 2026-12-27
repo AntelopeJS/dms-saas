@@ -12,6 +12,7 @@ import {
   isString,
 } from "./primitive-guards";
 import { ownValue } from "./own-value";
+import { MS_PER_DAY } from "./time";
 
 export type SegmentNode =
   | SegmentCondition
@@ -80,6 +81,7 @@ function getFieldValue(
     );
 }
 
+/** A date rule names a day: dates compare by their day in UTC, not their time. */
 const KIND_COERCERS: Record<SegmentValueKind, (operand: Operand) => Operand> = {
   number: ({ value }) => {
     if (isNumber(value)) return { value };
@@ -92,12 +94,10 @@ const KIND_COERCERS: Record<SegmentValueKind, (operand: Operand) => Operand> = {
     if (value === "false") return { value: false };
     return { value: undefined };
   },
-  date: ({ value }) => ({
-    value:
-      value instanceof Date
-        ? value.getTime()
-        : new Date(String(value)).getTime(),
-  }),
+  date: ({ value }) => {
+    const date = value instanceof Date ? value : new Date(String(value));
+    return { value: Math.floor(date.getTime() / MS_PER_DAY) };
+  },
   string: ({ value }) => ({ value: isString(value) ? value : String(value) }),
 };
 

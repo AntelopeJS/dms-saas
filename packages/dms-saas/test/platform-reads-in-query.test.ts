@@ -55,7 +55,7 @@ interface DocumentSeed {
   paid?: number;
   documentType?: BillingDocumentType;
   currency?: string;
-  total?: number;
+  due?: number;
 }
 
 async function insertDocument(
@@ -71,8 +71,8 @@ async function insertDocument(
       number: `INV-${seed.issued}`,
       status: seed.status,
       currency: seed.currency ?? "eur",
-      amount: (seed.total ?? 1_000) - 1,
-      total: seed.total ?? 1_000,
+      amount: seed.due ?? 1_000,
+      total: (seed.due ?? 1_000) + 1,
       issuedAt: hoursAgo(seed.issued),
       paidAt: seed.paid === undefined ? null : hoursAgo(seed.paid),
       createdAt: hoursAgo(seed.issued),
@@ -153,7 +153,7 @@ async function previousOpenInvoices(currency: string) {
     count: open.length,
     awaiting: sumInReportingCurrency(
       open.map((invoice) => ({
-        amountMinor: invoice.total,
+        amountMinor: invoice.amount,
         currency: invoice.currency,
       })),
       currency,
@@ -187,7 +187,7 @@ beforeAll(async () => {
     { status: "paid", issued: 40, paid: 30 },
     { status: "paid", issued: 60, paid: 59 },
     { status: "open", issued: 5 },
-    { status: "open", issued: 70, currency: "usd", total: 2_500 },
+    { status: "open", issued: 70, currency: "usd", due: 2_500 },
     { status: "uncollectible", issued: 50 },
     { status: "draft", issued: 1 },
     { status: "void", issued: 3 },
@@ -197,12 +197,12 @@ beforeAll(async () => {
     { status: "paid", issued: 25, paid: 24 },
   ];
   for (const seed of documents) await insertDocument(FEED_TENANT, seed);
-  await insertDocument(OTHER_TENANT, { status: "open", issued: 6, total: 700 });
+  await insertDocument(OTHER_TENANT, { status: "open", issued: 6, due: 700 });
   await insertDocument(OTHER_TENANT, {
     status: "open",
     issued: 7,
     currency: "GBP",
-    total: 300,
+    due: 300,
   });
   const actions: ActionSeed[] = [
     { action: "workspace.suspend", status: "succeeded", created: 100 },
@@ -362,7 +362,7 @@ describe("the dashboard's open invoices counted in the query", () => {
     expect(current).toEqual(previous);
   });
 
-  it("counts and sums 480 random open invoices, zero totals included, as the full read did", async () => {
+  it("counts and sums 480 random open invoices, zero amounts included, as the full read did", async () => {
     let seed = 3385;
     const next = (bound: number): number => {
       seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648;
@@ -376,13 +376,12 @@ describe("the dashboard's open invoices counted in the query", () => {
         .run();
     }
     for (let index = 0; index < 480; index += 1) {
-      const total =
-        defined([0, 0, 100, -100, 250, 999][next(6)]) * (1 + next(3));
+      const due = defined([0, 0, 100, -100, 250, 999][next(6)]) * (1 + next(3));
       await insertDocument(defined(tenants[next(tenants.length)]), {
         status: "open",
         issued: index,
         currency: currencies[next(currencies.length)],
-        total,
+        due,
       });
     }
     const previous = await previousOpenInvoices("EUR");

@@ -26,15 +26,16 @@ describe("toUnpaidInvoiceRef", () => {
     });
   });
 
-  it("falls back to the stored amount when the total was never mirrored", () => {
-    expect(toUnpaidInvoiceRef(invoice({ total: 0 })).amount).toBe(19602);
-    expect(toUnpaidInvoiceRef(invoice({ total: undefined })).amount).toBe(
-      19602,
-    );
+  it("asks for the amount due, not the total a customer balance reduced", () => {
+    expect(
+      toUnpaidInvoiceRef(invoice({ total: 10_000, amount: 6_000 })).amount,
+    ).toBe(6_000);
   });
 
-  it("prefers the mirrored total over the initial amount", () => {
-    expect(toUnpaidInvoiceRef(invoice({ total: 23718 })).amount).toBe(23718);
+  it("leaves out what was already paid on the invoice", () => {
+    expect(
+      toUnpaidInvoiceRef(invoice({ amount: 6_000, amountPaid: 1_000 })).amount,
+    ).toBe(5_000);
   });
 
   it("keeps a missing number and hosted url as null", () => {

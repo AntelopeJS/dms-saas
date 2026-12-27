@@ -9,7 +9,7 @@ const DEFAULT_LOCALE = "en-GB";
 interface FormatMoneyInput {
   amountMinor: number;
   currency: string;
-  locale?: string;
+  locale?: string | null;
 }
 
 type FormatMoneyOutput = {
@@ -20,7 +20,11 @@ type FormatMoneyOutput = {
 const formatMoneyInput = z.object({
   amountMinor: z.number().int(),
   currency: z.string().regex(/^[A-Za-z]{3}$/),
-  locale: z.string().min(1).default(DEFAULT_LOCALE),
+  locale: z
+    .string()
+    .min(1)
+    .nullish()
+    .transform((locale) => locale ?? DEFAULT_LOCALE),
 });
 
 /** The ISO 4217 minor-unit exponent of a currency: 2 for EUR, 0 for JPY. */
@@ -59,9 +63,10 @@ const formatMoneyNode: DataNodeType<FormatMoneyInput, FormatMoneyOutput> = {
         description: "ISO 4217 code, any case",
       },
       locale: {
-        type: "string",
+        type: ["string", "null"],
         default: DEFAULT_LOCALE,
-        description: "Reader's locale, e.g. the owner's language",
+        description:
+          "Reader's locale, e.g. the owner's language; null reads as the default",
       },
     },
     required: ["amountMinor", "currency"],

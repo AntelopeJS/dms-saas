@@ -189,6 +189,7 @@
 				"open_in_stripe": "Ouvrir le client dans Stripe",
 				"copy_link": "Copier le lien de l'espace",
 				"link_copied": "Lien de l'espace copié.",
+				"link_copy_failed": "Le lien n'a pas pu être copié. Copiez-le manuellement :",
 				"suspend": "Suspendre l'espace…",
 				"reactivate": "Réactiver l'espace…",
 				"more_actions": "Plus d'actions",

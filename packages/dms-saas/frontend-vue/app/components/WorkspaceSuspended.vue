@@ -82,11 +82,7 @@ const workspaceLine = computed(() => {
 })
 
 function mediumDate(value: string | null | undefined): string {
-	return value
-		? new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium' }).format(
-				new Date(value),
-			)
-		: ''
+	return formatDate(value, locale.value, { dateStyle: 'medium' }) ?? ''
 }
 
 /**

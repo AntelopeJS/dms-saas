@@ -78,13 +78,13 @@ function removeAt(index: number): void {
 	update(props.group.conditions.filter((_, i) => i !== index))
 }
 
+/** Lists the block twice: an edit replaces a block, never changes it in place. */
 function duplicateAt(index: number): void {
 	const node = props.group.conditions[index]
 	if (!node) return
-	const copy = structuredClone(node)
 	update([
 		...props.group.conditions.slice(0, index + 1),
-		copy,
+		node,
 		...props.group.conditions.slice(index + 1),
 	])
 }

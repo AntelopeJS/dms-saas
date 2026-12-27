@@ -9,11 +9,13 @@ import { recomputeAllTenantBillingStates } from "../src/billing-state";
 import { registerWorkspaceDirectoryHooks } from "../src/billing-state/directory-hooks";
 import { type TenantBillingState, TenantBillingStateModel } from "../src/db";
 import { addTenantMember, createUser } from "./helpers/dms";
+import { captureLogs } from "./helpers/logging";
 import { useMongoDatabase } from "./helpers/mongo";
 import { useQueryGate } from "./helpers/query-gate";
 
 useMongoDatabase();
 const gate = useQueryGate();
+const logs = captureLogs();
 registerWorkspaceDirectoryHooks();
 
 const INVITEE_EMAIL = "a@b.c";
@@ -117,5 +119,27 @@ describe("the periodic recomputation", () => {
 
     for (const tenantId of tenantIds)
       await expectDirectoryRow(tenantId, { members: 0, seats: 0 });
+  });
+
+  it("publishes every other workspace when one cannot be published", async () => {
+    const [stuck, next] = [randomUUID(), randomUUID()];
+    const states = GetModel(TenantBillingStateModel);
+    await GetModel(TenantModel).insert({ _id: stuck, name: stuck });
+    await GetModel(TenantModel).insert({ _id: next, name: next });
+    await states.table
+      .insert({
+        _id: stuck,
+        tenantId: stuck,
+        billingState: "active",
+        deletedAt: null,
+      })
+      .run();
+
+    await recomputeAllTenantBillingStates();
+
+    expect((await states.findByTenant(next))?.billingState).toBe("free");
+    expect(logs.at("ERROR")).toEqual([
+      [expect.stringContaining(stuck), expect.any(Error)],
+    ]);
   });
 });

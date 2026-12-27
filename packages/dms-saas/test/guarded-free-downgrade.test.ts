@@ -415,7 +415,10 @@ describe("paid-to-Free orchestration with real inventory admission, payment susp
     ).toBeUndefined();
     expect(core.sendToUsers).toHaveBeenCalledWith(
       [ownerId],
-      expect.objectContaining({ subject: workspaceSuspendedSubject }),
+      expect.objectContaining({
+        subject: workspaceSuspendedSubject,
+        title: "$saas.notifications.payload.free_downgrade_blocked.title",
+      }),
       undefined,
       `free-downgrade:blocked:${scheduled.guardedPlanChange?.operationId}`,
       expect.anything(),

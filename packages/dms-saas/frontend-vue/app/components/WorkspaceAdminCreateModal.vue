@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import FormFieldRow from '../build/components/FormFieldRow.vue'
 import FormRows from '../build/components/FormRows.vue'
+import { nextUtcDay } from '../composables/useDaysLeft'
 import type { PricedPlan } from '../composables/usePlanPriceLabel'
 
 /**
@@ -99,8 +100,12 @@ const daysLeft = computed(() =>
 	freeUntil.value ? countDaysUntil(freeUntil.value, new Date()) : null,
 )
 
+/** The picked day, read in UTC as the date picker shows it. */
 function day(value: string): string {
-	return formatDate(value, locale.value, { dateStyle: 'medium' }) ?? value
+	return (
+		formatDate(value, locale.value, { dateStyle: 'medium', timeZone: 'UTC' }) ??
+		value
+	)
 }
 
 const accessItems = computed(() => [
@@ -356,6 +361,7 @@ onMounted(loadPlans)
 					<DmsDatePicker
 						:id="id"
 						:model-value="freeUntil || undefined"
+						:min-date="nextUtcDay(new Date())"
 						@update:model-value="freeUntil = $event ?? ''"
 					/>
 				</template>

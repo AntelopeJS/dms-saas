@@ -1,8 +1,14 @@
+import { fromPartial } from "@total-typescript/shoehorn";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useBillingStatus } from "../frontend-vue/app/composables/useBillingStatus";
 import { useOnDemandRead } from "../frontend-vue/app/composables/useOnDemandRead";
 import { useSeatQuota } from "../frontend-vue/app/composables/useSeatQuota";
 import { useTenantPlan } from "../frontend-vue/app/composables/useTenantPlan";
+import { useDmsFetch } from "../node_modules/@antelopejs/dms-frontend/templates/vue/frontend-runtime/fetch";
+import {
+  createDmsFrontendRuntime,
+  setDmsServerRuntimeResolver,
+} from "../node_modules/@antelopejs/dms-frontend/templates/vue/frontend-runtime/state";
 import { defined } from "./helpers/defined";
 import type { UseApiDataOptions } from "./helpers/api-data";
 import type { ApiDataRequest } from "./helpers/api-data-request";
@@ -82,6 +88,40 @@ describe("useOnDemandRead", () => {
     });
     const read = useOnDemandRead(() => "/api/impact");
     await expect(read.read()).rejects.toBe(failure);
+  });
+
+  it("gives a superseded caller the newest answer, not a failure nor the older answer", async () => {
+    const answers = new Map<string, (plan: string) => void>();
+    const $fetch = (url: string, options?: { signal?: AbortSignal }) =>
+      new Promise<string>((resolve, reject) => {
+        answers.set(url, resolve);
+        options?.signal?.addEventListener("abort", () =>
+          reject(new Error("aborted")),
+        );
+      });
+    const runtime = createDmsFrontendRuntime();
+    setDmsServerRuntimeResolver(() => runtime);
+    vi.stubGlobal(
+      "useApiData",
+      (url: ApiDataRequest, options?: UseApiDataOptions<unknown>) =>
+        useDmsFetch(url, fromPartial({ ...options, $fetch })),
+    );
+    let plan = "opened";
+    const preview = useOnDemandRead<string>(() => plan);
+    const opened = preview.read();
+    answers.get("opened")?.("opened");
+    await opened;
+
+    plan = "a";
+    const superseded = preview.read();
+    plan = "b";
+    const latest = preview.read();
+    setTimeout(() => answers.get("b")?.("b"), 20);
+
+    await expect(Promise.all([superseded, latest])).resolves.toEqual([
+      "b",
+      "b",
+    ]);
   });
 });
 

@@ -2,6 +2,7 @@ import {
   Context,
   Controller,
   Get,
+  Parameter,
   type RequestContext,
 } from "@antelopejs/interface-api";
 import { GetModel, Model } from "@antelopejs/interface-database-decorators";
@@ -11,6 +12,12 @@ import { getRequestTenantId } from "@antelopejs/interface-dms/request-tenant";
 import type { BannerContent } from "@antelopejs/interface-dms/base";
 import type { User } from "@antelopejs/interface-dms/auth/db";
 import { PlanModel, TenantSubscriptionModel } from "../../db";
+import { localizePlan } from "../../plans";
+import {
+  CONTENT_LANGUAGE_HEADER,
+  type RequestHeaderValue,
+  requestLocale,
+} from "../../utils/content-language";
 import { complimentaryBanner } from "../../workspaces/complimentary-banner";
 
 /**
@@ -32,6 +39,7 @@ export class SaasTenantComplimentaryBannerController extends Controller(
   async getBanner(
     @Context() ctx: RequestContext,
     @AuthTenantMember({ bypassTenantAccessGate: true }) user: User,
+    @Parameter(CONTENT_LANGUAGE_HEADER, "header") language?: RequestHeaderValue,
   ): Promise<BannerContent | null> {
     const tenantId = getRequestTenantId(ctx);
     const tenantSubscriptionModel = GetModel(TenantSubscriptionModel, tenantId);
@@ -46,7 +54,7 @@ export class SaasTenantComplimentaryBannerController extends Controller(
     return complimentaryBanner({
       subscription,
       workspaceName: tenant?.name ?? "",
-      planName: plan?.name ?? "",
+      planName: plan ? localizePlan(plan, requestLocale(language)).name : "",
       isTenantOwner: !!membership?.isTenantOwner,
       now: new Date(),
     });

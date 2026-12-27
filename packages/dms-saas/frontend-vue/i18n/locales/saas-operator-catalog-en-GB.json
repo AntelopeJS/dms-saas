@@ -201,7 +201,7 @@
 					"description": "Description",
 					"description_description": "Pitch shown on the pricing page and plan cards. Two lines fit.",
 					"audience": "Who can subscribe",
-					"audience_description": "Businesses must enter a company name and VAT number at sign-up.",
+					"audience_description": "Businesses must enter a company name before they subscribe. The VAT number is optional.",
 					"price": "Price excl. tax",
 					"price_description": "Base price for one billing period, in the currency below.",
 					"price_hint": "Typed in the currency’s main unit: 34.50 for €34.50.",

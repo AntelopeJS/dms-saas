@@ -17,6 +17,7 @@ import {
 /** Days ahead a trial ending, or complimentary access ending, is flagged. */
 const TRIAL_ENDING_WINDOW_DAYS = 14;
 const COMPLIMENTARY_ENDING_WINDOW_DAYS = 7;
+const CANCELLED_STATE: BillingState = "cancelled";
 
 /** A workspace named on a dashboard or list headline. */
 export interface DatedWorkspace {
@@ -183,6 +184,17 @@ export function loadDirectoryRows(): Promise<TenantBillingState[]> {
     inFlightRows = undefined;
   });
   return inFlightRows;
+}
+
+/**
+ * Every cancelled workspace's directory row, the tombstones of those the
+ * retention job deleted included: a cancellation stays a loss of its period.
+ */
+export async function loadCancelledRows(): Promise<TenantBillingState[]> {
+  return GetModel(TenantBillingStateModel)
+    .table.getAll(CANCELLED_STATE, "billingState")
+    .filter((row) => row.key("_id").eq(row.key("tenantId")))
+    .run();
 }
 
 /** Puts the workspace names on dated entries, dropping deleted workspaces. */

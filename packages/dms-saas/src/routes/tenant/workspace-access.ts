@@ -2,6 +2,7 @@ import {
   Context,
   Controller,
   Get,
+  Parameter,
   type RequestContext,
 } from "@antelopejs/interface-api";
 import { CROSS_INSTANCE } from "@antelopejs/interface-database";
@@ -25,6 +26,12 @@ import {
   TenantSubscriptionModel,
   type TenantSubscriptionStatus,
 } from "../../db";
+import { localizePlan } from "../../plans";
+import {
+  CONTENT_LANGUAGE_HEADER,
+  type RequestHeaderValue,
+  requestLocale,
+} from "../../utils/content-language";
 import { MS_PER_DAY } from "../../utils/time";
 import { isComplimentarySubscription } from "@antelopejs/interface-dms-saas/billing";
 import { canRecoverComplimentarySubscription } from "../../workspaces/complimentary";
@@ -240,7 +247,9 @@ const TIMELINE_STEPS: Record<
 
 /**
  * How the workspace came to be blocked, oldest first, with the deadlines
- * still to come. The invoice step is only given to the workspace owner.
+ * still to come. The date of an automatic suspension follows from today's
+ * delay: once that puts it after now, it is left out. The invoice step is only
+ * given to the workspace owner.
  *
  * @param reason Why the workspace is blocked
  * @param subscription The workspace's subscription
@@ -261,6 +270,7 @@ export function buildAccessTimeline(
       const date = new Date(at);
       return { kind, at: date, isUpcoming: date.getTime() > now.getTime() };
     })
+    .filter((entry) => !(entry.kind === SUSPENDED_STATUS && entry.isUpcoming))
     .sort((left, right) => left.at.getTime() - right.at.getTime());
 }
 
@@ -318,11 +328,17 @@ export class SaasWorkspaceAccessController extends Controller(
   @Model(UserModel)
   declare userModel: UserModel;
 
+  @Parameter(CONTENT_LANGUAGE_HEADER, "header")
+  declare contentLanguage: RequestHeaderValue;
+
   private async loadPlanName(
     subscription: TenantSubscription | undefined,
   ): Promise<string | null> {
     if (!subscription?.planId) return null;
-    return (await this.planModel.get(subscription.planId))?.name ?? null;
+    const plan = await this.planModel.get(subscription.planId);
+    return plan
+      ? localizePlan(plan, requestLocale(this.contentLanguage)).name
+      : null;
   }
 
   private async describeWorkspace(

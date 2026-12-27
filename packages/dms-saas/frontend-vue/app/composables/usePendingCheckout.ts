@@ -1,6 +1,10 @@
 import { isText } from '../build/type-guards'
 import { isApiFailure } from '../build/api-failure'
-import { CHECKOUT_OPERATION_PARAM, type PendingCheckout } from './useTenantPlan'
+import {
+	type ChangePlanResult,
+	CHECKOUT_OPERATION_PARAM,
+	type PendingCheckout,
+} from './useTenantPlan'
 
 const CHECKOUT_IN_PROGRESS_KEY = 'saas.errors.plan.checkout_in_progress'
 const PROMPT_STATE_KEY = 'saas-pending-checkout-prompt'
@@ -26,7 +30,8 @@ function isCheckoutInProgressError(error: unknown): boolean {
  * it and the plan card, which outlives them, can host it.
  *
  * `offerFor` raises the prompt when its error is a pending-checkout refusal,
- * `startOver` gives up the pending checkout then opens one for the chosen plan.
+ * `startOver` gives up the pending checkout then opens one for the chosen plan,
+ * and answers that change: a free plan applies at once, with nothing to pay.
  * Stripe's cancel link lands back on the billing page naming the checkout the
  * owner walked out of: `consumeCancelledCheckout` releases it so they can
  * choose again at once, and drops the marker either way so a reload does not
@@ -58,14 +63,15 @@ export function usePendingCheckout() {
 		if (url && typeof window !== 'undefined') window.location.href = url
 	}
 
-	async function startOver(): Promise<void> {
+	async function startOver(): Promise<ChangePlanResult | null> {
 		const planId = prompt.value?.planId
-		if (!planId) return
+		if (!planId) return null
 		await cancelCheckout()
 		const result = await changePlan(planId)
 		if (result.checkoutUrl && typeof window !== 'undefined') {
 			window.location.href = result.checkoutUrl
 		}
+		return result
 	}
 
 	function cancelledOperationId(): string | null {

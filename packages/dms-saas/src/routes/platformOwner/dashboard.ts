@@ -24,6 +24,7 @@ import {
 } from "../../db";
 import { buildActivityFeed, parseActivityKind } from "../../metrics/activity";
 import {
+  loadCancelledRows,
   loadDirectoryRows,
   nameWorkspaces,
   summariseDirectory,
@@ -76,7 +77,10 @@ async function loadAttentionMigrations(): Promise<MigrationAttention> {
   };
 }
 
-/** The open invoices of the platform: how many, and what they await in total. */
+/**
+ * The open invoices of the platform: how many, and what they await in total,
+ * the amounts due less what was paid on them.
+ */
 export async function loadOpenInvoices(
   currency: string,
 ): Promise<OpenInvoicesAttention> {
@@ -85,15 +89,16 @@ export async function loadOpenInvoices(
     .group("currency", (invoices, invoiceCurrency) => ({
       currency: invoiceCurrency,
       count: invoices.count(),
-      total: invoices.sum("total"),
-      isOwing: invoices.map((invoice) => invoice.key("total").ne(0)).max(),
+      due: invoices.sum("amount"),
+      paid: invoices.sum("amountPaid"),
+      isOwing: invoices.map((invoice) => invoice.key("amount").ne(0)).max(),
     }))
     .run();
   const totals = new Map<string, number>();
   for (const group of byCurrency) {
     if (!group.isOwing || !group.currency) continue;
     const code = group.currency.toUpperCase();
-    totals.set(code, (totals.get(code) ?? 0) + group.total);
+    totals.set(code, (totals.get(code) ?? 0) + group.due - group.paid);
   }
   return {
     count: byCurrency.reduce((count, group) => count + group.count, 0),
@@ -168,9 +173,12 @@ export class SaasDashboardController extends Controller("/api/saas/dashboard") {
     @AuthOwnerOnly() _user: User,
     @Context() ctx: RequestContext,
   ): Promise<KpiCardPayload> {
-    const { rows, currency } = await this.summary();
+    const [{ rows, currency }, cancelled] = await Promise.all([
+      this.summary(),
+      loadCancelledRows(),
+    ]);
     const mrr = summariseDirectory(rows, new Date(), currency).mrr;
-    return churnKpi(rows, readPeriodQuery(ctx.url.searchParams), mrr);
+    return churnKpi(cancelled, readPeriodQuery(ctx.url.searchParams), mrr);
   }
 
   @Get("/paid-invoices")
@@ -218,10 +226,11 @@ export class SaasDashboardController extends Controller("/api/saas/dashboard") {
     @AuthOwnerOnly() _user: User,
     @Parameter("kind", "query") kind: QueryParameterValue,
   ): Promise<ItemsPayload<ActivityFeedItem>> {
-    const sources = await loadActivitySources(null, ACTIVITY_LIMIT);
+    const feedKind = parseActivityKind(kind);
+    const sources = await loadActivitySources(null, ACTIVITY_LIMIT, feedKind);
     return {
       items: buildActivityFeed(sources, {
-        kind: parseActivityKind(kind),
+        kind: feedKind,
         limit: ACTIVITY_LIMIT,
         linkOf: workspaceDetailPath,
         now: new Date(),

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import FormFieldRow from '../build/components/FormFieldRow.vue'
 import FormRows from '../build/components/FormRows.vue'
 import LegalAcceptance from '../build/public/LegalAcceptance.vue'
@@ -155,6 +155,7 @@ function selectPlan(plan: CreatePlanOption): void {
 	selectedPlanId.value = plan._id
 	cardError.value = null
 	submitError.value = null
+	void ensureCardStep()
 }
 
 /**
@@ -176,19 +177,23 @@ async function initStripeElement(): Promise<void> {
 		return
 	}
 	const clientSecret = await createSetupIntent()
-	stripeHandle.value = useStripePaymentElement({
+	const handle = useStripePaymentElement({
 		publishableKey: publishableKey.value,
 		clientSecret,
 		containerId: PAYMENT_ELEMENT_ID,
 		billingEmail: () => user.value?.email ?? '',
 	})
+	await handle.ready
+	stripeHandle.value = handle
 }
 
 /**
  * Set up once, on the first plan that asks for a card, then only hidden:
- * switching plans keeps the card already typed in.
+ * switching plans keeps the card already typed in. A setup that failed is
+ * tried again when a plan is chosen or the form submitted.
  */
 async function setUpCard(): Promise<void> {
+	cardError.value = null
 	await nextTick()
 	try {
 		await initStripeElement()
@@ -206,8 +211,6 @@ function ensureCardStep(): Promise<void> {
 	cardSetup ??= setUpCard()
 	return cardSetup
 }
-
-watch(asksForCard, ensureCardStep)
 
 const optionsRead = useOnDemandRead<CreateOptions>(() => OPTIONS_ENDPOINT)
 
@@ -273,12 +276,14 @@ async function renewCard(): Promise<void> {
 }
 
 async function submit(): Promise<void> {
-	if (isSubmitting.value || !validate()) return
-	cardError.value = null
-	submitError.value = null
+	if (isSubmitting.value) return
 	isSubmitting.value = true
 	let payment: ConfirmedPayment | null = null
 	try {
+		await ensureCardStep()
+		if (!validate()) return
+		cardError.value = null
+		submitError.value = null
 		payment = await confirmCard()
 		if (!payment.isConfirmed) return
 		const name = workspaceName.value.trim()
