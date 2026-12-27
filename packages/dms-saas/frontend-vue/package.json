@@ -4,7 +4,7 @@
 	"private": true,
 	"type": "module",
 	"license": "Apache-2.0",
-	"packageManager": "pnpm@10.34.9",
+	"packageManager": "pnpm@10.34.10",
 	"engines": {
 		"@antelopejs/dms-frontend": ">=0.15.0 <0.16.0"
 	},

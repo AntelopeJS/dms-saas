@@ -52,7 +52,7 @@
   "engines": {
     "node": ">=24"
   },
-  "packageManager": "pnpm@10.34.9",
+  "packageManager": "pnpm@10.34.10",
   "antelopeJs": {
     "docs": {
       "standard": true
