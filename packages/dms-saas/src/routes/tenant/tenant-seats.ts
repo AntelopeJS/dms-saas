@@ -2,6 +2,7 @@ import {
   Context,
   Controller,
   Get,
+  Parameter,
   type RequestContext,
 } from "@antelopejs/interface-api";
 import { GetModel, Model } from "@antelopejs/interface-database-decorators";
@@ -16,8 +17,13 @@ import {
   TenantSubscriptionModel,
   PLAN_UNLIMITED,
 } from "../../db";
-import { getSeatUsage, type SeatUsage } from "../../plans";
+import { getSeatUsage, localizePlan, type SeatUsage } from "../../plans";
 import { isPlanOpenToWorkspace } from "../../plans/plan-audience";
+import {
+  CONTENT_LANGUAGE_HEADER,
+  type RequestHeaderValue,
+  requestLocale,
+} from "../../utils/content-language";
 import {
   type WorkspaceOwnerContact,
   listWorkspaceOwnerContacts,
@@ -56,6 +62,7 @@ export class SaasTenantSeatsController extends Controller(
   private async resolveUpgradePlanName(
     tenantId: string,
     plan: Plan,
+    locale: string,
   ): Promise<string | null> {
     if (plan.maxMembers === PLAN_UNLIMITED) return null;
     const [plans, billing] = await Promise.all([
@@ -69,15 +76,17 @@ export class SaasTenantSeatsController extends Controller(
           isPlanOpenToWorkspace(candidate, billing?.customerType),
       )
       .sort((a, b) => a.order - b.order)[0];
-    return upgrade?.name ?? null;
+    return upgrade ? localizePlan(upgrade, locale).name : null;
   }
 
   @Get("/")
   async getSeatQuota(
     @Context() ctx: RequestContext,
     @AuthTenantMember() user: User,
+    @Parameter(CONTENT_LANGUAGE_HEADER, "header") language?: RequestHeaderValue,
   ): Promise<SeatQuotaResult> {
     const tenantId = getRequestTenantId(ctx);
+    const locale = requestLocale(language);
     const tenantSubscriptionModel = GetModel(TenantSubscriptionModel, tenantId);
     const tenantMemberModel = GetModel(TenantMemberModel, tenantId);
     const [usage, subscription, owners] = await Promise.all([
@@ -92,9 +101,9 @@ export class SaasTenantSeatsController extends Controller(
     return {
       ...usage,
       maxMembers: isLimited ? plan.maxMembers : null,
-      planName: plan?.name ?? null,
+      planName: plan ? localizePlan(plan, locale).name : null,
       upgradePlanName: plan
-        ? await this.resolveUpgradePlanName(tenantId, plan)
+        ? await this.resolveUpgradePlanName(tenantId, plan, locale)
         : null,
       isTenantOwner: owners.some((owner) => owner.userId === user._id),
       owners: await listWorkspaceOwnerContacts(owners),

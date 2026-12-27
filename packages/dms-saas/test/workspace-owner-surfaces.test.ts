@@ -268,7 +268,7 @@ describe("my workspaces", () => {
     });
     await addWorkspace("Gone", [owner(camille)], { status: "cancelled" });
 
-    const rows = await listMyWorkspaces(camille._id, zeta);
+    const rows = await listMyWorkspaces(camille._id, zeta, "en");
 
     expect(rows.map((row) => row._id)).toEqual([zeta, acme]);
     expect(rows[0]).toMatchObject({
@@ -290,7 +290,7 @@ describe("my workspaces", () => {
       status: "cancelled",
     });
 
-    const rows = await listMyWorkspaces(camille._id, gone);
+    const rows = await listMyWorkspaces(camille._id, gone, "en");
 
     expect(rows.map((row) => row._id)).toEqual([gone, acme]);
     expect(rows[0]).toMatchObject({ status: "cancelled", isCurrent: true });
@@ -337,7 +337,7 @@ describe("workspace overview", () => {
       })),
     );
 
-    const overview = await buildWorkspaceOverview(acme, camille._id, NOW);
+    const overview = await buildWorkspaceOverview(acme, camille._id, "en", NOW);
 
     expect(overview.seats).toEqual({
       members: 2,
@@ -365,7 +365,7 @@ describe("workspace overview", () => {
       planId: FREE._id,
     });
 
-    const overview = await buildWorkspaceOverview(acme, camille._id, NOW);
+    const overview = await buildWorkspaceOverview(acme, camille._id, "en", NOW);
 
     expect(overview.seats.maxMembers).toBeNull();
     expect(overview.nextWorkspace).toBeNull();
@@ -373,7 +373,7 @@ describe("workspace overview", () => {
 
   it("refuses an unknown workspace", async () => {
     await expect(
-      buildWorkspaceOverview("missing", camille._id, NOW),
+      buildWorkspaceOverview("missing", camille._id, "en", NOW),
     ).rejects.toMatchObject({ status: 404 });
   });
 });

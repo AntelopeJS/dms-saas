@@ -192,8 +192,13 @@ export class SaasWorkspacesController extends Controller(
   async listMine(
     @AuthRawUser() user: User,
     @Context() ctx: RequestContext,
+    @Parameter(CONTENT_LANGUAGE_HEADER, "header") language?: RequestHeaderValue,
   ): Promise<MyWorkspaceRow[]> {
-    return listMyWorkspaces(user._id, getRequestTenantId(ctx));
+    return listMyWorkspaces(
+      user._id,
+      getRequestTenantId(ctx),
+      requestLocale(language),
+    );
   }
 
   /**
@@ -270,10 +275,12 @@ export class SaasWorkspacesController extends Controller(
   async getCurrentGlance(
     @AuthTenantMember() user: User,
     @Context() ctx: RequestContext,
+    @Parameter(CONTENT_LANGUAGE_HEADER, "header") language?: RequestHeaderValue,
   ): Promise<WorkspaceGlance> {
     const view = await buildWorkspaceOverview(
       getRequestTenantId(ctx),
       user._id,
+      requestLocale(language),
     );
     return { items: workspaceGlanceItems(view) };
   }
@@ -283,8 +290,13 @@ export class SaasWorkspacesController extends Controller(
   async getCurrentOverview(
     @AuthTenantOwner() user: User,
     @Context() ctx: RequestContext,
+    @Parameter(CONTENT_LANGUAGE_HEADER, "header") language?: RequestHeaderValue,
   ): Promise<WorkspaceOverview> {
-    return buildWorkspaceOverview(getRequestTenantId(ctx), user._id);
+    return buildWorkspaceOverview(
+      getRequestTenantId(ctx),
+      user._id,
+      requestLocale(language),
+    );
   }
 
   /**

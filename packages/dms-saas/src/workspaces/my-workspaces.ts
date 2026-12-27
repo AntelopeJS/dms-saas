@@ -15,6 +15,7 @@ import {
   type TenantSubscription,
   TenantSubscriptionModel,
 } from "../db";
+import { localizePlan } from "@antelopejs/interface-dms-saas/plans";
 import { WorkspaceBrandingModel } from "./db/workspace-branding.model";
 import { workspaceLogoUrl } from "./workspace-logo";
 
@@ -57,10 +58,11 @@ async function loadFacts(tenant: Tenant): Promise<WorkspaceFacts> {
 
 async function resolvePlanName(
   subscription: TenantSubscription | undefined,
+  locale: string,
 ): Promise<string | null> {
   if (!subscription?.planId) return null;
   const plan = await GetModel(PlanModel).get(subscription.planId);
-  return plan?.name ?? null;
+  return plan ? localizePlan(plan, locale).name : null;
 }
 
 async function resolveOwnerName(
@@ -76,10 +78,11 @@ async function toRow(
   facts: WorkspaceFacts,
   userId: string,
   currentTenantId: string,
+  locale: string,
 ): Promise<MyWorkspaceRow> {
   const { tenant, subscription, owners, membersCount, logo } = facts;
   const [planName, ownerName, logoUrl] = await Promise.all([
-    resolvePlanName(subscription),
+    resolvePlanName(subscription, locale),
     resolveOwnerName(owners),
     workspaceLogoUrl(logo),
   ]);
@@ -115,10 +118,14 @@ function isListed(fact: WorkspaceFacts, currentTenantId: string): boolean {
   );
 }
 
-/** The workspaces a user belongs to, current first, then by name. */
+/**
+ * The workspaces a user belongs to, current first, then by name, with their
+ * plans named in `locale`.
+ */
 export async function listMyWorkspaces(
   userId: string,
   currentTenantId: string,
+  locale: string,
 ): Promise<MyWorkspaceRow[]> {
   const memberships = await GetModel(
     TenantMemberModel,
@@ -131,7 +138,7 @@ export async function listMyWorkspaces(
   const facts = await Promise.all(tenants.map(loadFacts));
   const live = facts.filter((fact) => isListed(fact, currentTenantId));
   const rows = await Promise.all(
-    live.map((fact) => toRow(fact, userId, currentTenantId)),
+    live.map((fact) => toRow(fact, userId, currentTenantId, locale)),
   );
   return rows.sort(compareRows);
 }

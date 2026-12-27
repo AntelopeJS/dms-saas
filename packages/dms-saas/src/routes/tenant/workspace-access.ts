@@ -2,6 +2,7 @@ import {
   Context,
   Controller,
   Get,
+  Parameter,
   type RequestContext,
 } from "@antelopejs/interface-api";
 import { CROSS_INSTANCE } from "@antelopejs/interface-database";
@@ -25,6 +26,12 @@ import {
   TenantSubscriptionModel,
   type TenantSubscriptionStatus,
 } from "../../db";
+import { localizePlan } from "../../plans";
+import {
+  CONTENT_LANGUAGE_HEADER,
+  type RequestHeaderValue,
+  requestLocale,
+} from "../../utils/content-language";
 import { MS_PER_DAY } from "../../utils/time";
 import { isComplimentarySubscription } from "@antelopejs/interface-dms-saas/billing";
 import { canRecoverComplimentarySubscription } from "../../workspaces/complimentary";
@@ -321,11 +328,17 @@ export class SaasWorkspaceAccessController extends Controller(
   @Model(UserModel)
   declare userModel: UserModel;
 
+  @Parameter(CONTENT_LANGUAGE_HEADER, "header")
+  declare contentLanguage: RequestHeaderValue;
+
   private async loadPlanName(
     subscription: TenantSubscription | undefined,
   ): Promise<string | null> {
     if (!subscription?.planId) return null;
-    return (await this.planModel.get(subscription.planId))?.name ?? null;
+    const plan = await this.planModel.get(subscription.planId);
+    return plan
+      ? localizePlan(plan, requestLocale(this.contentLanguage)).name
+      : null;
   }
 
   private async describeWorkspace(
