@@ -7,6 +7,7 @@ import {
   TenantSubscriptionModel,
 } from "../db";
 import { getRowInstance } from "../utils";
+import { withCreationHold } from "./creation-hold";
 import { isFreePlan } from "./free-plan";
 import { loadBillingSettings } from "../operator-billing/billing-settings-store";
 
@@ -80,30 +81,21 @@ export async function assertCardMayBackFreeWorkspace(
   );
 }
 
-const cardsInFlight = new Set<string>();
-
 /**
  * Runs a creation while holding its card, so two creations racing with the
- * same card cannot both pass the per-card count. The hold is per process: a
- * deployment running several API instances still relies on the count alone.
+ * same card cannot both pass the per-card count, within the limits of
+ * {@link withCreationHold}.
  *
  * @throws 409 `saas.errors.workspace.creation_in_progress` while another
  *   creation holds the card
  */
-export async function withCardHold<T>(
+export function withCardHold<T>(
   fingerprint: string | null,
   work: () => Promise<T>,
 ): Promise<T> {
-  if (!fingerprint) return work();
-  assert(
-    !cardsInFlight.has(fingerprint),
-    HTTP_CONFLICT,
+  return withCreationHold(
+    fingerprint && `card:${fingerprint}`,
     "saas.errors.workspace.creation_in_progress",
+    work,
   );
-  cardsInFlight.add(fingerprint);
-  try {
-    return await work();
-  } finally {
-    cardsInFlight.delete(fingerprint);
-  }
 }

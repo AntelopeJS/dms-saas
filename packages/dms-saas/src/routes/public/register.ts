@@ -56,6 +56,7 @@ import type {
   WorkspaceProvisioningHandles,
   WorkspaceProvisioningInput,
 } from "../../workspaces";
+import { withCreationHold } from "../../workspaces/creation-hold";
 import {
   assertRegistrationExtras,
   cardMayBackFreeWorkspace,
@@ -97,6 +98,7 @@ const clientAddresses = new WeakMap<RequestContext, string>();
 /** A registration starts as an individual; the upgrade flow collects a business. */
 const REGISTRATION_CUSTOMER_TYPE: WorkspaceCustomerType = "individual";
 const AUTH_KEY_BYTES = 32;
+const REGISTRATION_IN_PROGRESS = "saas.errors.registration.in_progress";
 /** Renamable from the workspace settings; the screens send a localised one. */
 const DEFAULT_WORKSPACE_NAME = "My workspace";
 
@@ -491,6 +493,14 @@ export class SaasRegisterApiController extends Controller(
     assertAdmissionOpen();
     assertRegistrationPassword(submitted.password);
     const body = { ...submitted, email: normalizeEmail(submitted.email) };
+    return withCreationHold(
+      `account:${body.email}`,
+      REGISTRATION_IN_PROGRESS,
+      () => this.createAccount(body),
+    );
+  }
+
+  private async createAccount(body: RegisterBody): Promise<RegisterResult> {
     const admitted = await withStripeAvailability(() =>
       admitRegistration(body),
     );
@@ -566,8 +576,19 @@ export class SaasRegisterApiController extends Controller(
     const { user } = await validateTenantAssignmentToken(
       body.tenant_assignment_token,
     );
-    await this.ensureNoWorkspaceYet(user._id);
+    return withCreationHold(
+      `account:${user._id}`,
+      REGISTRATION_IN_PROGRESS,
+      () => this.openFirstWorkspace(user, body, admitted),
+    );
+  }
 
+  private async openFirstWorkspace(
+    user: User,
+    body: FinalizeBody,
+    admitted: AdmittedRegistration,
+  ): Promise<AuthResponse> {
+    await this.ensureNoWorkspaceYet(user._id);
     const handles: WorkspaceProvisioningHandles = { userId: user._id };
     try {
       const account = {
