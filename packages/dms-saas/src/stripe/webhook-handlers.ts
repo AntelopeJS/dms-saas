@@ -127,7 +127,8 @@ export async function handleInvoiceVoided(
  * past_due, as the retention cron would never find the tenant again and the
  * auto-suspend cron would park it suspended for good. Stripe keeps retrying
  * after the grace period suspended the workspace, and a failed retry must not
- * lift the suspension either.
+ * lift the suspension either. A failure delivered after the invoice was paid is
+ * over: it moves nothing and notifies nobody.
  */
 export async function handleInvoicePaymentFailed(
   event: Stripe.InvoicePaymentFailedEvent,
@@ -137,7 +138,7 @@ export async function handleInvoicePaymentFailed(
   if (!customerId) return;
   const tenant = await findTenantByCustomerId(customerId);
   if (!tenant) return;
-  await upsertInvoice(invoice, tenant._id);
+  if (!(await upsertInvoice(invoice, tenant._id))) return;
   if (await isPendingUpdatePayment(invoice)) return;
   const localSubscription = await GetModel(
     TenantSubscriptionModel,

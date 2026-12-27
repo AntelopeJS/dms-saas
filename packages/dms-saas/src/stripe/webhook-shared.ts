@@ -1,10 +1,11 @@
-import { CROSS_INSTANCE } from "@antelopejs/interface-database";
+import { CROSS_INSTANCE, ValueProxy } from "@antelopejs/interface-database";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import type Stripe from "stripe";
 import { recomputeTenantBillingState } from "../billing-state";
 import type {
   Invoice,
   InvoiceLine,
+  InvoiceStatus,
   TenantSubscription,
   TenantSubscriptionStatus,
 } from "../db";
@@ -12,7 +13,6 @@ import { INVOICE_STATUSES, InvoiceModel, TenantSubscriptionModel } from "../db";
 import { isGuardedPlanChangeBlocked } from "../plan-changes/guarded-state";
 import {
   getRowInstance,
-  insertOrUpdateById,
   stripeSecondsToDate as optionalStripeDate,
 } from "../utils";
 import { getStripeClient } from "./client";
@@ -239,30 +239,69 @@ function toInvoicePayload(invoice: Stripe.Invoice, lines: InvoiceLine[]) {
   };
 }
 
+/** The statuses Stripe can move an invoice to from each one. */
+const NEXT_INVOICE_STATUSES: Record<InvoiceStatus, readonly InvoiceStatus[]> = {
+  draft: ["open", "paid", "void", "uncollectible"],
+  open: ["paid", "void", "uncollectible"],
+  uncollectible: ["paid", "void"],
+  paid: [],
+  void: [],
+};
+
+/**
+ * Writes `payload` unless the row already holds a status that follows the
+ * payload's: Stripe delivers events in any order.
+ *
+ * @returns Whether the row took the payload.
+ */
+async function updateUnlessOutdated(
+  model: InvoiceModel,
+  id: string,
+  payload: ReturnType<typeof toInvoicePayload>,
+): Promise<boolean> {
+  const later = NEXT_INVOICE_STATUSES[payload.status];
+  const updated = await model.table
+    .getAll(id)
+    .filter((row) =>
+      ValueProxy.constant<string[]>([...later])
+        .includes(row.key("status"))
+        .not(),
+    )
+    .update(payload)
+    .run();
+  return updated > 0;
+}
+
 /**
  * Every invoice.* event of one invoice mirrors it, concurrently and across the
  * Stripe round-trip for its lines: keying the row by the Stripe id is what
  * keeps them to one row. Legacy rows keep their random key and are found by
  * the Stripe invoice lookup.
+ *
+ * @returns Whether `invoice` is current: false when the invoice was already
+ *   paid, voided or written off since.
  */
 export async function upsertInvoice(
   invoice: Stripe.Invoice,
   tenantId: string,
-): Promise<void> {
+): Promise<boolean> {
   const invoiceModel = GetModel(InvoiceModel, tenantId);
   const invoiceId = requireInvoiceId(invoice);
   const existing = await invoiceModel.findOneByStripeInvoice(invoiceId);
   const payload = toInvoicePayload(invoice, await resolveInvoiceLines(invoice));
-  if (existing) {
-    await invoiceModel.update(existing._id, payload);
-    return;
+  if (existing)
+    return updateUnlessOutdated(invoiceModel, existing._id, payload);
+  try {
+    await invoiceModel.insert({
+      ...payload,
+      _id: invoiceId,
+      createdAt: new Date(),
+    });
+    return true;
+  } catch (error) {
+    if (!(await invoiceModel.get(invoiceId))) throw error;
   }
-  await insertOrUpdateById(
-    invoiceModel,
-    invoiceId,
-    { ...payload, _id: invoiceId, createdAt: new Date() },
-    payload,
-  );
+  return updateUnlessOutdated(invoiceModel, invoiceId, payload);
 }
 
 export interface MirroredInvoice {
