@@ -25,11 +25,15 @@ const { t, locale } = useI18n()
 const errors = useApiErrorPresenter()
 const identity = useBillingIdentity()
 const info = useBillingInfo()
-const { data: billingStatus } = useBillingStatus()
+const statusRead = useBillingStatus()
+const billingStatus = statusRead.data
 
 /** Saving is owner-only server-side; a member gets the form read-only
  * instead of a save button that can only end in a 403 toast. */
 const isTenantOwner = computed(() => !!billingStatus.value?.isTenantOwner)
+const hasStatusFailed = computed(
+	() => !billingStatus.value && !!statusRead.error.value,
+)
 
 const draft = ref<BillingIdentityDraft>(emptyBillingIdentityDraft())
 const saved = ref<BillingIdentityDraft>(emptyBillingIdentityDraft())
@@ -160,6 +164,11 @@ if (info.data.value) apply(info.data.value)
 			form="saas-billing-info-form"
 			:save-label="$t(`${KEY_PREFIX}.save`)"
 			@discard="discard"
+		/>
+		<DmsSaasLoadFailure
+			v-else-if="!isLoading && !loadFailed && hasStatusFailed"
+			class="mt-3"
+			@retry="statusRead.refresh()"
 		/>
 		<p v-else-if="!isLoading && !loadFailed" class="text-muted mt-3 text-sm">
 			{{ $t(`${KEY_PREFIX}.owner_only`) }}

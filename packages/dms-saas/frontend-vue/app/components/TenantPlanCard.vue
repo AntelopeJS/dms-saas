@@ -53,6 +53,9 @@ const seats = computed<SeatsInUse>(
 )
 const pendingPlan = computed(() => data.value?.pendingPlan ?? null)
 const status = computed(() => billingStatus.data.value)
+const hasStatusFailed = computed(
+	() => !status.value && !!billingStatus.error.value,
+)
 const isTenantOwner = computed(() => !!status.value?.isTenantOwner)
 const isPaid = computed(() => (current.value?.price ?? 0) > 0)
 const isSeatPlan = computed(() => current.value?.billingMode === 'seat')
@@ -610,7 +613,11 @@ watch(
 				<UIcon name="i-ph-info" class="me-1 align-middle" />
 				{{ pastDueNote }}
 			</p>
-			<p v-if="canResubscribe && isTenantOwner" class="text-muted text-sm">
+			<DmsSaasLoadFailure
+				v-if="hasStatusFailed"
+				@retry="billingStatus.refresh()"
+			/>
+			<p v-else-if="canResubscribe && isTenantOwner" class="text-muted text-sm">
 				{{ $t(`${KEY_PREFIX}.resubscribe_hint`) }}
 			</p>
 			<p v-else-if="isAccessBlocked" class="text-muted text-sm">
