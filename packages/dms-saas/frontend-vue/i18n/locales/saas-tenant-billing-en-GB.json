@@ -106,6 +106,7 @@
 				"expired_title": "Complimentary access expired",
 				"expired_title_on": "Complimentary access expired {date}",
 				"expired_description": "Members can't open the workspace until a paid plan is chosen. Your data is kept.",
+				"expired_open_description": "The workspace stays open for a few more days. Choose a paid plan now to keep access. Your data is kept.",
 				"choose_plan": "Choose a plan"
 			},
 			"trial": {

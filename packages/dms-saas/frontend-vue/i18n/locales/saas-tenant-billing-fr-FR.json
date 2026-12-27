@@ -106,6 +106,7 @@
 				"expired_title": "L'accès offert a expiré",
 				"expired_title_on": "L'accès offert a expiré le {date}",
 				"expired_description": "Les membres ne peuvent plus ouvrir l'espace de travail tant qu'aucune offre payante n'est choisie. Vos données sont conservées.",
+				"expired_open_description": "L'espace de travail reste ouvert quelques jours encore. Choisissez une offre payante pour garder l'accès. Vos données sont conservées.",
 				"choose_plan": "Choisir une offre"
 			},
 			"trial": {

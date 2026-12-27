@@ -48,6 +48,25 @@ describe("complimentary access banner", () => {
     expect(complimentaryBanner(inputs({ subscription: null }))).toBeNull();
   });
 
+  it("says that a gift whose end has passed is over before the workspace is suspended", () => {
+    const banner = defined(
+      complimentaryBanner(
+        inputs({
+          subscription: subscription({
+            status: "past_due",
+            freeUntil: new Date("2026-09-25T00:00:00.000Z"),
+          }),
+        }),
+      ),
+    );
+
+    expect(banner.tone).toBe("error");
+    expect(writeText(banner.title)).toBe(
+      "Complimentary access expired 25 Sept",
+    );
+    expect(writeText(banner.description)).toMatch(/^The workspace stays open/);
+  });
+
   it("announces an open-ended gift without offering a plan", () => {
     const banner = defined(complimentaryBanner(inputs()));
 

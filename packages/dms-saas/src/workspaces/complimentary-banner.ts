@@ -48,12 +48,20 @@ const LOOKS: Record<ComplimentaryState, ComplimentaryLook> = {
   },
 };
 
+function isBlocked(
+  subscription: TenantSubscription | null | undefined,
+): boolean {
+  return !!subscription && BLOCKING_STATUSES.has(subscription.status);
+}
+
 function stateOf(
   subscription: TenantSubscription | null | undefined,
+  now: Date,
 ): ComplimentaryState | null {
   if (!subscription || !isComplimentarySubscription(subscription)) return null;
-  if (BLOCKING_STATUSES.has(subscription.status)) return "expired";
-  return subscription.freeUntil ? "ending" : "indefinite";
+  if (isBlocked(subscription)) return "expired";
+  if (!subscription.freeUntil) return "indefinite";
+  return new Date(subscription.freeUntil) > now ? "ending" : "expired";
 }
 
 /** Whole days until `date`, a started day counting as one; 0 once passed. */
@@ -92,7 +100,9 @@ function textsOf(
       title: date
         ? composed(`${K}.expired_title_on`, { date })
         : `$${K}.expired_title`,
-      description: `$${K}.expired_description`,
+      description: isBlocked(inputs.subscription)
+        ? `$${K}.expired_description`
+        : `$${K}.expired_open_description`,
     }),
   };
   return texts[state]();
@@ -106,7 +116,7 @@ function textsOf(
 export function complimentaryBanner(
   inputs: ComplimentaryBannerInputs,
 ): BannerContent | null {
-  const state = stateOf(inputs.subscription);
+  const state = stateOf(inputs.subscription, inputs.now);
   if (!state) return null;
   const look = LOOKS[state];
   const canChoosePlan = look.canChoosePlan && inputs.isTenantOwner;
