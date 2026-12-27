@@ -22,7 +22,7 @@ import { getSeatUsage } from "../plans";
 import { MS_PER_DAY } from "../utils/time";
 import { resolveDataRetentionDays } from "./deletion";
 import { localizePlan } from "@antelopejs/interface-dms-saas/plans";
-import { listMyWorkspaces } from "./my-workspaces";
+import { findNextWorkspace } from "./my-workspaces";
 
 const HTTP_NOT_FOUND = 404;
 
@@ -79,6 +79,9 @@ export interface WorkspaceOverview {
   nextWorkspace: NextWorkspaceRef | null;
 }
 
+/** The overview without the caller's next workspace, which costs a read of all of theirs. */
+export type WorkspaceSummary = Omit<WorkspaceOverview, "nextWorkspace">;
+
 function toPlanOverview(
   plan: Plan,
   subscription: TenantSubscription,
@@ -132,51 +135,33 @@ function toSeats(
   };
 }
 
-async function resolveNextWorkspace(
-  callerId: string,
-  tenantId: string,
-  locale: string,
-): Promise<NextWorkspaceRef | null> {
-  const rows = await listMyWorkspaces(callerId, tenantId, locale);
-  const next = rows.find((row) => row._id !== tenantId);
-  return next ? { _id: next._id, name: next.name } : null;
-}
-
 /**
- * Builds the General page's overview of a workspace for one of its owners, its
- * plan named in `locale`.
+ * Builds the summary of a workspace, as one of its members reads it, its plan
+ * named in `locale`.
  *
  * @throws 404 when the workspace does not exist
  */
-export async function buildWorkspaceOverview(
+export async function buildWorkspaceSummary(
   tenantId: string,
   callerId: string,
   locale: string,
   now: Date = new Date(),
-): Promise<WorkspaceOverview> {
+): Promise<WorkspaceSummary> {
   const tenant = await GetModel(TenantModel).get(tenantId);
   assert(tenant, HTTP_NOT_FOUND, "saas.errors.workspace.not_found");
   const invoiceModel = GetModel(InvoiceModel, tenantId);
-  const [
-    subscription,
-    owners,
-    usage,
-    invoicesCount,
-    unpaid,
-    retentionDays,
-    next,
-  ] = await Promise.all([
-    GetModel(TenantSubscriptionModel, tenantId).findOne(),
-    GetModel(TenantMemberModel, tenantId).listOwners(),
-    getSeatUsage(tenantId),
-    invoiceModel.table
-      .filter((invoice) => invoice.key("documentType").eq("invoice"))
-      .count()
-      .run(),
-    invoiceModel.findLatestOpen(),
-    resolveDataRetentionDays(),
-    resolveNextWorkspace(callerId, tenantId, locale),
-  ]);
+  const [subscription, owners, usage, invoicesCount, unpaid, retentionDays] =
+    await Promise.all([
+      GetModel(TenantSubscriptionModel, tenantId).findOne(),
+      GetModel(TenantMemberModel, tenantId).listOwners(),
+      getSeatUsage(tenantId),
+      invoiceModel.table
+        .filter((invoice) => invoice.key("documentType").eq("invoice"))
+        .count()
+        .run(),
+      invoiceModel.findLatestOpen(),
+      resolveDataRetentionDays(),
+    ]);
   const plan = await resolvePlan(subscription, locale);
   return {
     _id: tenant._id,
@@ -189,6 +174,27 @@ export async function buildWorkspaceOverview(
     unpaidInvoiceNumber: unpaid?.number ?? null,
     retentionDays,
     destroyedAt: new Date(now.getTime() + retentionDays * MS_PER_DAY),
-    nextWorkspace: next,
+  };
+}
+
+/**
+ * Builds the General page's overview of a workspace for one of its owners, its
+ * plan named in `locale`.
+ *
+ * @throws 404 when the workspace does not exist
+ */
+export async function buildWorkspaceOverview(
+  tenantId: string,
+  callerId: string,
+  locale: string,
+  now?: Date,
+): Promise<WorkspaceOverview> {
+  const [summary, next] = await Promise.all([
+    buildWorkspaceSummary(tenantId, callerId, locale, now),
+    findNextWorkspace(callerId, tenantId),
+  ]);
+  return {
+    ...summary,
+    nextWorkspace: next ? { _id: next._id, name: next.name } : null,
   };
 }

@@ -18,7 +18,7 @@ import {
 
 useMongoDatabase();
 useDmsAuth();
-useMemoryFileStorage();
+const refusedKeys = useMemoryFileStorage();
 const fileSaves = implementPromotedFileSave();
 
 const FIRST_LOGO = { key: "workspace-logos/first.png" };
@@ -62,6 +62,7 @@ async function storedLogo(workspace: OwnedWorkspace) {
 
 beforeEach(() => {
   fileSaves.length = 0;
+  refusedKeys.clear();
 });
 
 describe("workspace logo", () => {
@@ -196,5 +197,23 @@ describe("workspace logo", () => {
       logo: FIRST_LOGO,
     });
     expect(entries.get(`files/${FIRST_LOGO.key}`)).toEqual(logoBytes);
+  });
+});
+
+describe("a workspace logo the storage refuses", () => {
+  it("rejects a switcher that fails, or loses the other logos with it", async () => {
+    const acme = await createOwnedWorkspace();
+    await save(acme, { logo: FIRST_LOGO });
+    const other = await createOwnedWorkspace();
+    await save(other, { logo: SECOND_LOGO });
+    await addTenantMember(other.tenantId, acme.owner, false);
+    refusedKeys.add(SECOND_LOGO.key);
+
+    const rows = await listMyWorkspaces(acme.owner._id, other.tenantId, "en");
+
+    expect(rows.map((row) => row.logoUrl)).toEqual([
+      null,
+      expect.stringMatching(/first\.png$/),
+    ]);
   });
 });

@@ -12,7 +12,7 @@ import {
 } from "../i18n/composed-text";
 import { STATUS_TONES } from "../utils/status-vocabulary";
 import type {
-  WorkspaceOverview,
+  WorkspaceSummary,
   WorkspacePlanOverview,
 } from "./workspace-overview";
 import { toMinorUnits } from "../utils/money";
@@ -24,7 +24,7 @@ const BILLING_PATH = "/settings/workspace/billing";
 const HEALTHY_TONE = "success";
 const NO_VALUE = "—";
 
-function membersItem({ seats }: WorkspaceOverview): StatGroupItem {
+function membersItem({ seats }: WorkspaceSummary): StatGroupItem {
   const occupied = seats.occupied;
   return {
     id: "members",
@@ -67,7 +67,7 @@ function planDetail(plan: WorkspacePlanOverview): ComposedText | null {
   return dotList(parts);
 }
 
-function planItem({ plan }: WorkspaceOverview): StatGroupItem {
+function planItem({ plan }: WorkspaceSummary): StatGroupItem {
   const tone = plan ? STATUS_TONES.workspace[plan.status] : "neutral";
   return {
     id: "plan",
@@ -80,7 +80,7 @@ function planItem({ plan }: WorkspaceOverview): StatGroupItem {
   };
 }
 
-function ownerItem(view: WorkspaceOverview): StatGroupItem {
+function ownerItem(view: WorkspaceSummary): StatGroupItem {
   const [first, ...others] = view.owners;
   const created = composed(`${KEYS}.created`, {
     name: view.name,
@@ -111,8 +111,8 @@ function ownerItem(view: WorkspaceOverview): StatGroupItem {
  * The General page's "At a glance" cards: who is in the workspace, what it
  * pays, who owns it. Each links to where it is managed.
  *
- * @param view The workspace overview, for one of its owners
+ * @param view The workspace summary, for one of its members
  */
-export function workspaceGlanceItems(view: WorkspaceOverview): StatGroupItem[] {
+export function workspaceGlanceItems(view: WorkspaceSummary): StatGroupItem[] {
   return [membersItem(view), planItem(view), ownerItem(view)];
 }

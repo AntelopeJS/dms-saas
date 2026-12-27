@@ -92,7 +92,11 @@ function isNewer(row: DatedRow, other: DatedRow): boolean {
   return time === otherTime ? row._id < other._id : time > otherTime;
 }
 
-function newestByWorkspace<Row extends DatedRow, T>(
+/**
+ * The row each workspace updated last, through `read`. A row with no
+ * `updatedAt` is the oldest, and the lowest `_id` wins a tie.
+ */
+export function newestByWorkspace<Row extends DatedRow, T>(
   rows: Row[],
   read: (row: Row) => T | undefined,
 ): Map<string, T> {
