@@ -120,6 +120,12 @@ describe("billing e-mail content", () => {
     }
   });
 
+  it("names the workspace as it is written, dollar signs included", () => {
+    expect(
+      billingEmailSubjectLine("saas.payment_failed", "en", "Big $$ Deals"),
+    ).toBe("Payment failed for Big $$ Deals");
+  });
+
   it("hands the template the notification's texts, the workspace and a link to its billing page", async () => {
     const workspace = await seedWorkspace();
 
