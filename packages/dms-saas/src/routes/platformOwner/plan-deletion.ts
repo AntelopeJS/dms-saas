@@ -28,6 +28,7 @@ import {
   type ResolvedPlanInheritance,
   PlanMigrationModel,
   PlanModel,
+  type TenantSubscription,
   TenantSubscriptionModel,
 } from "../../db";
 import {
@@ -45,6 +46,8 @@ import {
   migrationFeatureDiff,
 } from "../../plans/plan-diff";
 import { getRowInstance } from "../../utils/row-instance";
+import { liveStripeSubscriptionId } from "../../workspaces/first-payment";
+import { isFreePlan } from "../../workspaces/free-plan";
 import { processPlanMigrationJob } from "../../workers";
 import { loadSellablePlan } from "../tenant/tenant-plan-ops";
 
@@ -123,6 +126,21 @@ interface RetirePreparation {
   permissions: PermissionChange[];
   recipients: number;
   sample: { workspaceName: string; members: number } | null;
+}
+
+/** A workspace in one of these states has no access until it pays or subscribes. */
+const UNPAID_STATUSES: ReadonlySet<TenantSubscription["status"]> = new Set([
+  "cancelled",
+  "pending_payment",
+]);
+
+/** Whether a paid plan given to the workspace would be billed to nobody. */
+function wouldBeUnbilled(subscription: TenantSubscription): boolean {
+  return (
+    !subscription.isComplimentary &&
+    !UNPAID_STATUSES.has(subscription.status) &&
+    !liveStripeSubscriptionId(subscription)
+  );
 }
 
 interface PlanWorkspace {
@@ -399,6 +417,7 @@ export class SaasPlanDeletionController extends Controller(
     ]);
     assert(fromPlan, HTTP_NOT_FOUND, "saas.errors.plan.source_not_found");
     assert(toPlan, HTTP_NOT_FOUND, "saas.errors.plan.target_not_found");
+    await this.assertBilledOnTarget(fromPlan, toPlan);
     const [fromAccess, toAccess, catalogue, usage] = await Promise.all([
       this.planModel.resolveInheritance(fromPlan),
       this.planModel.resolveInheritance(toPlan),
@@ -458,6 +477,7 @@ export class SaasPlanDeletionController extends Controller(
     const fromPlan = await this.loadPlan(fromPlanId);
     this.assertConfirmText(fromPlan, body.confirmText);
     const targetPlan = await this.loadRetireTarget(fromPlanId, body);
+    await this.assertBilledOnTarget(fromPlan, targetPlan);
     assert(
       !(await this.planMigrationModel.existsUnsettledForPlan(fromPlanId)),
       HTTP_CONFLICT,
@@ -506,6 +526,25 @@ export class SaasPlanDeletionController extends Controller(
       "saas.errors.plan.target_must_be_active",
     );
     return loadSellablePlan(this.planModel, targetPlan._id);
+  }
+
+  /**
+   * Refuses to retire a free plan onto a paid one while a workspace on it has
+   * no Stripe subscription: it would get the paid plan without being billed.
+   */
+  private async assertBilledOnTarget(
+    fromPlan: Plan,
+    targetPlan: Plan,
+  ): Promise<void> {
+    if (!isFreePlan(fromPlan) || isFreePlan(targetPlan)) return;
+    const subscriptions = await this.tenantSubscriptionModel.findByPlan(
+      fromPlan._id,
+    );
+    assert(
+      !subscriptions.some(wouldBeUnbilled),
+      HTTP_CONFLICT,
+      "saas.errors.plan.retire_target_unbilled",
+    );
   }
 
   /** The operator types the plan's slug to retire it. */
