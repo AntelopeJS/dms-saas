@@ -1,8 +1,10 @@
+import { fromAny } from "@total-typescript/shoehorn";
 import { mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defineComponent, h, nextTick, ref, type Ref } from "vue";
 import { useSegmentPreview } from "../frontend-vue/app/build/segments/useSegmentPreview";
 import SegmentConditionsBuilder from "../frontend-vue/app/components/SegmentConditionsBuilder.vue";
+import SegmentConditionsGroup from "../frontend-vue/app/components/SegmentConditionsGroup.vue";
 
 type SharedState = object | boolean | null;
 const states = new Map<string, Ref<SharedState>>();
@@ -253,4 +255,44 @@ describe("useSegmentPreview", () => {
     expect($authFetch).toHaveBeenCalledTimes(1);
     expect(preview.text()).toBe("1");
   });
+});
+
+it("duplicates a workspace block, then removes one of the two", async () => {
+  const block = {
+    kind: "workspaceRef",
+    quantifier: "any",
+    role: "owner",
+    conditions: { logical: "and", conditions: [] },
+  };
+  const rules = (count: number) =>
+    JSON.stringify({ logical: "and", conditions: Array(count).fill(block) });
+  const builder = mount(SegmentConditionsBuilder, {
+    props: { modelValue: rules(1) },
+    global: {
+      mocks: { $t: (key: string) => key },
+      components: {
+        DmsSaasSegmentConditionsGroup: fromAny(SegmentConditionsGroup),
+      },
+      stubs: {
+        DmsSaasSegmentLogicToggle: true,
+        DmsSaasSegmentWords: true,
+        DmsIconWell: true,
+        UButton: { template: "<button><slot /></button>" },
+        UIcon: true,
+        USelect: true,
+      },
+    },
+  });
+  const press = (action: string) =>
+    builder
+      .get(`[aria-label="saas.segments.builder.${action}"]`)
+      .trigger("click");
+
+  await press("duplicate_block");
+  await press("remove_block");
+
+  expect(builder.emitted("update:modelValue")).toEqual([
+    [rules(2)],
+    [rules(1)],
+  ]);
 });
