@@ -54,8 +54,9 @@ export type WorkspaceProjection = {
   currency: string;
   /**
    * Normalised MRR in minor units, as segment rules store the amount they
-   * compare with and as the dashboard sums it: yearly prices divided by 12, seat prices times the billed seats; trials, complimentary
-   * access and workspaces not billed count for 0.
+   * compare with and as the dashboard sums it: yearly prices divided by 12,
+   * seat prices times the billed seats; trials, complimentary access and
+   * workspaces not billed count for 0.
    */
   mrr: number;
   isPaying: boolean;

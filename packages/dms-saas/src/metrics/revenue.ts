@@ -277,8 +277,9 @@ function percentChange(current: number, previous: number): number | undefined {
 }
 
 /**
- * Money collected (what customers paid on invoices) and credited (credit notes) over the range,
- * in the reporting currency, per day up to a quarter and per month beyond.
+ * Money collected (what customers paid on invoices) and credited (credit
+ * notes) over the range, in the reporting currency, per day up to a quarter
+ * and per month beyond.
  * With a comparison window, its collected money is the previous value and a
  * series named after `comparisonMode` (`previous-period`, `previous-year`).
  */
