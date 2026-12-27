@@ -16,10 +16,12 @@ import type {
 } from './types'
 
 const I18N = 'saas.segments'
+/** A rule's day has no time: read in UTC, it is the day that was picked. */
 const DAY_FORMAT: Intl.DateTimeFormatOptions = {
 	day: 'numeric',
 	month: 'short',
 	year: 'numeric',
+	timeZone: 'UTC',
 }
 const BOOLEAN_TONES = new Map<string, string>([
 	['true', 'success'],
