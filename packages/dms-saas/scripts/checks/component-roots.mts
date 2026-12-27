@@ -13,28 +13,39 @@ const COMMENT = /<!--[\s\S]*?-->/g;
 /** A tag, its attributes (quoted values may hold `>`) and whether it closes itself. */
 const TAG =
   /<(\/?)([A-Za-z][\w.-]*)((?:\s+[^\s=>/]+(?:=(?:"[^"]*"|'[^']*'|[^\s>]+))?)*)\s*(\/?)>/g;
+const FRAGMENT_TAGS = new Set(["template", "slot"]);
+const REPEATED = /(^|\s)v-for=/;
 const VOID_ELEMENTS = new Set(["br", "hr", "img", "input", "meta", "link"]);
 
-/** The attributes of the template's root elements, one string per root. */
-function rootAttributes(source: string): string[] {
+/** A root element of a template: its tag and its attributes. */
+interface TemplateRoot {
+  name: string;
+  attributes: string;
+}
+
+function templateRoots(source: string): TemplateRoot[] {
   const template = TEMPLATE.exec(source)?.[1]?.replace(COMMENT, "") ?? "";
-  const roots: string[] = [];
+  const roots: TemplateRoot[] = [];
   let depth = 0;
   for (const [
     ,
     closing,
     name = "",
-    attributes,
+    attributes = "",
     selfClosing,
   ] of template.matchAll(TAG)) {
     if (closing) {
       depth -= 1;
       continue;
     }
-    if (depth === 0) roots.push(attributes ?? "");
+    if (depth === 0) roots.push({ name, attributes });
     if (!selfClosing && !VOID_ELEMENTS.has(name.toLowerCase())) depth += 1;
   }
   return roots;
+}
+
+function isFragmentRoot({ name, attributes }: TemplateRoot): boolean {
+  return FRAGMENT_TAGS.has(name) || REPEATED.test(attributes);
 }
 
 function conditionalOf(attributes: string): string | undefined {
@@ -45,17 +56,20 @@ function conditionalOf(attributes: string): string | undefined {
 
 /**
  * Whether a component template can draw more than one root node at once: two
- * roots or more, unless they form one `v-if` / `v-else-if` / `v-else` chain.
+ * roots or more, unless they form one `v-if` / `v-else-if` / `v-else` chain,
+ * or a root that is itself a fragment (`v-for`, `<template>`, `<slot>`).
  */
 export function rendersFragment(source: string): boolean {
-  const roots = rootAttributes(source);
-  const [first, ...rest] = roots.map(conditionalOf);
+  const roots = templateRoots(source);
+  const [first, ...rest] = roots.map(({ attributes }) =>
+    conditionalOf(attributes),
+  );
   const isOneChain =
     first === "v-if" &&
     rest.every(
       (branch) => branch !== undefined && FOLLOWING_BRANCHES.has(branch),
     );
-  return roots.length > 1 && !isOneChain;
+  return roots.some(isFragmentRoot) || (roots.length > 1 && !isOneChain);
 }
 
 /**
