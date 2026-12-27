@@ -658,7 +658,10 @@ watch(
 			:is-recovery="data.canRecoverComplimentary"
 			:is-resubscription="canResubscribe"
 			:is-current-paid="
-				isPaid && !!status?.hasStripeCustomer && !canResubscribe
+				isPaid &&
+				!!status?.hasStripeCustomer &&
+				!canResubscribe &&
+				!data.canRecoverComplimentary
 			"
 			:workspace-name="workspaceName"
 			@changed="refresh"

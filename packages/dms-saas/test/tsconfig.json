@@ -41,6 +41,7 @@
     "./segment-late-recount.test.ts",
     "./status-vocabulary.test.ts",
     "./tenant-billing-reads.dom.test.ts",
+    "./tenant-plan-first-payment.dom.test.ts",
     "./workspace-create-card-retry.dom.test.ts",
     "./workspace-create-owner.dom.test.ts",
     "./workspace-delete-landing.dom.test.ts",

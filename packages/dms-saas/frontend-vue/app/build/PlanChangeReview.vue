@@ -233,6 +233,10 @@ async function confirm(): Promise<void> {
 			props.plan._id,
 			preview.value?.prorationDate,
 		)
+		if (result.checkoutUrl) {
+			window.location.href = result.checkoutUrl
+			return
+		}
 		toast.add({
 			title: result.scheduled
 				? t(`${KEY_PREFIX}.scheduled`, {
