@@ -74,7 +74,7 @@ export async function loadSegmentDraft(id: string): Promise<SegmentDraft> {
 /**
  * Evaluate the segment now and publish its members. A failure is logged and
  * reported, never thrown: the segment keeps its previous members, and the
- * nightly run tries again.
+ * next run of the cron, every 15 minutes, tries again.
  */
 export async function evaluateSegment(id: string): Promise<SegmentEvaluation> {
   let evaluationFailed = false;
