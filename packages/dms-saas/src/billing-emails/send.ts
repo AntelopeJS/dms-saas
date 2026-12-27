@@ -172,8 +172,8 @@ async function attempt(
 /**
  * E-mails a billing notification to the owners of its workspace and to its
  * billing contact, once per event and address: each address is claimed under
- * a key made of the workspace, the event and the address before anything is
- * sent, so a replayed webhook, a cron that runs again or a second instance
+ * a key made of the workspace, the event and the address before the first one
+ * is sent, so a replayed webhook, a cron that runs again or a second instance
  * finds the claim and sends nothing. The claim keeps the notification: a send
  * that fails, or whose process dies before it is recorded, is sent again by
  * {@link retryBillingEmails}, up to {@link BILLING_EMAIL_MAX_ATTEMPTS}
@@ -191,7 +191,7 @@ export async function deliverBillingEmails(
   if (!context) return [];
   const recipients = await resolveBillingEmailRecipients(event.tenantId);
   const deliveries = GetModel(BillingEmailDeliveryModel);
-  const outcomes: BillingEmailOutcome[] = [];
+  const claims: Array<BillingEmailDelivery | null> = [];
   for (const recipient of recipients) {
     const claim = await deliveries.tryClaim({
       _id: deliveryKey(event.tenantId, event.eventId, recipient),
@@ -205,6 +205,11 @@ export async function deliverBillingEmails(
       params: event.params ?? {},
       linkTo: event.linkTo ?? null,
     });
+    claims.push(claim);
+  }
+  const outcomes: BillingEmailOutcome[] = [];
+  for (const [index, recipient] of recipients.entries()) {
+    const claim = claims[index];
     outcomes.push(
       claim ? await attempt(context, recipient, claim) : "duplicate",
     );
