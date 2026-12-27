@@ -165,6 +165,29 @@ beforeEach(async () => {
   api = stubStripe();
 });
 
+describe("first renewal of a checkout", () => {
+  it.each([
+    ["2027-01-31T10:00:00.000Z", "month", "2027-02-28T10:00:00.000Z"],
+    ["2028-02-29T10:00:00.000Z", "year", "2029-02-28T10:00:00.000Z"],
+    ["2027-03-15T10:00:00.000Z", "month", "2027-04-15T10:00:00.000Z"],
+  ] as const)(
+    "from %s, billed per %s, falls on %s as Stripe bills it",
+    async (now, interval, renewal) => {
+      vi.setSystemTime(new Date(now));
+
+      const preview = await previewPlanChange(
+        input({
+          subscription: FREE_SUBSCRIPTION,
+          currentPlan: FREE,
+          target: plan({ ...PRO_FIELDS, interval }),
+        }),
+      );
+
+      expect(preview.renewal.at).toEqual(new Date(renewal));
+    },
+  );
+});
+
 describe("plan change kind", () => {
   it("routes a paid target without a Stripe subscription to checkout", () => {
     expect(resolvePlanChangeKind(FREE_SUBSCRIPTION, FREE, PRO)).toBe(
