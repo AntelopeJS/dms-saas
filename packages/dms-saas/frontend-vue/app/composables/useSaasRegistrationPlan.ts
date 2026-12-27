@@ -35,7 +35,9 @@ export function registrationLandingPath(
 /**
  * The plan a registration opens the workspace on, and the one chosen on
  * Pricing, loaded for display. The chosen plan is remembered for the tab, so
- * the OAuth round-trip back to "Set up your first workspace" keeps it.
+ * the OAuth round-trip back to "Set up your first workspace" keeps it. An
+ * answer older than the one shown is dropped, so a language switch keeps the
+ * texts of the language chosen last.
  *
  * @param planReference Slug or id of the chosen plan
  */
@@ -48,23 +50,31 @@ export function useSaasRegistrationPlan(
 	const isLoading = ref(false)
 	const loadError = ref<string | null>(null)
 
+	let latestRequest = 0
+	let shownRequest = 0
+
 	async function load(): Promise<void> {
+		const request = ++latestRequest
 		isLoading.value = true
 		loadError.value = null
 		const plan = toValue(planReference) || undefined
 		try {
-			summary.value = await publicFetch<RegistrationPlanSummary>(
+			const answer = await publicFetch<RegistrationPlanSummary>(
 				REGISTRATION_PLAN_ENDPOINT,
 				{ query: plan ? { [REGISTER_PLAN_PARAM]: plan } : {} },
 			)
-			rememberChosenPlan(summary.value.requestedPlan?._id ?? null)
+			if (request < shownRequest) return
+			shownRequest = request
+			summary.value = answer
+			rememberChosenPlan(answer.requestedPlan?._id ?? null)
 		} catch (error) {
+			if (request !== latestRequest) return
 			loadError.value =
 				errors.resolveError(error, {
 					fallbackKey: REGISTRATION_LOAD_ERROR_KEY,
 				})?.message ?? ''
 		} finally {
-			isLoading.value = false
+			if (request === latestRequest) isLoading.value = false
 		}
 	}
 
