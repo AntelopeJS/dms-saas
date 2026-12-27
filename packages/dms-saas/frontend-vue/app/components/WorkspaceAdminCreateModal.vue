@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import FormFieldRow from '../build/components/FormFieldRow.vue'
 import FormRows from '../build/components/FormRows.vue'
+import { nextUtcDay } from '../composables/useDaysLeft'
 import type { PricedPlan } from '../composables/usePlanPriceLabel'
 
 /**
@@ -356,6 +357,7 @@ onMounted(loadPlans)
 					<DmsDatePicker
 						:id="id"
 						:model-value="freeUntil || undefined"
+						:min-date="nextUtcDay(new Date())"
 						@update:model-value="freeUntil = $event ?? ''"
 					/>
 				</template>

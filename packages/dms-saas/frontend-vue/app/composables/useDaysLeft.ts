@@ -9,6 +9,11 @@ export function countDaysUntil(date: string | Date, now: Date): number {
 	return remaining > 0 ? Math.ceil(remaining / MS_PER_DAY) : 0
 }
 
+/** The day after `now` in UTC (ISO date): the first one free access may end on. */
+export function nextUtcDay(now: Date): string {
+	return new Date(now.getTime() + MS_PER_DAY).toISOString().slice(0, 10)
+}
+
 /** Whole days between two dates, rounded down. */
 export function countDaysBetween(
 	from: string | Date,

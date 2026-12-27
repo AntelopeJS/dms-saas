@@ -15,6 +15,7 @@
     "./api-data-readers.test.ts",
     "./billing-page-frontend.test.ts",
     "./complimentary-billing-prompt.test.ts",
+    "./free-access-end.dom.test.ts",
     "./frontend-backend-boundary.test.ts",
     "./layout-strip-reads.test.ts",
     "./on-demand-reads.test.ts",
