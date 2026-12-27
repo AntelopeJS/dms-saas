@@ -67,6 +67,7 @@ import {
   resolveFreeWorkspacesPerCard,
   resolveRegistrationPlan,
   rollbackWorkspaceProvisioning,
+  withCardHold,
 } from "../../workspaces";
 import {
   findLinkedPlan,
@@ -230,20 +231,6 @@ function assertRegistrationPassword(password: JsonValue | undefined): void {
 }
 
 /**
- * Whether the registration's card may back one more free workspace, under
- * the billing rules' free workspaces per card, like a workspace created from
- * the app. A card-less registration has no fingerprint to count.
- */
-async function registrationCardMayBackFreeWorkspace(
-  card: CardDetails,
-): Promise<boolean> {
-  if (!card.fingerprint) return true;
-  const limit = await resolveFreeWorkspacesPerCard();
-  if (!isFreePerCardPolicyActive(limit)) return true;
-  return cardMayBackFreeWorkspace(card.fingerprint, limit);
-}
-
-/**
  * The paid plan chosen on Pricing, when a workspace may open on it waiting
  * for its first payment: public, priced, billed by Stripe, and offered to an
  * individual, the customer type a registration starts as.
@@ -285,23 +272,29 @@ async function admitPendingPaymentRegistration(
 }
 
 /**
- * Validate a registration against the deployment before anything is created:
- * the card policy and the card's free workspaces, the extras bounds, and the
- * plan it will land on.
+ * Validates a registration against the deployment before anything is created
+ * (the card policy, the extras bounds, the plan it will land on), then runs it
+ * holding its card while the billing rules count the free workspaces a card
+ * backs, like a workspace created from the app. A card-less registration has
+ * no card to count.
  */
-async function admitRegistration(
+async function withAdmittedRegistration<T>(
   body: RegistrationPayload,
-): Promise<AdmittedRegistration> {
+  work: (admitted: AdmittedRegistration) => Promise<T>,
+): Promise<T> {
   const paymentMethodId = resolveRegistrationPaymentMethodId(
     body.paymentMethodId,
   );
   assertRegistrationExtras(body.extras);
   const plan = await resolveRegistrationPlan();
   const card = await resolveCardDetails(paymentMethodId);
-  if (!(await registrationCardMayBackFreeWorkspace(card))) {
-    return admitPendingPaymentRegistration(body, card);
-  }
-  return { plan, paymentMethodId, card, awaitsFirstPayment: false };
+  const limit = await resolveFreeWorkspacesPerCard();
+  const counted = isFreePerCardPolicyActive(limit) ? card.fingerprint : null;
+  return withCardHold(counted, async () => {
+    if (counted && !(await cardMayBackFreeWorkspace(counted, limit)))
+      return work(await admitPendingPaymentRegistration(body, card));
+    return work({ plan, paymentMethodId, card, awaitsFirstPayment: false });
+  });
 }
 
 /**
@@ -496,14 +489,19 @@ export class SaasRegisterApiController extends Controller(
     return withCreationHold(
       `account:${body.email}`,
       REGISTRATION_IN_PROGRESS,
-      () => this.createAccount(body),
+      () =>
+        withStripeAvailability(() =>
+          withAdmittedRegistration(body, (admitted) =>
+            this.createAccount(body, admitted),
+          ),
+        ),
     );
   }
 
-  private async createAccount(body: RegisterBody): Promise<RegisterResult> {
-    const admitted = await withStripeAvailability(() =>
-      admitRegistration(body),
-    );
+  private async createAccount(
+    body: RegisterBody,
+    admitted: AdmittedRegistration,
+  ): Promise<RegisterResult> {
     await this.ensureEmailAvailable(body.email);
 
     const handles: WorkspaceProvisioningHandles = {};
@@ -570,16 +568,18 @@ export class SaasRegisterApiController extends Controller(
   @Post("/finalize")
   async finalize(@JSONBody() body: FinalizeBody): Promise<AuthResponse> {
     assertAdmissionOpen();
-    const admitted = await withStripeAvailability(() =>
-      admitRegistration(body),
-    );
     const { user } = await validateTenantAssignmentToken(
       body.tenant_assignment_token,
     );
     return withCreationHold(
       `account:${user._id}`,
       REGISTRATION_IN_PROGRESS,
-      () => this.openFirstWorkspace(user, body, admitted),
+      () =>
+        withStripeAvailability(() =>
+          withAdmittedRegistration(body, (admitted) =>
+            this.openFirstWorkspace(user, body, admitted),
+          ),
+        ),
     );
   }
 
