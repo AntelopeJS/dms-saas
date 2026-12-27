@@ -30,6 +30,7 @@ import { getStripeClient, isStripeConfigured } from "../../stripe/client";
 import { stripeObjectUrl } from "../../stripe/dashboard-links";
 
 const HTTP_CONFLICT = 409;
+const ENDED_STATUS = "canceled";
 
 /** A plan as a migration names it, priced while the plan still exists. */
 async function planRef(
@@ -192,6 +193,22 @@ function stripeSide(
   return "other";
 }
 
+/**
+ * A subscription Stripe ended bills nothing: what a move to a free plan
+ * leaves, and no plan at all when the target is a paid one.
+ */
+function endedReading(
+  migration: PlanMigration,
+  reading: StripeReading,
+): StripeReading {
+  if (migration.snapshot?.target.stripePriceId !== null) return reading;
+  return {
+    ...reading,
+    stripePlan: "target",
+    stripePlanName: migration.toPlanName,
+  };
+}
+
 async function readStripePlan(
   migration: PlanMigration,
   reading: StripeReading,
@@ -203,6 +220,9 @@ async function readStripePlan(
     const subscription = await getStripeClient().subscriptions.retrieve(
       reading.stripeSubscriptionId,
     );
+    if (subscription.status === ENDED_STATUS) {
+      return endedReading(migration, reading);
+    }
     const price = subscription.items.data[0]?.price;
     const plan = price ? await planByStripePrice(price) : null;
     return {

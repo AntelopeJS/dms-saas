@@ -10,6 +10,8 @@ import {
   type TenantSubscription,
   TenantSubscriptionModel,
 } from "../src/db";
+import { recommendedResolution } from "../src/plans/migration-workspaces";
+import { readStripe } from "../src/routes/platformOwner/plan-migration-context";
 import {
   processPlanMigrationJob,
   resolveUncertainWorkspace,
@@ -274,4 +276,45 @@ it("settles as not moved a workspace that chose another plan before the migratio
 
   expect((await loadJob(migrationId)).status).toBe("failed");
   expect((await subscriptionOf(tenantId))?.planId).toBe(chosen);
+});
+
+/** A move to a free plan Stripe carried out without its answer arriving. */
+async function uncertainFreeMove() {
+  const [from, to] = [await paidPlan(), await freePlan()];
+  const tenantId = await createWorkspace({
+    planId: from,
+    stripeSubscriptionId: "sub_1",
+  });
+  vi.spyOn(stripe.write.subscriptions, "cancel").mockRejectedValue(
+    STRIPE_TIMEOUT,
+  );
+  vi.spyOn(stripe.write.subscriptions, "retrieve").mockResolvedValue(
+    fromPartial({
+      status: "canceled",
+      items: { data: [{ price: { id: `price_${from}` } }] },
+    }),
+  );
+  const migrationId = await createJob(from, to);
+  await processPlanMigrationJob(migrationId);
+  return { migrationId, tenantId, to };
+}
+
+it("reads a subscription Stripe cancelled as moved to the free plan", async () => {
+  const { migrationId, tenantId } = await uncertainFreeMove();
+
+  const reading = await readStripe(await loadJob(migrationId), tenantId);
+
+  expect(recommendedResolution(reading)).toBe("moved");
+});
+
+it("drops the cancelled subscription of a workspace settled as moved to a free plan", async () => {
+  const { migrationId, tenantId, to } = await uncertainFreeMove();
+
+  await settle(migrationId, tenantId, "moved");
+
+  expect(await subscriptionOf(tenantId)).toMatchObject({
+    planId: to,
+    status: "active",
+    stripeSubscriptionId: null,
+  });
 });

@@ -22,6 +22,7 @@ import {
   applyPermissionCleanup,
   migrationOperationId,
   migrationProgress,
+  movedWorkspacePatch,
   settledMigrationStatus,
 } from "./plan-migration";
 
@@ -132,10 +133,7 @@ async function markMoved(
     return;
   }
   if (isPending) {
-    const patch: Partial<TenantSubscription> = {
-      planId: target.planId,
-      updatedAt: new Date(),
-    };
+    const patch = movedWorkspacePatch(subscription, target);
     if (subscription.pendingPlanId === job.fromPlanId)
       Object.assign(patch, toPendingPatch(null, null));
     await model.completeTransition(subscription._id, operationId, patch);
