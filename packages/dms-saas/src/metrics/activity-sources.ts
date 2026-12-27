@@ -28,27 +28,64 @@ async function workspaceNames(
   return new Map(tenants.map((tenant) => [tenant._id, tenant.name]));
 }
 
+function toInvoices(rows: Invoice[]): Invoice[] {
+  return rows
+    .map((row) => InvoiceModel.fromDatabase(row))
+    .filter((row): row is Invoice => row !== undefined);
+}
+
 /**
- * The billing documents the feed shows, a workspace's invoices or every
- * document of the platform, in stored order, from the date of the newest
- * `limit` of them on: the feed's own sort then cuts them as it cut every
- * document, ties included.
+ * The newest `limit` billing documents of the platform the feed shows, and
+ * maybe older ones the feed's own sort then cuts. A document is dated by its
+ * payment, or else by its issue: each date is read through its index, and an
+ * unpaid document older than the last payment kept is left out.
  */
-async function feedDocuments(
-  tenantId: string | null,
+async function platformDocuments(
   scope: ActivityFeedScope,
   limit: number,
 ): Promise<Invoice[]> {
   if (scope.documentStatuses.length === 0) return [];
-  const shown = () => {
-    const { table } = GetModel(InvoiceModel, tenantId ?? CROSS_INSTANCE);
-    const documents = tenantId
-      ? table.filter((row) => row.key("documentType").eq(INVOICE_DOCUMENT_TYPE))
-      : table;
-    return documents.filter((row) =>
+  const shown = () =>
+    GetModel(InvoiceModel, CROSS_INSTANCE).table.filter((row) =>
       ValueProxy.constant(scope.documentStatuses).includes(row.key("status")),
     );
-  };
+  const newest = await shown().orderBy("paidAt", "desc").slice(0, limit).run();
+  const paid = newest.filter((row) => row.paidAt);
+  const oldestPayment = paid.at(limit - 1)?.paidAt;
+  const unpaid = await (
+    oldestPayment
+      ? shown().filter((row) => row.key("issuedAt").ge(oldestPayment))
+      : shown()
+  )
+    .filter((row) => row.key("paidAt").default(null).eq(null))
+    .orderBy("issuedAt", "desc")
+    .slice(0, limit)
+    .run();
+  return toInvoices([...paid, ...unpaid]);
+}
+
+/**
+ * A workspace's invoices the feed shows, in stored order, from the date of
+ * the newest `limit` of them on: the feed's own sort then cuts them as it cut
+ * every invoice, ties included.
+ */
+async function workspaceDocuments(
+  tenantId: string,
+  scope: ActivityFeedScope,
+  limit: number,
+): Promise<Invoice[]> {
+  if (scope.documentStatuses.length === 0) return [];
+  const shown = () =>
+    GetModel(InvoiceModel, tenantId).table.filter((row) =>
+      row
+        .key("documentType")
+        .eq(INVOICE_DOCUMENT_TYPE)
+        .and(
+          ValueProxy.constant(scope.documentStatuses).includes(
+            row.key("status"),
+          ),
+        ),
+    );
   const boundary = await shown()
     .map((row) => ({
       [FEED_AT]: row.key("paidAt").default(row.key("issuedAt")),
@@ -64,9 +101,7 @@ async function feedDocuments(
         )
       : shown()
   ).run();
-  return rows
-    .map((row) => InvoiceModel.fromDatabase(row))
-    .filter((row): row is Invoice => row !== undefined);
+  return toInvoices(rows);
 }
 
 /**
@@ -116,7 +151,7 @@ async function platformSources(
 ): Promise<ActivitySources> {
   const scope = activityFeedScope(kind);
   const [documents, actions, workspaces] = await Promise.all([
-    feedDocuments(null, scope, limit),
+    platformDocuments(scope, limit),
     feedActions(null, scope, limit),
     GetModel(TenantModel)
       .table.orderBy("createdAt", "desc")
@@ -138,7 +173,7 @@ async function workspaceSources(
 ): Promise<ActivitySources> {
   const scope = activityFeedScope(kind);
   const [documents, actions, tenant] = await Promise.all([
-    feedDocuments(tenantId, scope, limit),
+    workspaceDocuments(tenantId, scope, limit),
     feedActions(tenantId, scope, limit),
     GetModel(TenantModel).get(tenantId),
   ]);
