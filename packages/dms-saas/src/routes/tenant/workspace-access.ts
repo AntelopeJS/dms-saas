@@ -240,7 +240,9 @@ const TIMELINE_STEPS: Record<
 
 /**
  * How the workspace came to be blocked, oldest first, with the deadlines
- * still to come. The invoice step is only given to the workspace owner.
+ * still to come. The date of an automatic suspension follows from today's
+ * delay: once that puts it after now, it is left out. The invoice step is only
+ * given to the workspace owner.
  *
  * @param reason Why the workspace is blocked
  * @param subscription The workspace's subscription
@@ -261,6 +263,7 @@ export function buildAccessTimeline(
       const date = new Date(at);
       return { kind, at: date, isUpcoming: date.getTime() > now.getTime() };
     })
+    .filter((entry) => !(entry.kind === SUSPENDED_STATUS && entry.isUpcoming))
     .sort((left, right) => left.at.getTime() - right.at.getTime());
 }
 

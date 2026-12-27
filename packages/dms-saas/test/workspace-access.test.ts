@@ -213,6 +213,18 @@ describe("buildAccessTimeline", () => {
     ]);
   });
 
+  it("never announces the suspension of a suspended workspace as still to come", () => {
+    const timeline = buildAccessTimeline(
+      "suspended",
+      subscription({}),
+      { ...RULES, autoSuspendDelayDays: 90 },
+      undefined,
+      NOW,
+    );
+
+    expect(timeline.map((entry) => entry.kind)).toEqual(["payment_failed"]);
+  });
+
   it("gives a cancelled workspace its deletion deadline", () => {
     const timeline = buildAccessTimeline(
       "cancelled",
