@@ -91,6 +91,7 @@ export async function GetTenantBillingPeriod(
   const { currentPeriodStart, currentPeriodEnd, stripeSubscriptionId } =
     subscription ?? {};
   if (!subscription || !stripeSubscriptionId) return null;
+  if (subscription.status === "cancelled") return null;
   if (!currentPeriodStart || !currentPeriodEnd) return null;
   const clipped = clipInvoiceUsageWindow(
     {

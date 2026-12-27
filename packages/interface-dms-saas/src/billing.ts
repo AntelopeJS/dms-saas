@@ -22,10 +22,11 @@ export interface TenantBillingPeriod {
  * The tenant's current Stripe billing period, clipped to its paid usage the
  * way renewal invoices clip their usage window: a period opened before the
  * paid usage started starts with it, and one a guarded downgrade or a closed
- * paid period ends early ends there. Null for a free or complimentary tenant,
- * for one whose period or paid usage dms-saas has not recorded yet, and when
- * nothing is left of the period. A trusted read: it checks no user or
- * membership and does not call Stripe. Storage errors propagate.
+ * paid period ends early ends there. Null for a free, complimentary or
+ * cancelled tenant, for one whose period or paid usage dms-saas has not
+ * recorded yet, and when nothing is left of the period. A trusted read: it
+ * checks no user or membership and does not call Stripe. Storage errors
+ * propagate.
  */
 export const GetTenantBillingPeriod =
   InterfaceFunction<
