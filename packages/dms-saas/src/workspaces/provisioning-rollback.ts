@@ -28,11 +28,12 @@ export async function rollbackWorkspaceProvisioning(
       handles.tenantId,
     );
     if (handles.tenantId) await cancelWorkspaceCreated(handles.tenantId);
-    const stripe = getStripeClient();
     if (handles.stripeSubscriptionId)
-      await stripe.subscriptions.cancel(handles.stripeSubscriptionId);
+      await getStripeClient().subscriptions.cancel(
+        handles.stripeSubscriptionId,
+      );
     if (handles.stripeCustomerId)
-      await stripe.customers.del(handles.stripeCustomerId);
+      await getStripeClient().customers.del(handles.stripeCustomerId);
     const deletionOperationId = await finishCancellation();
     if (handles.tenantId)
       await deleteTenantRecords(handles.tenantId, deletionOperationId);
