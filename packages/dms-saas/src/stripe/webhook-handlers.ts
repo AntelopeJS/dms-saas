@@ -58,6 +58,7 @@ import {
   formatAmount,
   mirrorInvoiceFromEvent,
   PAST_DUE_STATUS,
+  readReportedSubscription,
   updateSubscriptionStatus,
   upsertInvoice,
 } from "./webhook-shared";
@@ -386,7 +387,8 @@ async function handleTrialTransition(
 export async function handleSubscriptionUpdated(
   event: Stripe.CustomerSubscriptionUpdatedEvent,
 ): Promise<void> {
-  const subscription = event.data.object;
+  const subscription = await readReportedSubscription(event);
+  if (!subscription) return;
   const customerId = asCustomerId(subscription.customer);
   if (!customerId) return;
   const tenant = await findTenantByCustomerId(customerId);

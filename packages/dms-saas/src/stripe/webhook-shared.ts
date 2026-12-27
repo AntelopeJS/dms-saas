@@ -9,7 +9,12 @@ import type {
   TenantSubscription,
   TenantSubscriptionStatus,
 } from "../db";
-import { INVOICE_STATUSES, InvoiceModel, TenantSubscriptionModel } from "../db";
+import {
+  INVOICE_STATUSES,
+  InvoiceModel,
+  SubscriptionBusyError,
+  TenantSubscriptionModel,
+} from "../db";
 import { isGuardedPlanChangeBlocked } from "../plan-changes/guarded-state";
 import {
   getRowInstance,
@@ -79,7 +84,9 @@ async function writeSubscriptionStatus(
     )
       return false;
     if (subscription.deletionStartedAt || subscription.domainTransition)
-      throw new Error("Subscription transition requires reconciliation");
+      throw new SubscriptionBusyError(
+        "Subscription transition requires reconciliation",
+      );
     const patch: Partial<TenantSubscription> = {
       status,
       updatedAt: new Date(),
@@ -98,7 +105,9 @@ async function writeSubscriptionStatus(
       return true;
     }
   }
-  throw new Error("Subscription status kept conflicting; reload before retry");
+  throw new SubscriptionBusyError(
+    "Subscription status kept conflicting; reload before retry",
+  );
 }
 
 /** @returns Whether the status was written. */
@@ -126,6 +135,27 @@ export async function cancelSubscriptionBilledOn(
     (subscription) =>
       subscription.stripeSubscriptionId === stripeSubscriptionId,
   );
+}
+
+const LATE_DELIVERY_MS = 60_000;
+const MS_PER_SECOND = 1000;
+
+/**
+ * The subscription an event reports. A late delivery, such as one Stripe
+ * repeats, carries a copy that later events may have replaced: it is read from
+ * Stripe instead.
+ *
+ * @returns `null` for a late event about a subscription Stripe has ended since,
+ *   whose deletion has its own event.
+ */
+export async function readReportedSubscription(
+  event: Stripe.Event & { data: { object: Stripe.Subscription } },
+): Promise<Stripe.Subscription | null> {
+  const reported = event.data.object;
+  const isLate = Date.now() - event.created * MS_PER_SECOND > LATE_DELIVERY_MS;
+  if (!isLate) return reported;
+  const live = await getStripeClient().subscriptions.retrieve(reported.id);
+  return live.status === "canceled" ? null : live;
 }
 
 export function formatAmount(amountInCents: number, currency: string): string {

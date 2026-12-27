@@ -50,6 +50,7 @@
 				"invalid_member_cap": "The member cap must be at least 1, or unlimited.",
 				"invalid_access": "The plan’s access settings could not be read. Reload the editor and try again.",
 				"retire_confirm_mismatch": "Type the plan’s key exactly as shown to confirm.",
+				"retire_target_unbilled": "Some workspaces on this plan have no Stripe subscription, so they would get the paid plan without being billed. Choose a free plan.",
 				"has_scheduled_changes": "Workspaces are scheduled to switch to this plan. Retire it to move their change to another plan."
 			},
 			"workspace": {

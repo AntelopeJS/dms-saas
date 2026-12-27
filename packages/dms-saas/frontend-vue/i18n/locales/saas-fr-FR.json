@@ -50,6 +50,7 @@
 				"invalid_member_cap": "La limite de membres doit être d’au moins 1, ou illimitée.",
 				"invalid_access": "Les réglages d’accès de l’offre sont illisibles. Rechargez l’éditeur et réessayez.",
 				"retire_confirm_mismatch": "Saisissez la clé de l’offre exactement comme affichée pour confirmer.",
+				"retire_target_unbilled": "Des espaces de travail de cette offre n’ont pas d’abonnement Stripe : ils recevraient l’offre payante sans être facturés. Choisissez une offre gratuite.",
 				"has_scheduled_changes": "Des espaces de travail doivent passer à cette offre. Retirez-la pour reporter leur changement sur une autre offre."
 			},
 			"workspace": {
