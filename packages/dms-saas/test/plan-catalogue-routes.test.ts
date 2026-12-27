@@ -512,6 +512,26 @@ describe("retiring a plan", () => {
     await expect(GetModel(PlanMigrationModel).getAll()).resolves.toEqual([]);
   });
 
+  it("refuses a priced target Stripe does not bill", async () => {
+    await storeCatalogue();
+    await GetModel(PlanModel).update("pro", { paymentProviderRefs: {} });
+    vi.spyOn(stripe.write.products, "create").mockRejectedValue(
+      new Error("Stripe is unreachable"),
+    );
+
+    await expect(
+      retireController().migrateAndDelete(OWNER, PLAN_ID, {
+        targetPlanId: "pro",
+        confirmText: "growth-2024",
+      }),
+    ).rejects.toMatchObject({
+      status: 400,
+      body: "saas.errors.plan.not_synced_with_stripe",
+    });
+    await expect(GetModel(PlanMigrationModel).getAll()).resolves.toEqual([]);
+    expect((await storedPlan())?.isActive).toBe(true);
+  });
+
   it("closes the plan to sign-ups and starts the snapshot migration", async () => {
     await storeCatalogue();
     stubProductWrites();

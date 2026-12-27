@@ -91,7 +91,7 @@ beforeEach(async () => {
 
 describe("the sign-up link of a retired plan", () => {
   it("opens the plan it was retired to, by slug and by id, without a workspace on it", async () => {
-    await publish({ _id: "plan-team", slug: "team" }, { _id: "pro" });
+    await publish({ _id: "plan-team", slug: "team" }, { _id: "pro", price: 0 });
     await retire("plan-team", "pro", "team");
 
     expect(await chosenPlan("team")).toBe("pro");
