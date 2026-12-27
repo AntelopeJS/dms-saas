@@ -312,7 +312,9 @@ export async function reconcilePendingWithStripe(
 
 /**
  * Applies a parked downgrade once Stripe has actually entered the new phase,
- * recognised by the subscription now billing the pending plan.
+ * recognised by the subscription now billing the pending plan. An
+ * event sent while the workspace was last on that plan can arrive after the
+ * change was parked, so the subscription's live state decides.
  */
 export async function applyPendingPlanChangeIfEntered(
   tenantId: string,
@@ -325,6 +327,10 @@ export async function applyPendingPlanChangeIfEntered(
   if (!subscription || !pendingPlan) return;
   if (!pendingPlan.paymentProviderRefs?.stripePriceId) return;
   if (!billsPlan(stripeSubscription, pendingPlan)) return;
+  const live = await getStripeClient().subscriptions.retrieve(
+    stripeSubscription.id,
+  );
+  if (!billsPlan(live, pendingPlan)) return;
   await commitPendingPlan(tenantId, subscription, pendingPlan, {});
 }
 

@@ -93,3 +93,19 @@ it("lands a downgrade whose plan got a new price since it was scheduled", async 
     pendingPlanId: null,
   });
 });
+
+it("keeps a downgrade parked when an event older than it still shows the target plan", async () => {
+  const [pro, team] = [await paidPlan(90), await paidPlan(25)];
+  const tenantId = await scheduledDowngrade(pro, team);
+  stubLiveSubscription(billedOn({ id: `price_${pro}` }, "sched_1"));
+
+  await applyPendingPlanChangeIfEntered(
+    tenantId,
+    billedOn({ id: `price_${team}` }, null),
+  );
+
+  expect(await subscriptionOf(tenantId)).toMatchObject({
+    planId: pro,
+    pendingPlanId: team,
+  });
+});
