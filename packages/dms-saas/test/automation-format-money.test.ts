@@ -5,7 +5,11 @@ import { implementAutomationCatalog } from "./helpers/automation";
 const automation = implementAutomationCatalog();
 await registerAutomationNodes();
 
-function formatMoney(amountMinor: number, currency: string, locale?: string) {
+function formatMoney(
+  amountMinor: number,
+  currency: string,
+  locale?: string | null,
+) {
   const node = automation.dataNodes.get("saas.format-money");
   if (!node) throw new Error("saas.format-money is not registered");
   return node.evaluate({ amountMinor, currency, locale });
@@ -14,6 +18,13 @@ function formatMoney(amountMinor: number, currency: string, locale?: string) {
 describe("saas.format-money", () => {
   it("writes a whole euro amount without decimals in the default locale", () => {
     expect(formatMoney(6_900, "eur")).toEqual({ text: "€69", amount: 69 });
+  });
+
+  it("writes in the default locale for an owner who chose no language", () => {
+    expect(formatMoney(6_900, "eur", null)).toEqual({
+      text: "€69",
+      amount: 69,
+    });
   });
 
   it("writes cents in the reader's locale", () => {
