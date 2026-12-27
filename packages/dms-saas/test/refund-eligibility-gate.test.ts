@@ -1,13 +1,19 @@
 import { randomUUID } from "node:crypto";
 import type { RequestContext } from "@antelopejs/interface-api";
 import { GetModel } from "@antelopejs/interface-database-decorators";
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { fromPartial } from "@total-typescript/shoehorn";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   registerSubscriptionAccessGate,
   WORKSPACE_ACCESS_BLOCKED_CODE,
 } from "../src/auth/subscription-access-gate";
-import { TenantSubscriptionModel } from "../src/db";
+import {
+  BILLING_SETTINGS_SINGLETON_ID,
+  BillingSettingsModel,
+  TenantSubscriptionModel,
+} from "../src/db";
 import "../src/routes/tenant/billing-self-refund";
+import { cancelSubscriptionBilledOn } from "../src/stripe/webhook-shared";
 import {
   addTenantMember,
   createUser,
@@ -20,11 +26,12 @@ import { useSuiteStripe } from "./helpers/stripe";
 
 useMongoDatabase();
 useDmsAuth();
-useSuiteStripe();
+const stripe = useSuiteStripe();
 
 const OWNER_REQUIRED = { status: 403, body: "error.tenant_owner_required" };
 
 interface BlockedWorkspace {
+  tenantId: string;
   owner: RequestContext;
   member: RequestContext;
 }
@@ -47,6 +54,7 @@ beforeEach(async () => {
     status: "cancelled",
   });
   workspace = {
+    tenantId,
     owner: await tenantRequest(owner, tenantId),
     member: await tenantRequest(member, tenantId),
   };
@@ -66,7 +74,11 @@ describe("money-back guarantee under the access gate", () => {
     ).rejects.toMatchObject(OWNER_REQUIRED);
   });
 
-  it("keeps the refund itself behind the access gate", async () => {
+  it("keeps the refund of a suspended workspace behind the access gate", async () => {
+    await GetModel(TenantSubscriptionModel, workspace.tenantId).update(
+      workspace.tenantId,
+      { status: "suspended" },
+    );
     await expect(
       callRoute("POST", "/api/saas/billing/refund-self", workspace.owner),
     ).rejects.toMatchObject({
@@ -76,5 +88,51 @@ describe("money-back guarantee under the access gate", () => {
     await expect(
       callRoute("POST", "/api/saas/billing/refund-self", workspace.member),
     ).rejects.toMatchObject(OWNER_REQUIRED);
+  });
+
+  it("refunds on a retry after the cancellation landed and the credit note failed", async () => {
+    const { tenantId, owner } = workspace;
+    await GetModel(BillingSettingsModel).delete(BILLING_SETTINGS_SINGLETON_ID);
+    await GetModel(BillingSettingsModel).insert({
+      _id: BILLING_SETTINGS_SINGLETON_ID,
+      moneyBackGuaranteeEnabled: true,
+      moneyBackGuaranteeWindowDays: 30,
+      moneyBackGuaranteeMode: "full",
+    });
+    const subscriptionId = `sub_${tenantId}`;
+    await GetModel(TenantSubscriptionModel, tenantId).update(tenantId, {
+      status: "active",
+      stripeCustomerId: "cus_acme",
+      stripeSubscriptionId: subscriptionId,
+      refundRequestedAt: null,
+    });
+    vi.spyOn(stripe.write.invoices, "list").mockResolvedValue(
+      fromPartial({
+        data: [
+          {
+            id: "in_first",
+            created: Math.floor(Date.now() / 1000) - 86_400,
+            amount_paid: 2900,
+            currency: "eur",
+            lines: { data: [] },
+          },
+        ],
+        has_more: false,
+      }),
+    );
+    const cancel = vi
+      .spyOn(stripe.write.subscriptions, "cancel")
+      .mockResolvedValue(fromPartial({}));
+    vi.spyOn(stripe.write.creditNotes, "create")
+      .mockRejectedValueOnce(new Error("Stripe connection error"))
+      .mockResolvedValue(fromPartial({}));
+    const refund = () =>
+      callRoute("POST", "/api/saas/billing/refund-self", owner);
+
+    await expect(refund()).rejects.toThrow("Stripe connection error");
+    await cancelSubscriptionBilledOn(tenantId, subscriptionId);
+
+    await expect(refund()).resolves.toEqual({ refunded: 2900 });
+    expect(cancel).toHaveBeenCalledTimes(1);
   });
 });

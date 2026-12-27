@@ -19,6 +19,11 @@ import {
   nowInStripeSeconds,
   requireInvoiceId,
 } from "../../stripe";
+import {
+  isTenantSubscriptionBlocked,
+  WORKSPACE_ACCESS_BLOCKED_CODE,
+} from "../../auth/subscription-access-gate";
+import { liveStripeSubscriptionId } from "../../workspaces/first-payment";
 import { CREDIT_NOTE_METADATA } from "../../operator-billing/credit-note-request";
 import { MS_PER_DAY } from "../../utils/time";
 import { loadBillingSettings } from "../../operator-billing/billing-settings-store";
@@ -31,6 +36,7 @@ const HTTP_CONFLICT = 409;
 const MS_PER_SECOND = 1000;
 const STRIPE_INVOICES_FETCH_LIMIT = 100;
 const FULL_REFUND_MODE = "full";
+const CANCELLED_STATUS = "cancelled";
 
 const REASON_NOT_ENABLED = "not_enabled";
 const REASON_NO_SUBSCRIPTION = "no_subscription";
@@ -306,18 +312,21 @@ export function toEligibilityResponse(
  * Cancels the subscription, then refunds. Cancelling first means the
  * irreversible action (returning money) happens last: if the cancel fails, no
  * money has left yet, and the caller releases the refund claim so the request
- * can be retried. Every call uses a deterministic idempotency key, so a retry
- * never double-cancels or double-refunds.
+ * can be retried. Once the cancellation landed, a retry only refunds: Stripe
+ * refuses to cancel an ended subscription. Every call uses a deterministic
+ * idempotency key, so a retry never double-cancels or double-refunds.
  */
 async function issueRefundAndCancel(
   subscriptionId: string,
-  stripeSubscriptionId: string,
+  liveSubscriptionId: string | null,
   refunds: InvoiceRefund[],
 ): Promise<void> {
   const stripe = getStripeClient();
-  await stripe.subscriptions.cancel(stripeSubscriptionId, undefined, {
-    idempotencyKey: `cancel-self-refund:${subscriptionId}`,
-  });
+  if (liveSubscriptionId) {
+    await stripe.subscriptions.cancel(liveSubscriptionId, undefined, {
+      idempotencyKey: `cancel-self-refund:${subscriptionId}`,
+    });
+  }
   for (const refund of refunds) {
     await stripe.creditNotes.create(
       {
@@ -331,6 +340,20 @@ async function issueRefundAndCancel(
       { idempotencyKey: `refund-self:${subscriptionId}:${refund.invoiceId}` },
     );
   }
+}
+
+/**
+ * The access gate of the refund: a cancelled workspace passes, since the
+ * refund cancels before it returns the money and may then have to be retried.
+ */
+async function assertMayRefund(tenantId: string): Promise<void> {
+  const access = await isTenantSubscriptionBlocked(tenantId);
+  assert(
+    !access.blocked ||
+      (access.status === CANCELLED_STATUS && !access.isSuspendedByOperator),
+    HTTP_FORBIDDEN,
+    WORKSPACE_ACCESS_BLOCKED_CODE,
+  );
 }
 
 export class SaasBillingSelfRefundController extends Controller(
@@ -367,11 +390,12 @@ export class SaasBillingSelfRefundController extends Controller(
    */
   @Post("/refund-self")
   async requestSelfRefund(
-    @AuthTenantOwner() _user: User,
+    @AuthTenantOwner({ bypassTenantAccessGate: true }) _user: User,
     @Model(BillingSettingsModel) billingSettingsModel: BillingSettingsModel,
     @Context() ctx: RequestContext,
   ) {
     const tenantId = getRequestTenantId(ctx);
+    await assertMayRefund(tenantId);
     const tenantSubscriptionModel = GetModel(TenantSubscriptionModel, tenantId);
     const settings = await loadBillingSettings(billingSettingsModel);
     const subscription = await tenantSubscriptionModel.findOne();
@@ -399,7 +423,7 @@ export class SaasBillingSelfRefundController extends Controller(
     try {
       await issueRefundAndCancel(
         subscription._id,
-        subscription.stripeSubscriptionId,
+        liveStripeSubscriptionId(subscription),
         refunds,
       );
     } catch (error) {
