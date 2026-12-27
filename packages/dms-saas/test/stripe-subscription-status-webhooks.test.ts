@@ -213,9 +213,17 @@ describe("automatic prorated refund on cancellation", () => {
     });
   }
 
-  function stubStripeLists() {
+  function stubStripeLists(paidUntil = PERIOD_END) {
     vi.spyOn(stripe.write.invoices, "list").mockResolvedValue(
-      fromPartial({ data: [{ id: "in_paid", amount_paid: 3000 }] }),
+      fromPartial({
+        data: [
+          {
+            id: "in_paid",
+            amount_paid: 3000,
+            lines: { data: [{ period: { end: paidUntil } }] },
+          },
+        ],
+      }),
     );
     vi.spyOn(stripe.write.creditNotes, "list").mockResolvedValue(
       fromPartial({ data: [] }),
@@ -237,6 +245,17 @@ describe("automatic prorated refund on cancellation", () => {
     workspace = await seedWorkspace({
       stripeSubscriptionId: DELETED_SUBSCRIPTION_ID,
       refundRequestedAt: new Date((SUBSCRIPTION_START + 3600) * 1000),
+    });
+
+    await handleSubscriptionDeleted(deletionOfSubscriptionStartedAt());
+
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("refunds nothing of a cycle the customer never paid", async () => {
+    const create = stubStripeLists(SUBSCRIPTION_START);
+    workspace = await seedWorkspace({
+      stripeSubscriptionId: DELETED_SUBSCRIPTION_ID,
     });
 
     await handleSubscriptionDeleted(deletionOfSubscriptionStartedAt());

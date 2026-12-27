@@ -201,7 +201,8 @@ function wasRefundedOnSubscription(
  * refunding the customer a second time. The amount is computed at the
  * cancellation instant, not the processing instant: a redelivery must compute
  * the same amount, or the idempotency key would reject the replay as a changed
- * request instead of deduplicating it.
+ * request instead of deduplicating it. A paid invoice that covers no time after
+ * the cancellation leaves nothing to refund: the current cycle was never paid.
  */
 async function applyAutoProrataIfEnabled(
   customerId: string,
@@ -221,6 +222,8 @@ async function applyAutoProrataIfEnabled(
   });
   const lastInvoice = invoices.data[0];
   if (!lastInvoice?.id) return;
+  const endedAt = subscription.ended_at ?? nowInStripeSeconds();
+  if (!lastInvoice.lines.data.some((line) => line.period.end > endedAt)) return;
 
   const existingNotes = await stripe.creditNotes.list({
     invoice: lastInvoice.id,
@@ -235,7 +238,7 @@ async function applyAutoProrataIfEnabled(
     lastInvoice.amount_paid,
     period.start,
     period.end,
-    subscription.ended_at ?? nowInStripeSeconds(),
+    endedAt,
   );
   if (remaining <= 0) return;
 
