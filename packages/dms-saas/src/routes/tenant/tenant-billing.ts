@@ -115,16 +115,19 @@ function buildBillingInfoValues(
 
 /**
  * A plan reserved to one customer type must not end up billed to the other:
- * switching type is refused while such a plan is in force.
+ * switching type is refused while such a plan is in force or scheduled.
  */
 async function assertCustomerTypeFitsPlan(
   customerType: TenantCustomerType,
   subscription: TenantSubscription | undefined,
 ): Promise<void> {
-  if (!subscription?.planId) return;
-  const plan = await GetModel(PlanModel).get(subscription.planId);
+  const planModel = GetModel(PlanModel);
+  const planIds = [subscription?.planId, subscription?.pendingPlanId].filter(
+    (id) => id !== null && id !== undefined,
+  );
+  const plans = await Promise.all(planIds.map((id) => planModel.get(id)));
   assert(
-    !plan || isPlanOfferedTo(plan, customerType),
+    plans.every((plan) => !plan || isPlanOfferedTo(plan, customerType)),
     HTTP_BAD_REQUEST,
     "saas.errors.plan.not_available_for_customer_type",
   );
