@@ -30,6 +30,7 @@
     "./registration-card-load.test.ts",
     "./saas-registration.test.ts",
     "./segment-conditions-builder.dom.test.ts",
+    "./segment-late-recount.test.ts",
     "./status-vocabulary.test.ts",
     "./workspace-create-owner.dom.test.ts",
     "./workspace-list-auth-boundary.test.ts",
