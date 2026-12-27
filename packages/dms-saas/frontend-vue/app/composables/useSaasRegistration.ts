@@ -160,12 +160,14 @@ function useRegistrationCard(context: RegistrationCardContext) {
 		if (!publishableKey) return
 		const clientSecret = await createSetupIntent()
 		if (!clientSecret) return
-		stripeHandle.value = useStripePaymentElement({
+		const handle = useStripePaymentElement({
 			publishableKey,
 			clientSecret,
 			containerId: context.paymentElementId,
 			billingEmail: () => form.email,
 		})
+		await handle.ready
+		stripeHandle.value = handle
 	}
 
 	async function confirmPaymentMethod(): Promise<string | null> {
@@ -392,8 +394,8 @@ function useRegistrationSubmit(context: RegistrationSubmitContext) {
  * loaded; `canSkipPaymentMethod`, whether the screen should offer to add the
  * card later; `isPaymentStepVisible`, which the card field's visibility binds
  * to with `v-show`, not `v-if`; `isPaymentReady`, whether the card field has
- * been wired to Stripe, false as long as the publishable key or the setup
- * intent is missing; `passwordStrength`, DMS's password rules scored for
+ * been wired to Stripe, false as long as the publishable key, the setup intent
+ * or Stripe.js is missing; `passwordStrength`, DMS's password rules scored for
  * `<DmsPasswordRules>`, which the API holds the password to as well; and
  * `fieldErrors`, the errors to show next to each field: what is still missing
  * once the visitor tried to submit, and what the server refused.

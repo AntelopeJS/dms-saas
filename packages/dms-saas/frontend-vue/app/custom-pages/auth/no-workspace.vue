@@ -189,12 +189,14 @@ async function mountPaymentElement(): Promise<void> {
 	try {
 		const clientSecret = await createSetupIntent()
 		if (!clientSecret) return
-		stripeHandle.value = useStripePaymentElement({
+		const handle = useStripePaymentElement({
 			publishableKey,
 			clientSecret,
 			containerId: PAYMENT_ELEMENT_ID,
 			billingEmail: () => pending.value?.email ?? '',
 		})
+		await handle.ready
+		stripeHandle.value = handle
 	} catch (error) {
 		cardError.value =
 			errors.resolveError(error, {

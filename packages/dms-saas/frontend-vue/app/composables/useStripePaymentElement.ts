@@ -59,6 +59,11 @@ interface SetupConfirmation<E> {
 }
 
 interface StripePaymentElementHandle {
+	/**
+	 * Settles once the card form is mounted; rejects when Stripe.js could not
+	 * load, so await it before offering the form.
+	 */
+	ready: Promise<void>
 	confirmAndGetPaymentMethod: () => Promise<ConfirmResult>
 	/**
 	 * Swap in a fresh SetupIntent. A confirmed SetupIntent is spent: Stripe
@@ -135,9 +140,7 @@ export function useStripePaymentElement(
 	async function init(): Promise<void> {
 		const { loadStripe } = await import('@stripe/stripe-js')
 		stripeInstance = await loadStripe(options.publishableKey)
-		if (!stripeInstance) {
-			return
-		}
+		if (!stripeInstance) throw new Error('Stripe.js is not available')
 		mountPaymentElement(stripeInstance, options.clientSecret)
 	}
 
@@ -168,5 +171,5 @@ export function useStripePaymentElement(
 
 	const ready = init()
 
-	return { confirmAndGetPaymentMethod, renew }
+	return { ready, confirmAndGetPaymentMethod, renew }
 }

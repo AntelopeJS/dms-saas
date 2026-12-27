@@ -176,12 +176,14 @@ async function initStripeElement(): Promise<void> {
 		return
 	}
 	const clientSecret = await createSetupIntent()
-	stripeHandle.value = useStripePaymentElement({
+	const handle = useStripePaymentElement({
 		publishableKey: publishableKey.value,
 		clientSecret,
 		containerId: PAYMENT_ELEMENT_ID,
 		billingEmail: () => user.value?.email ?? '',
 	})
+	await handle.ready
+	stripeHandle.value = handle
 }
 
 /**
