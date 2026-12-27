@@ -96,14 +96,17 @@ function renderConfirmNotes(view: WorkspaceOverview) {
 
 /**
  * Staying would land on the access-restricted screen: the gate refuses a
- * cancelled workspace. The server already named the next one.
+ * cancelled workspace. The server already named the next one; when it cannot
+ * be opened, the workspace is deleted all the same and the home page decides.
  */
 async function leaveDeletedWorkspace(view: WorkspaceOverview): Promise<void> {
-	if (view.nextWorkspace) {
-		await useTenantSwitch(view.nextWorkspace._id, HOME_PATH)
+	if (!view.nextWorkspace) {
+		window.location.href = HOME_PATH
 		return
 	}
-	window.location.href = HOME_PATH
+	await useTenantSwitch(view.nextWorkspace._id, HOME_PATH).catch(() => {
+		window.location.href = HOME_PATH
+	})
 }
 
 async function deleteWorkspace(view: WorkspaceOverview): Promise<void> {
