@@ -20,6 +20,8 @@ const stripe = useSuiteStripe();
 
 afterEach(() => vi.restoreAllMocks());
 
+const RENEWAL = new Date("2027-02-01T00:00:00.000Z");
+
 async function paidPlan(fields: Partial<Plan> = {}): Promise<string> {
   const _id = randomUUID();
   await insertPlan({
@@ -149,4 +151,30 @@ it("moves a cancelled workspace without touching the subscription Stripe ended",
     status: "cancelled",
   });
   expect(retrieve).not.toHaveBeenCalled();
+});
+
+it("drops the scheduled change of a workspace it moves to a free plan", async () => {
+  const [from, scheduled, to] = [
+    await paidPlan(),
+    await paidPlan(),
+    await freePlan(),
+  ];
+  const tenantId = await createWorkspace({
+    planId: from,
+    stripeSubscriptionId: "sub_1",
+    pendingPlanId: scheduled,
+    pendingPlanChangeAt: RENEWAL,
+  });
+  vi.spyOn(stripe.write.subscriptions, "cancel").mockResolvedValue(
+    fromPartial({}),
+  );
+
+  await processPlanMigrationJob(await createJob(from, to));
+
+  expect(await subscriptionOf(tenantId)).toMatchObject({
+    planId: to,
+    stripeSubscriptionId: null,
+    pendingPlanId: null,
+    pendingPlanChangeAt: null,
+  });
 });

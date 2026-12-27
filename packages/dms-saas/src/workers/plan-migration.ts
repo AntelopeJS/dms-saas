@@ -24,7 +24,10 @@ import {
   withTenantOutcome,
 } from "../plans/migration-outcomes";
 import { publishMigrationChange } from "../plans/migration-realtime";
-import { redirectPendingPlanChange } from "../plan-changes/pending-target";
+import {
+  redirectPendingPlanChange,
+  toPendingPatch,
+} from "../plan-changes/pending-target";
 import Stripe from "stripe";
 import { getStripeClient } from "../stripe/client";
 import { isDefinitiveStripeRejection } from "../stripe/workspace-checkout";
@@ -234,9 +237,9 @@ async function changeProviderPlan(work: WorkspaceMigration): Promise<void> {
 
 /**
  * What a workspace that moved to `target` is stored with. A free plan bills
- * nothing, so the Stripe subscription goes. A past due, suspended or
- * cancelled workspace stays so: retiring its plan pays nothing and reopens
- * nothing.
+ * nothing, so the Stripe subscription goes, with the plan change scheduled on
+ * it. A past due, suspended or cancelled workspace stays so: retiring its plan
+ * pays nothing and reopens nothing.
  */
 export function movedWorkspacePatch(
   subscription: TenantSubscription,
@@ -246,6 +249,7 @@ export function movedWorkspacePatch(
   if (target.stripePriceId) return moved;
   return {
     ...moved,
+    ...toPendingPatch(null, null),
     status: KEPT_STATUSES.has(subscription.status)
       ? subscription.status
       : "active",
