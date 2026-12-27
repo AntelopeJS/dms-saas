@@ -56,6 +56,11 @@ import {
   replacingInvoiceNumber,
   workspacePlanName,
 } from "./invoice-rows";
+import {
+  matchesWorkspaceSearch,
+  withWorkspaceSearch,
+  withWorkspaceSearchBatch,
+} from "./workspace-search";
 
 const COLUMN = "$saas.operator_billing.invoices.column";
 const CREDITABLE_STATUSES: ReadonlySet<string> = new Set(
@@ -76,12 +81,16 @@ export class invoicesDataAPI extends DataController(
   Invoice,
   {
     get: TableViewRoutes.Get,
-    list: withInvoiceScope(TableViewRoutes.List),
-    select: withInvoiceScope(TableViewRoutes.Select),
-    count: withInvoiceScope(TableViewRoutes.Count),
-    countBatch: withInvoiceScope(TableViewRoutes.CountBatch),
+    list: withInvoiceScope(withWorkspaceSearch(TableViewRoutes.List)),
+    select: withInvoiceScope(withWorkspaceSearch(TableViewRoutes.Select)),
+    count: withInvoiceScope(withWorkspaceSearch(TableViewRoutes.Count)),
+    countBatch: withInvoiceScope(
+      withWorkspaceSearchBatch(TableViewRoutes.CountBatch),
+    ),
     ...TableViewRoutes.ExportRoutes,
-    exportStart: withInvoiceScope(TableViewRoutes.ExportRoutes.exportStart),
+    exportStart: withInvoiceScope(
+      withWorkspaceSearch(TableViewRoutes.ExportRoutes.exportStart),
+    ),
   },
   Controller("/api/saas/tables/invoices"),
 ) {
@@ -94,6 +103,9 @@ export class invoicesDataAPI extends DataController(
   @ModelReference()
   @Model(InvoiceModel, CROSS_INSTANCE)
   declare model: InvoiceModel;
+
+  @Filter(matchesWorkspaceSearch)
+  declare workspaceSearch: string;
 
   @Select()
   @Listable()

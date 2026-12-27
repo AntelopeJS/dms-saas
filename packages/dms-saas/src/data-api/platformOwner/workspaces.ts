@@ -52,6 +52,11 @@ import {
   workspaceRenewalDate,
   workspaceRenewalSummary,
 } from "./workspace-cells";
+import {
+  matchesWorkspaceSearch,
+  withWorkspaceSearch,
+  withWorkspaceSearchBatch,
+} from "./workspace-search";
 
 const COLUMN = "$saas.workspaces.column";
 /**
@@ -106,11 +111,13 @@ export class workspacesDataAPI extends DataController(
   TenantBillingState,
   {
     get: TableViewRoutes.Get,
-    list: withLiveWorkspaces(TableViewRoutes.List),
-    select: withLiveWorkspaces(TableViewRoutes.Select),
-    count: withLiveWorkspaces(TableViewRoutes.Count),
-    countBatch: withLiveWorkspaces(TableViewRoutes.CountBatch),
-    summary: withLiveWorkspaces(TableViewRoutes.Summary),
+    list: withLiveWorkspaces(withWorkspaceSearch(TableViewRoutes.List)),
+    select: withLiveWorkspaces(withWorkspaceSearch(TableViewRoutes.Select)),
+    count: withLiveWorkspaces(withWorkspaceSearch(TableViewRoutes.Count)),
+    countBatch: withLiveWorkspaces(
+      withWorkspaceSearchBatch(TableViewRoutes.CountBatch),
+    ),
+    summary: withLiveWorkspaces(withWorkspaceSearch(TableViewRoutes.Summary)),
   },
   Controller("/api/saas/tables/workspaces"),
 ) {
@@ -123,6 +130,9 @@ export class workspacesDataAPI extends DataController(
   @ModelReference()
   @Model(TenantBillingStateModel)
   declare model: TenantBillingStateModel;
+
+  @Filter(matchesWorkspaceSearch)
+  declare workspaceSearch: string;
 
   @Select()
   @Listable()
