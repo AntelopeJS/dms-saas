@@ -1,5 +1,6 @@
 import { assert } from "@antelopejs/interface-api-util";
 import { Logging } from "@antelopejs/interface-core/logging";
+import { CROSS_INSTANCE } from "@antelopejs/interface-database";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import {
   type AdminInviteEmailContext,
@@ -23,6 +24,7 @@ import {
   inviteeDisplayName,
   reissueUserInvite,
 } from "@antelopejs/interface-dms/invites";
+import { getRowInstance } from "../utils/row-instance";
 
 const HTTP_NOT_FOUND = 404;
 const SIGNUP_PATH = "/auth/signup";
@@ -135,6 +137,25 @@ export async function findPendingOwnerInvite(
   return invites
     .filter((invite) => invite.asTenantOwner)
     .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())[0];
+}
+
+/** {@link findPendingOwnerInvite} for every workspace that has one, in one read. */
+export async function findPendingOwnerInvites(): Promise<
+  Map<string, UserInvite>
+> {
+  const rows = await GetModel(UserInviteModel, CROSS_INSTANCE)
+    .table.filter((invite) => invite.key("asTenantOwner").eq(true))
+    .run();
+  const oldest = new Map<string, UserInvite>();
+  for (const row of rows) {
+    const invite = UserInviteModel.fromDatabase(row);
+    if (!invite) continue;
+    const tenantId = getRowInstance(row);
+    const current = oldest.get(tenantId);
+    if (!current || invite.createdAt.getTime() < current.createdAt.getTime())
+      oldest.set(tenantId, invite);
+  }
+  return oldest;
 }
 
 async function loadActionableInvite(

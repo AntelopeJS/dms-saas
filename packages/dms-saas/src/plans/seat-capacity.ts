@@ -1,12 +1,14 @@
-import { ValueProxy } from "@antelopejs/interface-database";
+import { CROSS_INSTANCE, ValueProxy } from "@antelopejs/interface-database";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import {
   type TenantMember,
   TenantMemberModel,
+  type UserInvite,
   UserInviteModel,
 } from "@antelopejs/interface-dms/db";
 import { type User, UserModel } from "@antelopejs/interface-dms/auth/db";
 import type { Plan } from "../db";
+import { INSTANCE_FIELD } from "../utils/row-instance";
 
 /** A platform owner holding a membership to support the workspace. */
 interface PlatformSupportMember {
@@ -58,11 +60,20 @@ function isStaying(
 }
 
 /**
- * The user ids of the platform support memberships these members hold. A
- * membership is platform support when its user is a platform owner and it
+ * A membership is platform support when its user is a platform owner and it
  * does not own the workspace — an owner is the customer and always takes a
  * seat.
  */
+function isPlatformSupport(
+  member: ValueProxy<TenantMember>,
+  owners: PlatformOwnerDirectory,
+): ValueProxy<boolean> {
+  return isAmong(member.key("userId"), [...owners.byUserId.keys()]).and(
+    member.key("isTenantOwner").ne(true),
+  );
+}
+
+/** The user ids of the platform support memberships these members hold. */
 async function listSupportUserIds(
   tenantId: string,
   owners: PlatformOwnerDirectory,
@@ -70,9 +81,7 @@ async function listSupportUserIds(
 ): Promise<string[]> {
   const rows = await GetModel(TenantMemberModel, tenantId)
     .table.filter((member) =>
-      isAmong(member.key("userId"), [...owners.byUserId.keys()])
-        .and(member.key("isTenantOwner").ne(true))
-        .and(among(member)),
+      isPlatformSupport(member, owners).and(among(member)),
     )
     .pluck("userId")
     .run();
@@ -98,10 +107,29 @@ function toPlatformSupportMember(owner: User): PlatformSupportMember {
 }
 
 /**
- * Invitees holding a seat through a live invitation. Platform owners invited
- * to a workspace hold no seat, unless the invitation hands them its
- * ownership: that invitee is the customer. Invitations store their email
- * normalized, so the stored email is the invitee.
+ * Whether an invitation is live and holds a seat. Platform owners invited to a
+ * workspace hold none, unless the invitation hands them its ownership: that
+ * invitee is the customer.
+ */
+function holdsSeat(
+  invite: ValueProxy<UserInvite>,
+  owners: PlatformOwnerDirectory,
+  now: Date,
+): ValueProxy<boolean> {
+  return invite
+    .key("expiresAt")
+    .gt(now)
+    .and(
+      invite
+        .key("asTenantOwner")
+        .eq(true)
+        .or(isAmong(invite.key("email"), owners.emails).not()),
+    );
+}
+
+/**
+ * Invitees holding a seat through a live invitation. Invitations store their
+ * email normalized, so the stored email is the invitee.
  */
 function countPendingInvitees(
   tenantId: string,
@@ -114,16 +142,9 @@ function countPendingInvitees(
     : [];
   return GetModel(UserInviteModel, tenantId)
     .table.filter((invite) =>
-      invite
-        .key("expiresAt")
-        .gt(now)
-        .and(
-          invite
-            .key("asTenantOwner")
-            .eq(true)
-            .or(isAmong(invite.key("email"), owners.emails).not()),
-        )
-        .and(isAmong(invite.key("email"), released).not()),
+      holdsSeat(invite, owners, now).and(
+        isAmong(invite.key("email"), released).not(),
+      ),
     )
     .count("email")
     .run();
@@ -140,16 +161,14 @@ function countPendingInvitees(
  * two incarnations of a resent invitation hold a single seat.
  * `releasedInviteeEmail` leaves out the seat of an invitee whose invitation is
  * about to be replaced or deleted, `departingUserIds` the members about to be
- * removed: the DMS runs its removal hooks before it deletes. `platformOwners`
- * are read when the caller holds none.
+ * removed: the DMS runs its removal hooks before it deletes.
  */
 export async function getSeatUsage(
   tenantId: string,
   releasedInviteeEmail?: string,
   departingUserIds: readonly string[] = [],
-  platformOwners?: PlatformOwnerDirectory,
 ): Promise<SeatUsage> {
-  const owners = platformOwners ?? (await loadPlatformOwners());
+  const owners = await loadPlatformOwners();
   const [members, supportUserIds, pendingInvites] = await Promise.all([
     GetModel(TenantMemberModel, tenantId)
       .table.filter((member) => isStaying(member, departingUserIds))
@@ -170,6 +189,44 @@ export async function getSeatUsage(
     pendingInvites,
     occupied: seatedMembers + pendingInvites,
     platformSupport,
+  };
+}
+
+/** The counts of a {@link SeatUsage}. */
+export type SeatCounts = Pick<SeatUsage, "members" | "occupied">;
+
+/**
+ * The counts {@link getSeatUsage} gives, for every workspace in a fixed number
+ * of reads: a function answering for one of them.
+ */
+export async function loadSeatCounts(
+  now: Date,
+): Promise<(tenantId: string) => SeatCounts> {
+  const owners = await loadPlatformOwners();
+  const [memberRows, inviteeRows] = await Promise.all([
+    GetModel(TenantMemberModel, CROSS_INSTANCE)
+      .table.filter((member) => isPlatformSupport(member, owners).not())
+      .group(INSTANCE_FIELD, (members, tenantId) => ({
+        tenantId: tenantId.cast<string>(),
+        count: members.count(),
+      }))
+      .run(),
+    GetModel(UserInviteModel, CROSS_INSTANCE)
+      .table.filter((invite) => holdsSeat(invite, owners, now))
+      .group(INSTANCE_FIELD, (invites, tenantId) => ({
+        tenantId: tenantId.cast<string>(),
+        count: invites.count("email"),
+      }))
+      .run(),
+  ]);
+  const members = new Map(memberRows.map((row) => [row.tenantId, row.count]));
+  const invitees = new Map(inviteeRows.map((row) => [row.tenantId, row.count]));
+  return (tenantId) => {
+    const seated = members.get(tenantId) ?? 0;
+    return {
+      members: seated,
+      occupied: seated + (invitees.get(tenantId) ?? 0),
+    };
   };
 }
 
