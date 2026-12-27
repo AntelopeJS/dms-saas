@@ -14,8 +14,7 @@ User docs: `docs/` of this package, published at https://dms.antelopejs.com/docs
 
 ## Setup checklist
 
-- The DMS backend and renderer releases the module runs on are in the README compatibility block and in `engines["@antelopejs/dms-frontend"]` of `frontend-vue/package.json`;
-  0.5 is the DMS 0.8 line.
+- The DMS backend and renderer releases the module runs on are in the README compatibility block and in `engines["@antelopejs/dms-frontend"]` of `frontend-vue/package.json`.
 - `ajs project modules add @antelopejs/dms-saas`; config `stripe.{secretKey,publishableKey,webhookSecret}` from env
   (`envOverrides`). Placeholder keys disable Stripe calls: plan sync skipped, registration
   takes no card whatever `registration.paymentMethod` says. Stripe refusing the key or unreachable → handled
@@ -27,7 +26,8 @@ User docs: `docs/` of this package, published at https://dms.antelopejs.com/docs
   `authEstablishEndpoints` entry of its frontend module. A `403` from `/auth/establish` (sign-ups stay signed out)
   means the frontend server does not serve this module's frontend (`faq`).
 - `allowedRedirectHosts` for Checkout / billing-portal return URLs: defaults to the DMS `clientBaseUrl` host, a value replaces it (loopback auto-allowed in dev only).
-- A free plan must exist (or `defaultPlanSlug`): registration opens it, and every workspace without a subscription gets it.
+- A free plan must exist (or `defaultPlanSlug`): registration opens it. A workspace without a subscription gets it at its creation,
+  when the default plan changes, or when its Billing page is read, never at startup.
 - Options: `admissionMode` (`open` | `invitation-only`), `registration.paymentMethod` (`required` default | `optional` | `none`),
   `publicScreens.{register,pricing}`, `upcomingInvoicePreviewCacheTtlSeconds`, `reportingCurrency`,
   `stripe.readTimeoutMs` (4000; Stripe reads a page renders) and `stripe.readMaxNetworkRetries` (0).
