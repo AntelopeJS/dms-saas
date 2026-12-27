@@ -3,6 +3,8 @@ import { computed, ref } from 'vue'
 
 const KEY_PREFIX = 'saas.workspace.plan.checkout_pending'
 
+const { t } = useI18n()
+const toast = useToast()
 const errors = useApiErrorPresenter()
 const { prompt, resume, startOver } = usePendingCheckout()
 
@@ -26,10 +28,20 @@ const descriptionKey = computed(() => {
 		: `${KEY_PREFIX}.description_opening`
 })
 
+/** The button stays busy while the browser leaves for Stripe. */
 async function restart(): Promise<void> {
 	isRestarting.value = true
 	try {
-		await startOver()
+		const result = await startOver()
+		if (result?.checkoutUrl) return
+		isRestarting.value = false
+		open.value = false
+		toast.add({
+			title: t('saas.workspace.plan.change_applied'),
+			color: 'success',
+			icon: 'i-ph-check-circle',
+		})
+		void refreshPageBlocks()
 	} catch (error) {
 		errors.presentError(error, { fallbackKey: `${KEY_PREFIX}.restart_error` })
 		isRestarting.value = false
