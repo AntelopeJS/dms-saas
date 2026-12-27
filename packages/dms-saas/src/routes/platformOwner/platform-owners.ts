@@ -1,4 +1,10 @@
-import { Controller, Get, Parameter, Post } from "@antelopejs/interface-api";
+import {
+  Controller,
+  Get,
+  HTTPResult,
+  Parameter,
+  Post,
+} from "@antelopejs/interface-api";
 import { assert } from "@antelopejs/interface-api-util";
 import { Model } from "@antelopejs/interface-database-decorators";
 import { AuthOwnerOnly } from "@antelopejs/interface-dms/auth";
@@ -108,6 +114,7 @@ export class SaasPlatformOwnersController extends Controller(
       "saas.errors.platform_owner.cannot_demote_last_owner",
     );
     await this.userModel.update(userId, { owner: false });
+    await this.restoreLastOwner(userId);
     await syncSeatsAfterPlatformRoleChange(impact.memberWorkspaces);
     await notifyAllPlatformOwners(platformOwnerRemovedSubject, {
       icon: REMOVED_ICON,
@@ -116,5 +123,15 @@ export class SaasPlatformOwnersController extends Controller(
       params: { email: impact.user.email },
     });
     return { userId };
+  }
+
+  /** Two owners demoting each other both count one other owner beforehand. */
+  private async restoreLastOwner(userId: string): Promise<void> {
+    if ((await this.userModel.countOwnersExcluding([])) > 0) return;
+    await this.userModel.update(userId, { owner: true });
+    throw new HTTPResult(
+      HTTP_BAD_REQUEST,
+      "saas.errors.platform_owner.cannot_demote_last_owner",
+    );
   }
 }
