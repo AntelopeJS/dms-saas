@@ -14,6 +14,7 @@ export const covers = [
   "packages/dms-saas/src/workspaces/db/workspace-branding.*.ts",
   "packages/dms-saas/src/workspaces/workspace-glance.ts",
   "packages/dms-saas/src/workspaces/deletion*.ts",
+  "packages/dms-saas/src/workspaces/open-change.ts",
   "packages/dms-saas/src/workspaces/self-serve-creation.ts",
   "packages/dms-saas/src/workspaces/legal-acceptance.ts",
   "packages/dms-saas/src/workspaces/db/legal-acceptance.*.ts",

@@ -16,6 +16,7 @@ import {
 } from "../notifications";
 import { dispatchWorkspaceLifecycle } from "../operator-actions/lifecycle-outbox";
 import { getStripeClient } from "../stripe/client";
+import { assertNoOpenChange } from "./open-change";
 
 const HTTP_NOT_FOUND = 404;
 const HTTP_BAD_REQUEST = 400;
@@ -104,6 +105,7 @@ function assertCanSuspend(
     HTTP_CONFLICT,
     "saas.errors.workspace.already_suspended",
   );
+  assertNoOpenChange(sub, input.operationId);
 }
 
 async function closeWorkspaceAccess(

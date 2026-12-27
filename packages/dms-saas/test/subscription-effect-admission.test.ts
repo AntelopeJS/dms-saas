@@ -346,7 +346,7 @@ describe("subscription effect admission with real Mongo mutations, cancellation 
     });
     await expect(
       requestWorkspaceDeletion(request.tenantId, "owner"),
-    ).rejects.toThrow("different pending transition");
+    ).rejects.toMatchObject({ status: 409 });
     expect(api.cancelSubscription).toHaveBeenCalledTimes(1);
   });
 
