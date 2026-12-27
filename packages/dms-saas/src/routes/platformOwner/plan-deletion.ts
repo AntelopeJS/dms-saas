@@ -341,11 +341,11 @@ export class SaasPlanDeletionController extends Controller(
   ): Promise<RetireImpact> {
     const plan = await this.loadPlan(fromPlanId);
     const usage = await loadPlanUsageRows(fromPlanId);
-    const [rows, targets, hasOpenMigration, scheduled] = await Promise.all([
+    const [rows, targets, hasOpenMigration, scheduledIds] = await Promise.all([
       this.describeWorkspaces(fromPlanId, usage),
       this.retireTargets(fromPlanId),
       this.planMigrationModel.existsUnsettledForPlan(fromPlanId),
-      this.countScheduledChanges(fromPlanId),
+      this.scheduledTenantIds(fromPlanId),
     ]);
     const [firstRenewal, lastRenewal] = renewalRange(rows);
     return {
@@ -358,17 +358,19 @@ export class SaasPlanDeletionController extends Controller(
       firstRenewal,
       lastRenewal,
       rows,
-      scheduled,
+      scheduled: scheduledIds.length,
       targets: targets.map(summarisePlan),
       hasOpenMigration,
     };
   }
 
   /** Workspaces on another plan whose scheduled change lands on this one. */
-  private async countScheduledChanges(planId: string): Promise<number> {
+  private async scheduledTenantIds(planId: string): Promise<string[]> {
     const scheduled =
       await this.tenantSubscriptionModel.findByPendingPlan(planId);
-    return scheduled.filter((row) => row.planId !== planId).length;
+    return scheduled
+      .filter((row) => row.planId !== planId)
+      .map((row) => getRowInstance(row));
   }
 
   private async countRecipients(tenantIds: string[]): Promise<number> {
@@ -420,7 +422,10 @@ export class SaasPlanDeletionController extends Controller(
         fromAccess.permissions,
         toAccess.permissions,
       ),
-      recipients: await this.countRecipients(usage.map((row) => row.tenantId)),
+      recipients: await this.countRecipients([
+        ...usage.map((row) => row.tenantId),
+        ...(await this.scheduledTenantIds(fromPlanId)),
+      ]),
       sample: await this.sampleWorkspace(usage),
     };
   }
