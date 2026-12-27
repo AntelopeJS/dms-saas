@@ -152,20 +152,26 @@ async function markMoved(
 /**
  * Stripe still shows the source plan, or the scheduled switch to it: nothing
  * moved. The pending intent is released, so a retry can run under a new operation.
+ * A workspace that chose another plan before the migration reached it did not
+ * move either.
  */
 async function markNotMoved(
   job: PlanMigration,
   outcome: PlanMigrationTenantOutcome,
   subscription: TenantSubscription,
 ): Promise<void> {
-  assert(
+  const operationId = attemptOperationId(job, outcome);
+  const isPending = subscription.domainTransition?.operationId === operationId;
+  const isOnSource =
     subscription.planId === job.fromPlanId ||
-      subscription.pendingPlanId === job.fromPlanId,
+    subscription.pendingPlanId === job.fromPlanId;
+  const choseAnotherPlan = !isPending && subscription.planId !== job.toPlanId;
+  assert(
+    isOnSource || choseAnotherPlan,
     HTTP_CONFLICT,
     "saas.errors.migration.workspace_changed",
   );
-  const operationId = attemptOperationId(job, outcome);
-  if (subscription.domainTransition?.operationId !== operationId) return;
+  if (!isPending) return;
   await GetModel(TenantSubscriptionModel, outcome.tenantId).completeTransition(
     subscription._id,
     operationId,

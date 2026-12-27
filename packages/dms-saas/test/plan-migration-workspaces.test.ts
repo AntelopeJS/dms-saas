@@ -249,3 +249,29 @@ it("keeps the plan in force until the renewal when a redirected change is settle
     domainTransition: null,
   });
 });
+
+it("settles as not moved a workspace that chose another plan before the migration reached it", async () => {
+  const [from, to, chosen] = [
+    await freePlan(),
+    await freePlan(),
+    await freePlan(),
+  ];
+  const tenantId = await createWorkspace({ planId: from });
+  const migrationId = await createJob(from, to);
+  const model = GetModel(PlanMigrationModel);
+  const begin = model.beginJob.bind(model);
+  vi.spyOn(model, "beginJob").mockImplementationOnce(async (job, snapshot) => {
+    const isAdmitted = await begin(job, snapshot);
+    await GetModel(TenantSubscriptionModel, tenantId).update(tenantId, {
+      planId: chosen,
+    });
+    return isAdmitted;
+  });
+  await processPlanMigrationJob(migrationId);
+  expect((await loadJob(migrationId)).status).toBe("reconciliation_required");
+
+  await settle(migrationId, tenantId, "not_moved");
+
+  expect((await loadJob(migrationId)).status).toBe("failed");
+  expect((await subscriptionOf(tenantId))?.planId).toBe(chosen);
+});
