@@ -33,6 +33,8 @@ import { getRowInstance } from "../utils";
 const ALL_PERMISSIONS = "*";
 const ICON_MIGRATION = "i-ph-stack";
 const PRORATION_BEHAVIOR = "create_prorations" as const;
+const SEAT_BILLING_MODE = "seat";
+const FLAT_QUANTITY = 1;
 const UNKNOWN_FAILURE = "Reconciliation required";
 /** What the owners are told: moved now, or their scheduled change redirected. */
 const MIGRATION_NOTICES = {
@@ -208,7 +210,16 @@ async function changeProviderPlan(work: WorkspaceMigration): Promise<void> {
   await stripe.subscriptions.update(
     subscriptionId,
     {
-      items: [{ id: itemId, price: work.target.stripePriceId }],
+      items: [
+        {
+          id: itemId,
+          price: work.target.stripePriceId,
+          quantity:
+            work.target.billingMode === SEAT_BILLING_MODE
+              ? work.seatQuantity
+              : FLAT_QUANTITY,
+        },
+      ],
       proration_behavior: PRORATION_BEHAVIOR,
     },
     { idempotencyKey: work.operationId },
