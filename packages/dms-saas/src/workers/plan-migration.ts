@@ -540,8 +540,21 @@ export async function processPlanMigrationJob(jobId: string): Promise<void> {
   }
 }
 
+/** A job that cannot start, its target off sale, waits for the next start. */
+async function resumeUnstartedJob(jobId: string): Promise<void> {
+  try {
+    await processPlanMigrationJob(jobId);
+  } catch (error) {
+    Logging.Error(
+      `[dms-saas:plan-migration] migration ${jobId} could not start`,
+      error,
+    );
+  }
+}
+
 /**
- * Resume only unstarted jobs. A running job whose executor is still live in
+ * Resume only unstarted jobs; one that cannot start holds back neither the
+ * others nor the start of the DMS. A running job whose executor is still live in
  * this process is left alone, so the pass is safe to replay on every reload;
  * one without a live executor was interrupted and requires reconciliation.
  */
@@ -549,7 +562,7 @@ export async function resumePendingPlanMigrations(): Promise<void> {
   const model = GetModel(PlanMigrationModel);
   for (const job of await model.findResumable()) {
     if (job.status !== "running") {
-      await processPlanMigrationJob(job._id);
+      await resumeUnstartedJob(job._id);
       continue;
     }
     if (liveExecutors().has(job._id)) continue;

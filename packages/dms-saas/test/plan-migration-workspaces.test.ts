@@ -15,6 +15,7 @@ import { readStripe } from "../src/routes/platformOwner/plan-migration-context";
 import {
   processPlanMigrationJob,
   resolveUncertainWorkspace,
+  resumePendingPlanMigrations,
   type UncertainResolution,
 } from "../src/workers";
 import { useMongoDatabase } from "./helpers/mongo";
@@ -317,4 +318,17 @@ it("drops the cancelled subscription of a workspace settled as moved to a free p
     status: "active",
     stripeSubscriptionId: null,
   });
+});
+
+it("resumes the other migrations when the target of one went off sale", async () => {
+  const blocked = await createJob(
+    await freePlan(),
+    await freePlan({ isActive: false }),
+  );
+  const next = await createJob(await freePlan(), await freePlan());
+
+  await resumePendingPlanMigrations();
+
+  expect((await loadJob(next)).status).toBe("completed");
+  expect((await loadJob(blocked)).status).toBe("pending");
 });
