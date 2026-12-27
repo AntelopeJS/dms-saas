@@ -4,12 +4,14 @@ export type AccessBlockReason =
 	| 'pending_payment'
 	| 'cancelled'
 	| 'deleted'
+	| 'plan_change_blocked'
 	| 'complimentary_expired'
 
 export type AccessTimelineKind =
 	| 'invoice_issued'
 	| 'payment_failed'
 	| 'complimentary_ended'
+	| 'paid_period_ended'
 	| 'suspended'
 	| 'suspended_by_operator'
 	| 'awaiting_payment'
@@ -87,6 +89,7 @@ export const ACCESS_REASON_VIEWS: Record<AccessBlockReason, AccessReasonView> =
 		pending_payment: { status: 'pending_payment', icon: 'i-ph-hourglass' },
 		cancelled: { status: 'cancelled', icon: 'i-ph-archive' },
 		deleted: { status: 'cancelled', icon: 'i-ph-trash' },
+		plan_change_blocked: { status: 'suspended', icon: 'i-ph-warning' },
 		complimentary_expired: { status: 'suspended', icon: 'i-ph-gift' },
 	}
 
@@ -100,6 +103,7 @@ export const TIMELINE_STEP_VIEWS: Record<AccessTimelineKind, TimelineStepView> =
 		invoice_issued: { icon: 'i-ph-receipt', tone: 'neutral' },
 		payment_failed: { icon: 'i-ph-credit-card', tone: 'error' },
 		complimentary_ended: { icon: 'i-ph-gift', tone: 'warning' },
+		paid_period_ended: { icon: 'i-ph-calendar-x', tone: 'warning' },
 		suspended: { icon: 'i-ph-lock-simple', tone: 'error' },
 		suspended_by_operator: { icon: 'i-ph-prohibit', tone: 'error' },
 		awaiting_payment: { icon: 'i-ph-hourglass', tone: 'warning' },
