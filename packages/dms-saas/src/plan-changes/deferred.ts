@@ -211,6 +211,22 @@ function toActivePriceId(
   return stripeSubscription.items.data[0]?.price?.id ?? null;
 }
 
+/**
+ * Whether the subscription bills the plan, on its current price or a former
+ * one: a price edit gives the plan a new Stripe price, while a change
+ * scheduled before it lands on the price it was scheduled with.
+ */
+function billsPlan(
+  stripeSubscription: Stripe.Subscription,
+  plan: Plan,
+): boolean {
+  const price = stripeSubscription.items.data[0]?.price;
+  return (
+    price?.id === plan.paymentProviderRefs?.stripePriceId ||
+    price?.metadata?.planId === plan._id
+  );
+}
+
 function holdsPendingState(stripeSubscription: Stripe.Subscription): boolean {
   return (
     !!stripeSubscription.schedule || stripeSubscription.cancel_at_period_end
@@ -296,7 +312,7 @@ export async function reconcilePendingWithStripe(
 
 /**
  * Applies a parked downgrade once Stripe has actually entered the new phase,
- * recognised by the subscription now billing the pending plan's price.
+ * recognised by the subscription now billing the pending plan.
  */
 export async function applyPendingPlanChangeIfEntered(
   tenantId: string,
@@ -307,9 +323,8 @@ export async function applyPendingPlanChangeIfEntered(
   if (subscription?.guardedPlanChange) return;
   const pendingPlan = await loadPendingPlan(subscription);
   if (!subscription || !pendingPlan) return;
-  const pendingPriceId = pendingPlan.paymentProviderRefs?.stripePriceId;
-  if (!pendingPriceId) return;
-  if (toActivePriceId(stripeSubscription) !== pendingPriceId) return;
+  if (!pendingPlan.paymentProviderRefs?.stripePriceId) return;
+  if (!billsPlan(stripeSubscription, pendingPlan)) return;
   await commitPendingPlan(tenantId, subscription, pendingPlan, {});
 }
 
