@@ -78,6 +78,36 @@ async function mirrored() {
   };
 }
 
+describe("an invoice nobody pays any more", () => {
+  it("is mirrored with the date Stripe voided it", async () => {
+    await deliver("invoice.voided", {
+      status: "void",
+      status_transitions: {
+        finalized_at: null,
+        marked_uncollectible_at: null,
+        paid_at: null,
+        voided_at: ISSUED_AT + 100,
+      },
+    });
+
+    await expect(mirrored()).resolves.toMatchObject({
+      invoice: {
+        status: "void",
+        voidedAt: new Date((ISSUED_AT + 100) * 1000),
+      },
+    });
+  });
+
+  it("stops counting as open once it is written off", async () => {
+    await deliver("invoice.finalized", {});
+    await deliver("invoice.marked_uncollectible", { status: "uncollectible" });
+
+    await expect(mirrored()).resolves.toMatchObject({
+      invoice: { status: "uncollectible" },
+    });
+  });
+});
+
 describe("invoice events Stripe delivers late", () => {
   it("keeps an invoice paid when its finalization arrives after its payment", async () => {
     await deliverPaid();

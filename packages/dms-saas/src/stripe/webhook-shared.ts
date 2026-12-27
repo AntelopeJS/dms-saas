@@ -233,7 +233,7 @@ function toInvoicePayload(invoice: Stripe.Invoice, lines: InvoiceLine[]) {
       invoice.status === "paid" && invoice.status_transitions.paid_at
         ? optionalStripeDate(invoice.status_transitions.paid_at)
         : null,
-    voidedAt: null,
+    voidedAt: optionalStripeDate(invoice.status_transitions.voided_at),
     issuedAt: optionalStripeDate(invoice.created) ?? new Date(),
     updatedAt: new Date(),
   };
@@ -319,7 +319,10 @@ export interface MirroredCreditNote {
 }
 
 export async function mirrorInvoiceFromEvent(
-  event: Stripe.InvoiceCreatedEvent | Stripe.InvoiceFinalizedEvent,
+  event:
+    | Stripe.InvoiceCreatedEvent
+    | Stripe.InvoiceFinalizedEvent
+    | Stripe.InvoiceMarkedUncollectibleEvent,
 ): Promise<MirroredInvoice | null> {
   const invoice = event.data.object;
   const customerId = asCustomerId(invoice.customer);
