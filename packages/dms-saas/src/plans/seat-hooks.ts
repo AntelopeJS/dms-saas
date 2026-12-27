@@ -81,9 +81,9 @@ async function enforceSeatCapacity(
 }
 
 /**
- * Disables the invite action once every seat of the plan is taken, so the
- * admin learns it before filling the form rather than from the refusal of
- * `INVITE_BEING_CREATED`. Reissuing an existing invitation and inviting a
+ * Disables the invite action once every seat of the plan, or of the plan
+ * scheduled after it, is taken, so the admin learns it before filling the form
+ * rather than from the refusal of `INVITE_BEING_CREATED`. Reissuing an existing invitation and inviting a
  * platform owner for support still pass that hook, but are rare enough not to
  * keep the button enabled for them.
  */
@@ -93,9 +93,11 @@ async function resolveInviteSeatAvailability({
   const active = await getActivePlanForTenant(tenantId);
   if (!active) return undefined;
   const occupied = await countOccupiedSeats(tenantId);
-  return hasSeatCapacity(active.plan.maxMembers, occupied)
-    ? undefined
-    : SEAT_LIMIT_INVITE_UNAVAILABLE;
+  const { pendingPlan } = await GetTenantPlanConstraints(tenantId);
+  const hasFreeSeat = [active.plan, pendingPlan].every(
+    (plan) => !plan || hasSeatCapacity(plan.maxMembers, occupied),
+  );
+  return hasFreeSeat ? undefined : SEAT_LIMIT_INVITE_UNAVAILABLE;
 }
 
 /** Bring the billed seat quantity of a per-seat workspace up to date. */

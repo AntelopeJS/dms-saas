@@ -568,4 +568,19 @@ describe("invite action at the plan cap", () => {
 
     await expect(inviteAvailability(tenantId)).resolves.toBeUndefined();
   });
+
+  it("is unavailable once the scheduled plan has no seat left", async () => {
+    const { tenantId } = await createFreeWorkspace();
+    const subscriptions = GetModel(TenantSubscriptionModel, tenantId);
+    const subscription = await subscriptions.findOne();
+    if (!subscription?.planId) throw new Error("Expected the Free plan");
+    await GetModel(PlanModel).update(subscription.planId, { maxMembers: 5 });
+    await subscriptions.update(subscription._id, {
+      pendingPlanId: await insertSingleSeatPlan(),
+    });
+
+    await expect(inviteAvailability(tenantId)).resolves.toEqual(
+      INVITE_UNAVAILABLE,
+    );
+  });
 });
