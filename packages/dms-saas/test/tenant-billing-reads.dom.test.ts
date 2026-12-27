@@ -24,7 +24,10 @@ const PLAN = {
 };
 
 const presentError = vi.fn();
-const confirm = vi.fn(async () => false);
+const confirm = vi.fn(
+  async (_options: { impact: { icon: string; count: string | number }[] }) =>
+    false,
+);
 const refreshStatus = vi.fn();
 
 const global = {
@@ -136,3 +139,42 @@ describe("a billing status that could not be read", () => {
     },
   );
 });
+
+it.each([
+  ["leaves the retention out when it could not be read", null, []],
+  ["states the retention it read", { retentionDays: 30 }, ["30 days"]],
+])(
+  "the cancellation dialog %s",
+  async (_name, currentWorkspace, statedRetention) => {
+    vi.stubGlobal("useBillingStatus", () =>
+      answered({ hasStripeCustomer: true, isTenantOwner: true }),
+    );
+    vi.stubGlobal("useCurrentWorkspace", () => ({
+      workspace: ref(currentWorkspace),
+      load: () =>
+        currentWorkspace
+          ? Promise.resolve()
+          : Promise.reject(new Error("offline")),
+    }));
+    vi.stubGlobal("useI18n", () => ({
+      t: (key: string, params?: { retention?: number }) =>
+        params?.retention === undefined ? key : `${params.retention} days`,
+      locale: ref("en"),
+    }));
+    const card = mount(TenantPlanCard, { global });
+    await flushPromises();
+    await card
+      .findAll("button")
+      .find((button) => button.text().endsWith(".cancel_subscription"))
+      ?.trigger("click");
+    await flushPromises();
+
+    expect(confirm).toHaveBeenCalledTimes(1);
+    const impact = confirm.mock.calls.flatMap(([options]) => options.impact);
+    expect(
+      impact
+        .filter((line) => line.icon === "i-ph-database")
+        .map((line) => line.count),
+    ).toEqual(statedRetention);
+  },
+);
