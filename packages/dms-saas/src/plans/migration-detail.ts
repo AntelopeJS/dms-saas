@@ -78,7 +78,8 @@ function countOf(
 
 /**
  * The counts of a migration: captured, moved, not moved (uncertain, failed
- * or kept), and owners told (moved workspaces when notifying).
+ * or kept), and owners told: when notifying, the workspaces the run moved
+ * itself. Settling an uncertain one by hand tells nobody.
  *
  * @param migration The migration
  */
@@ -94,7 +95,12 @@ export function migrationTotals(migration: PlanMigration): MigrationTotals {
       ? countOf(outcomes, (row) => isUncertainOutcome(row))
       : 0,
     failed: countOf(outcomes, (row) => row.status === "failed"),
-    notified: migration.notifyMembers ? moved : 0,
+    notified: migration.notifyMembers
+      ? countOf(
+          outcomes,
+          (row) => row.status === "succeeded" && !row.resolvedBy,
+        )
+      : 0,
   };
 }
 

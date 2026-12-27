@@ -68,7 +68,7 @@ const STRIPE_REFUSALS = [
   ],
 ] as const;
 
-async function createJob(): Promise<PlanMigration> {
+async function createJob(notifyMembers = false): Promise<PlanMigration> {
   const fromPlanId = randomUUID();
   const toPlanId = randomUUID();
   await GetModel(PlanModel).insert(
@@ -89,7 +89,7 @@ async function createJob(): Promise<PlanMigration> {
     fromPlanId,
     toPlanId,
     status: "pending",
-    notifyMembers: false,
+    notifyMembers,
     totalWorkspaces: 0,
     processedWorkspaces: 0,
     processedTenantIds: [],
@@ -243,6 +243,25 @@ describe("plan migration resolution on the production Mongo provider", () => {
     expect(await subscriptionOf(tenantId)).toMatchObject({
       planId: job.toPlanId,
       domainTransition: null,
+    });
+  });
+
+  it("counts no owner as told of a move settled by hand", async () => {
+    const job = await createJob(true);
+    const tenantId = await createSubscription(job.fromPlanId);
+    failNextMove(tenantId, new Error("Stripe timed out"));
+    await processPlanMigrationJob(job._id);
+
+    await resolveUncertainWorkspace({
+      migrationId: job._id,
+      tenantId,
+      resolution: "moved",
+      operatorId: OPERATOR,
+    });
+
+    expect(migrationTotals(await load(job._id))).toMatchObject({
+      moved: 1,
+      notified: 0,
     });
   });
 
