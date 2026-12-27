@@ -3,7 +3,10 @@ import { GetModel } from "@antelopejs/interface-database-decorators";
 import type { AvailableUpcomingInvoicePreview } from "@antelopejs/interface-dms-saas/billing";
 import { type Plan, PlanModel } from "../db";
 import { normalisedMrr, planUnitAmountMinor } from "../metrics/normalised-mrr";
-import { loadAndValidateTargetPlan } from "../routes/tenant/tenant-plan-ops";
+import {
+  loadAndValidateTargetPlan,
+  planQuantity,
+} from "../routes/tenant/tenant-plan-ops";
 import { getStripeClient } from "../stripe/client";
 import { previewStripePriceChange } from "../stripe/upcoming-invoice";
 import { toAvailablePreview } from "../upcoming-invoice/mapping";
@@ -136,6 +139,7 @@ async function loadUpgradeContext(
 }
 
 async function priceUpgrade(
+  tenantId: string,
   context: UpgradeContext,
   isChargedNow: boolean,
 ): Promise<AvailableUpcomingInvoicePreview> {
@@ -145,6 +149,7 @@ async function priceUpgrade(
     subscriptionId: context.subscriptionId,
     itemId: await subscriptionItemId(context.subscriptionId),
     priceId: context.target.paymentProviderRefs?.stripePriceId ?? "",
+    quantity: await planQuantity(tenantId, context.target),
     prorationDate: now,
   });
   return toAvailablePreview(priced, {
@@ -187,7 +192,7 @@ export async function previewManualUpgrade(
   const context = await loadUpgradeContext(tenantId, targetPlanId);
   const { view, current, target } = context;
   const isChargedNow = current.interval !== target.interval;
-  const preview = await priceUpgrade(context, isChargedNow);
+  const preview = await priceUpgrade(tenantId, context, isChargedNow);
   const seats = view.seats.occupied;
   return {
     ...figuresOf(preview),
