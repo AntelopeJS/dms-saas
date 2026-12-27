@@ -11,6 +11,7 @@ import { addTenantMember, createUser } from "./helpers/dms";
 import { implementNotificationCore } from "./helpers/notification-core";
 import { useLifecycleConsumer } from "./helpers/lifecycle-consumer";
 import { useMongoDatabase } from "./helpers/mongo";
+import { insertPlan } from "./helpers/plans";
 import { useSuiteStripe } from "./helpers/stripe";
 import { insertTenant } from "./helpers/workspaces";
 import { latch } from "./helpers/latch";
@@ -209,5 +210,43 @@ describe("workspace lifecycle ordering", () => {
     });
 
     expect(events).toEqual(["lifecycle", "stripe", "recompute"]);
+  });
+});
+
+describe("the status a reactivation returns a workspace to", () => {
+  it.each([
+    ["waits for the first payment again", false, "pending_payment"],
+    ["opens the paid plan an operator gave", true, "active"],
+  ] as const)("%s", async (_, isComplimentary, expected) => {
+    const { tenantId, input, subscriptions } = await workspace("suspended");
+    const planId = randomUUID();
+    await insertPlan({
+      _id: planId,
+      price: 49,
+      paymentProviderRefs: { stripePriceId: `price_${planId}` },
+    });
+    await subscriptions.update(tenantId, {
+      planId,
+      isComplimentary,
+      stripeSubscriptionId: null,
+    });
+
+    await expect(applyWorkspaceReactivation(input())).resolves.toMatchObject({
+      status: expected,
+    });
+
+    expect((await subscriptions.findOne())?.status).toBe(expected);
+    await expect(applyWorkspaceReactivation(input(2))).resolves.toMatchObject({
+      status: expected,
+    });
+  });
+
+  it("goes back to the trial Stripe still runs", async () => {
+    const { input, stripeUpdate, subscriptions } = await workspace("suspended");
+    stripeUpdate.mockResolvedValue(fromPartial({ status: "trialing" }));
+
+    await applyWorkspaceReactivation(input());
+
+    expect((await subscriptions.findOne())?.status).toBe("trialing");
   });
 });

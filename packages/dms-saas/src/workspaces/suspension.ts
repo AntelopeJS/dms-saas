@@ -1,7 +1,9 @@
+import type Stripe from "stripe";
 import { assert } from "@antelopejs/interface-api-util";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { recomputeTenantBillingState } from "../billing-state";
 import {
+  PlanModel,
   type SubscriptionTransition,
   type TenantSubscription,
   TenantSubscriptionModel,
@@ -22,6 +24,14 @@ const HTTP_CONFLICT = 409;
 const ACTIVE_STATUS: TenantSubscriptionStatus = "active";
 const SUSPENDED_STATUS: TenantSubscriptionStatus = "suspended";
 const CANCELLED_STATUS: TenantSubscriptionStatus = "cancelled";
+const TRIALING_STATUS: TenantSubscriptionStatus = "trialing";
+const PENDING_PAYMENT_STATUS: TenantSubscriptionStatus = "pending_payment";
+/** What a reactivation may leave a workspace in. */
+const REACTIVATED_STATUSES: ReadonlySet<TenantSubscriptionStatus> = new Set([
+  ACTIVE_STATUS,
+  TRIALING_STATUS,
+  PENDING_PAYMENT_STATUS,
+]);
 
 const PAUSE_BEHAVIOR = "void" as const;
 const SUSPEND_ICON = "i-ph-prohibit";
@@ -63,8 +73,8 @@ export async function pauseStripeCollection(
 async function resumeStripeCollection(
   stripeSubscriptionId: string,
   operationId: string,
-): Promise<void> {
-  await getStripeClient().subscriptions.update(
+): Promise<Stripe.Subscription> {
+  return getStripeClient().subscriptions.update(
     stripeSubscriptionId,
     { pause_collection: null },
     { idempotencyKey: `operator-unsuspend:${operationId}` },
@@ -175,18 +185,39 @@ function reactivationIntent(
   };
 }
 
+/**
+ * What a suspended workspace goes back to: its trial while Stripe still runs
+ * it, and the wait for its first payment when it is on a paid plan that no
+ * subscription bills. Active in every other case.
+ *
+ * @param sub The suspended subscription
+ * @param resumed Its Stripe subscription once resumed, when it has one
+ */
+async function statusAfterSuspension(
+  sub: TenantSubscription,
+  resumed: Stripe.Subscription | null,
+): Promise<TenantSubscriptionStatus> {
+  if (resumed)
+    return resumed.status === TRIALING_STATUS ? TRIALING_STATUS : ACTIVE_STATUS;
+  if (sub.isComplimentary || !sub.planId) return ACTIVE_STATUS;
+  const plan = await GetModel(PlanModel).get(sub.planId);
+  return plan?.paymentProviderRefs?.stripePriceId
+    ? PENDING_PAYMENT_STATUS
+    : ACTIVE_STATUS;
+}
+
 async function openWorkspaceAccess(
   tenantId: string,
   sub: TenantSubscription,
-  mustUpdateSubscription: boolean,
+  status: TenantSubscriptionStatus,
   operationId: string,
 ): Promise<void> {
-  if (mustUpdateSubscription) {
+  if (sub.status !== status) {
     await GetModel(TenantSubscriptionModel, tenantId).updateDuringTransition(
       sub._id,
       operationId,
       {
-        status: ACTIVE_STATUS,
+        status,
         operatorSuspendedAt: null,
         updatedAt: new Date(),
       },
@@ -227,7 +258,8 @@ export async function applyWorkspaceReactivation(
   const sub = await ensureTenantSubscription(input.tenantId);
   if (isCancelledUnderSuspension(sub))
     return liftSuspensionOfCancelled(input, sub);
-  const alreadyApplied = sub.status === ACTIVE_STATUS && input.attemptCount > 1;
+  const alreadyApplied =
+    REACTIVATED_STATUSES.has(sub.status) && input.attemptCount > 1;
   assert(
     sub.status === SUSPENDED_STATUS || alreadyApplied,
     HTTP_CONFLICT,
@@ -243,17 +275,15 @@ export async function applyWorkspaceReactivation(
     transition: "reactivation_requested",
     requestedAt: input.requestedAt,
   });
-  if (sub.stripeSubscriptionId) {
-    await resumeStripeCollection(sub.stripeSubscriptionId, input.operationId);
-  }
-  await openWorkspaceAccess(
-    input.tenantId,
-    sub,
-    !alreadyApplied,
-    input.operationId,
-  );
+  const resumed = sub.stripeSubscriptionId
+    ? await resumeStripeCollection(sub.stripeSubscriptionId, input.operationId)
+    : null;
+  const status = alreadyApplied
+    ? sub.status
+    : await statusAfterSuspension(sub, resumed);
+  await openWorkspaceAccess(input.tenantId, sub, status, input.operationId);
   await notifyReactivated(input.tenantId, input.operationId);
-  return { status: ACTIVE_STATUS, effectiveAt: new Date() };
+  return { status, effectiveAt: new Date() };
 }
 
 /** Where a requested suspension or reactivation would take a workspace. */
@@ -285,7 +315,7 @@ export async function checkSuspensionTransition(
   if (isCancelledUnderSuspension(subscription))
     return { status, changed: true };
   assert(
-    status === SUSPENDED_STATUS || status === ACTIVE_STATUS,
+    status === SUSPENDED_STATUS || REACTIVATED_STATUSES.has(status),
     HTTP_CONFLICT,
     "saas.errors.workspace.not_suspended",
   );
