@@ -3,8 +3,13 @@ import { join, relative } from "node:path";
 
 const PACKAGE_ROOT = join(import.meta.dirname, "..", "..");
 const WORKSPACE_ROOT = join(PACKAGE_ROOT, "..", "..");
-const SOURCE =
-  /["']?package["']?\s*:\s*"@antelopejs\/dms-saas"\s*,\s*["']?version["']?\s*:\s*"(?<spec>[^"]*)"/g;
+const PACKAGE_FIELD = String.raw`["']?package["']?\s*:\s*"@antelopejs\/dms-saas"`;
+const VERSION_KEY = String.raw`["']?version["']?\s*:\s*`;
+/** The version next to this module's name, whichever of the two comes first. */
+const SOURCE = new RegExp(
+  String.raw`${VERSION_KEY}"(?<spec>[^"]*)"(?:(?<=${PACKAGE_FIELD}\s*,\s*${VERSION_KEY}"[^"]*")|(?=\s*,\s*${PACKAGE_FIELD}))`,
+  "g",
+);
 const CARET = /^\^(?<major>\d+)\.(?<minor>\d+)\.(?<patch>\d+)$/;
 
 /** A `major.minor.patch` triple of non-negative integers. */
