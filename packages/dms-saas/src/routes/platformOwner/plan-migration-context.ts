@@ -1,3 +1,4 @@
+import type Stripe from "stripe";
 import { assert } from "@antelopejs/interface-api-util";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { UserModel } from "@antelopejs/interface-dms/auth/db";
@@ -165,12 +166,18 @@ export function uncertainView(
   return view;
 }
 
+/**
+ * The plan a Stripe price bills. A price the plan no longer sells is on no
+ * plan row, and still names its plan in its metadata.
+ */
 async function planByStripePrice(
-  priceId: string,
+  price: Stripe.Price,
 ): Promise<MigrationPlanRef | null> {
   const plans = await GetModel(PlanModel).findNotDeleted();
   const plan = plans.find(
-    (row) => row.paymentProviderRefs?.stripePriceId === priceId,
+    (row) =>
+      row.paymentProviderRefs?.stripePriceId === price.id ||
+      row._id === price.metadata.planId,
   );
   return plan ? planRef(plan._id, plan.name) : null;
 }
@@ -196,8 +203,8 @@ async function readStripePlan(
     const subscription = await getStripeClient().subscriptions.retrieve(
       reading.stripeSubscriptionId,
     );
-    const priceId = subscription.items.data[0]?.price.id;
-    const plan = priceId ? await planByStripePrice(priceId) : null;
+    const price = subscription.items.data[0]?.price;
+    const plan = price ? await planByStripePrice(price) : null;
     return {
       ...reading,
       stripePlan: stripeSide(migration, plan),
