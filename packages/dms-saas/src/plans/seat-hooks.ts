@@ -11,6 +11,7 @@ import { RegisterInviteAvailability } from "@antelopejs/interface-dms/invite-ext
 import { UserModel } from "@antelopejs/interface-dms/auth/db";
 import type { Plan } from "../db";
 import { PlanModel, TenantSubscriptionModel } from "../db";
+import { liveStripeSubscriptionId } from "../workspaces/first-payment";
 import { GetTenantPlanConstraints } from "../implementations/dms-saas/plan-changes";
 import {
   isPlatformSupportEntry,
@@ -50,7 +51,10 @@ async function getActivePlanForTenant(
   if (!subscription?.planId) return null;
   const plan = await planModel.get(subscription.planId);
   if (!plan) return null;
-  return { plan, stripeSubscriptionId: subscription.stripeSubscriptionId };
+  return {
+    plan,
+    stripeSubscriptionId: liveStripeSubscriptionId(subscription),
+  };
 }
 
 async function enforceSeatCapacity(

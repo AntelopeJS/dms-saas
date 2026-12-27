@@ -133,3 +133,21 @@ describe("a seat sync that repeats an earlier one", () => {
     expect(item.quantity).toBe(2);
   });
 });
+
+describe("a cancelled per-seat workspace", () => {
+  it("lets a member leave although Stripe refuses to change the ended subscription", async () => {
+    const { tenantId } = workspace;
+    const member = await createUser();
+    await addTenantMember(tenantId, member);
+    await GetModel(TenantSubscriptionModel, tenantId).update(tenantId, {
+      status: "cancelled",
+    });
+    vi.spyOn(stripe.write.subscriptions, "update").mockRejectedValue(
+      new Error(
+        "A canceled subscription can only update its cancellation_details and metadata.",
+      ),
+    );
+
+    await expect(leave(tenantId, member)).resolves.toBeUndefined();
+  });
+});
