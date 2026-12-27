@@ -42,8 +42,9 @@ const currency = computed(() => options.value?.currency ?? 'EUR')
 const amountMinor = computed(() =>
 	amount.value ? toMinorUnits(amount.value, currency.value) : 0,
 )
-const balanceMinor = computed(() =>
-	Math.max(0, -(options.value?.customerBalanceCents ?? 0)),
+/** Credit held, negative when the customer owes: Stripe signs it the other way. */
+const balanceMinor = computed(
+	() => 0 - (options.value?.customerBalanceCents ?? 0),
 )
 const ceilingMinor = computed(() => options.value?.creditCeilingMinor ?? 0)
 const isOverCeiling = computed(() => amountMinor.value > ceilingMinor.value)
