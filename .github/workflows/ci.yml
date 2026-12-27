@@ -56,8 +56,8 @@ jobs:
   # rule of `ci-tier`: the jobs below run in every tier but a draft and the
   # `next` to `main` pull request, on Windows only in `nightly`. `e2e` picks
   # the Playwright journeys: the `@smoke` ones on a pull request,
-  # every one in the merge queue, on a manual run or under the `ci:full`
-  # label, and every one in `shards` runners nightly.
+  # every one on `shards` runners in the merge queue, on a manual run, under
+  # the `ci:full` label and nightly.
   select:
     runs-on: ${{ vars.RUNNER_CI || (github.event.repository.visibility == 'public' && 'ubuntu-latest' || vars.RUNNER_CI_PRIVATE || 'blacksmith-2vcpu-ubuntu-2404') }}
     timeout-minutes: 5
@@ -96,11 +96,13 @@ jobs:
           shard_total=1
           if [[ "$tests" == true ]]; then
             case "$EVENT" in
-              merge_group | workflow_dispatch) e2e=all ;;
-              schedule) e2e=all shards='[1, 2]' shard_total=2 ;;
+              merge_group | workflow_dispatch | schedule) e2e=all ;;
               pull_request) if [[ "$FULL_LABEL" == true ]]; then e2e=all; else e2e=smoke; fi ;;
               *) e2e=smoke ;;
             esac
+          fi
+          if [[ "$e2e" == all ]]; then
+            shards='[1, 2, 3, 4]' shard_total=4
           fi
 
           {
@@ -198,9 +200,10 @@ jobs:
       - run: node .agents/skills/${{ matrix.check }}/check.mjs
 
   # The browser journeys of e2e/ as a Playwright suite, as `select` picks
-  # them: the merge queue runs them on one runner and the nightly run on two
-  # shards. `e2e:build` builds what the run serves, and each runner's global
-  # setup starts one run of the kit on it.
+  # them, on four shards when it picks every one. `e2e:build` builds what the
+  # run serves, and each runner's global setup starts a run of the kit on it
+  # for each Playwright worker. A shard takes one worker: a second one would
+  # build the dashboard again on the same CPUs, for a minute of journeys.
   e2e:
     needs: select
     if: needs.select.outputs.e2e != 'none'
@@ -243,8 +246,11 @@ jobs:
       - if: env.E2E == 'smoke'
         run: pnpm e2e --grep @smoke
       - if: env.E2E == 'all'
-        run: pnpm e2e --shard=${{ matrix.shard }}/${{ env.SHARDS }} --reporter=blob,list,github
+        run: pnpm e2e --workers=1 --shard=${{ matrix.shard }}/${{ env.SHARDS }} --reporter=blob,list,github
         env:
+          # Playwright cuts shards by count: this order gives each of the four
+          # 49 to 60 seconds of journeys, where the declared one gives 40 to 81.
+          DMS_E2E_SHUFFLE: saas-1157
           PLAYWRIGHT_BLOB_OUTPUT_DIR: e2e/blob-report
       - if: always() && env.E2E == 'all'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
