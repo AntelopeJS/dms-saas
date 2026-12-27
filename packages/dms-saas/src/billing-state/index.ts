@@ -1,3 +1,4 @@
+import { Logging } from "@antelopejs/interface-core/logging";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { TenantModel } from "@antelopejs/interface-dms/db";
 import {
@@ -94,6 +95,11 @@ async function publishBillingState(
   );
 }
 
+/**
+ * Publishes every workspace's billing state and directory row. A failure is
+ * logged and isolated to its workspace, so one stuck workspace does not stop
+ * the others; the next run tries it again.
+ */
 export async function recomputeAllTenantBillingStates(): Promise<void> {
   const [tenants, platformOwners] = await Promise.all([
     GetModel(TenantModel).table.pluck("_id").run(),
@@ -101,7 +107,14 @@ export async function recomputeAllTenantBillingStates(): Promise<void> {
   ]);
   for (const tenant of tenants) {
     if (!tenant._id) continue;
-    await publishBillingState(tenant._id, {}, platformOwners);
+    try {
+      await publishBillingState(tenant._id, {}, platformOwners);
+    } catch (error) {
+      Logging.Error(
+        `[dms-saas] failed to recompute the billing state of tenant ${tenant._id}`,
+        error,
+      );
+    }
   }
 }
 
