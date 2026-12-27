@@ -5,6 +5,7 @@ import type Stripe from "stripe";
 import { afterEach, expect, it, vi } from "vitest";
 import { type TenantSubscription, TenantSubscriptionModel } from "../src/db";
 import {
+  applyPendingFreePlanOnCancellation,
   applyPendingPlanChangeIfEntered,
   reconcilePendingWithStripe,
 } from "../src/plan-changes";
@@ -107,5 +108,22 @@ it("keeps a downgrade parked when an event older than it still shows the target 
   expect(await subscriptionOf(tenantId)).toMatchObject({
     planId: pro,
     pendingPlanId: team,
+  });
+});
+
+it("leaves no renewal date on a workspace that landed on a free plan", async () => {
+  const pro = await paidPlan(90);
+  const free = await insertPlan({ _id: randomUUID() });
+  const tenantId = await scheduledDowngrade(pro, free._id, {
+    currentPeriodStart: new Date("2027-01-01T00:00:00.000Z"),
+    currentPeriodEnd: RENEWAL,
+  });
+
+  await applyPendingFreePlanOnCancellation(tenantId);
+
+  expect(await subscriptionOf(tenantId)).toMatchObject({
+    planId: free._id,
+    currentPeriodStart: null,
+    currentPeriodEnd: null,
   });
 });

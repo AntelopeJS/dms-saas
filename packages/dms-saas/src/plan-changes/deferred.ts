@@ -12,6 +12,7 @@ import {
 } from "../plans/seat-capacity";
 import { syncStripeSeatQuantity } from "../plans/seat-sync";
 import { getStripeClient } from "../stripe/client";
+import { NO_SUBSCRIPTION_PERIOD } from "../stripe/payload-shapes";
 import {
   establishPendingTarget,
   pendingTargetOf,
@@ -362,6 +363,7 @@ export async function applyPendingFreePlanOnCancellation(
     : ACTIVE_STATUS;
   await commitPendingPlan(tenantId, subscription, pendingPlan, {
     status: preservedStatus,
+    ...NO_SUBSCRIPTION_PERIOD,
     stripeSubscriptionId: null,
     stripeCheckoutSessionId: null,
   });
