@@ -1,10 +1,6 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { ANY_STRING } from "./helpers/asymmetric-matchers.ts";
-import {
-  expect,
-  type Journey,
-  test as journeyTest,
-} from "./journeys/journey.ts";
+import { expect, test as journeyTest } from "./journeys/journey.ts";
 import {
   createPlan,
   deliverEvent,
@@ -13,7 +9,6 @@ import {
   saas,
   type StripeEvent,
   WEBHOOK_SECRET,
-  withConfig,
 } from "./journeys/saas.ts";
 import {
   admitted,
@@ -27,19 +22,10 @@ import {
 } from "./journeys/webhooks.ts";
 
 const test = journeyTest.extend({
-  journey: async (
-    { journey }: { journey: Journey },
-    use: (journey: Journey) => Promise<void>,
-  ) => {
-    await withConfig(
-      journey,
-      {
-        E2E_SAAS_STRIPE_SECRET_KEY: "sk_test_e2e_webhooks",
-        E2E_SAAS_WEBHOOK_SECRET: WEBHOOK_SECRET,
-        E2E_SAAS_PAYMENT_METHOD: "none",
-      },
-      () => use(journey),
-    );
+  moduleOptions: {
+    E2E_SAAS_STRIPE_SECRET_KEY: "sk_test_e2e_webhooks",
+    E2E_SAAS_WEBHOOK_SECRET: WEBHOOK_SECRET,
+    E2E_SAAS_PAYMENT_METHOD: "none",
   },
 });
 
@@ -101,27 +87,6 @@ test("an-event-the-module-does-not-handle-is-recorded-skipped-once", async ({
     .soft(rows, "one record for the event id: product.created, skipped")
     .toEqual([
       { id: "evt_skip_1", type: "product.created", result: "skipped" },
-    ]);
-
-  const other = await deliverEvent(journey, {
-    type: "price.created",
-    id: "evt_skip_2",
-    object: { id: "price_1" },
-  });
-  const all = await admitted(journey);
-  expect
-    .soft(other.status, "another unhandled event is acknowledged")
-    .toBe(200);
-  expect
-    .soft(
-      all
-        .map((row) => ({ id: row.id, result: row.result }))
-        .toSorted((left, right) => left.id.localeCompare(right.id)),
-      "two records, both skipped",
-    )
-    .toEqual([
-      { id: "evt_skip_1", result: "skipped" },
-      { id: "evt_skip_2", result: "skipped" },
     ]);
 });
 

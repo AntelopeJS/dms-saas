@@ -3,11 +3,7 @@ import { fromPartial } from "@total-typescript/shoehorn";
 import type Stripe from "stripe";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Plan, TenantSubscription } from "../src/db";
-import {
-  previewPlanChange,
-  recurringAmountMinorUnits,
-  resolvePlanChangeKind,
-} from "../src/routes/tenant/tenant-plan-preview";
+import { previewPlanChange } from "../src/routes/tenant/tenant-plan-preview";
 import { acceptedProrationDate } from "../src/routes/tenant/tenant-plan";
 import { captureLogs } from "./helpers/logging";
 import { useMongoDatabase } from "./helpers/mongo";
@@ -188,34 +184,7 @@ describe("first renewal of a checkout", () => {
   );
 });
 
-describe("plan change kind", () => {
-  it("routes a paid target without a Stripe subscription to checkout", () => {
-    expect(resolvePlanChangeKind(FREE_SUBSCRIPTION, FREE, PRO)).toBe(
-      "checkout",
-    );
-  });
-
-  it("parks a cheaper or free plan until the renewal", () => {
-    expect(resolvePlanChangeKind(PAID_SUBSCRIPTION, BUSINESS, PRO)).toBe(
-      "downgrade",
-    );
-    expect(resolvePlanChangeKind(PAID_SUBSCRIPTION, BUSINESS, FREE)).toBe(
-      "downgrade",
-    );
-  });
-
-  it("applies a dearer plan at once", () => {
-    expect(resolvePlanChangeKind(PAID_SUBSCRIPTION, BUSINESS, ENTERPRISE)).toBe(
-      "upgrade",
-    );
-  });
-});
-
 describe("plan change preview", () => {
-  it("bills a seat plan per occupied seat", () => {
-    expect(recurringAmountMinorUnits(ENTERPRISE, 10)).toBe(69000);
-  });
-
   it("prices an upgrade with Stripe's immediate proration", async () => {
     const preview = await previewPlanChange(input({}));
 

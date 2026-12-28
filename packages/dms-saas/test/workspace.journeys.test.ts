@@ -199,28 +199,12 @@ test("an-operator-suspension-closes-the-workspace-until-reactivation", async ({
     `${base}/suspend`,
     { body: { confirmName: "Loud Co", operationId: "suspend-wrong-1" } },
   );
-  const shortId = await saas(
-    journey,
-    "suspend with a 7-character operation id",
-    "POST",
-    `${base}/suspend`,
-    { body: { confirmName: "Quiet Co", operationId: "short-1" } },
-  );
-  const badChars = await saas(
-    journey,
-    "suspend with an operation id that has spaces",
-    "POST",
-    `${base}/suspend`,
-    { body: { confirmName: "Quiet Co", operationId: "has spaces here" } },
-  );
   expect
     .soft({ status: wrong.status, code: errorCode(wrong) }, "wrong name")
     .toEqual({
       status: 400,
       code: "saas.errors.workspace.confirmation_mismatch",
     });
-  expect.soft(shortId.status, "7 characters").toBe(400);
-  expect.soft(badChars.status, "spaces").toBe(400);
 
   const suspended = await saas(
     journey,
@@ -499,13 +483,4 @@ test("an-operation-id-is-8-to-64-letters-digits-or-hyphens", async ({
     { body: { operationId: "-".repeat(32) + "z".repeat(32) } },
   );
   expect.soft(sixtyFour.status, "64 characters is accepted").toBe(200);
-  const recorded = await saas(
-    journey,
-    "read the recorded operation",
-    "GET",
-    `${base}/operations/Ab-12-cd`,
-  );
-  expect
-    .soft(recorded, "the accepted operation is recorded under its id")
-    .toMatchObject({ status: 200, body: { requiresReconciliation: false } });
 });

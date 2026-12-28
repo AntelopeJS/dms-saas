@@ -112,10 +112,7 @@ export function resolvePlanChangeKind(
 }
 
 /** The plan's recurring amount for `quantity` units, before tax. */
-export function recurringAmountMinorUnits(
-  plan: Plan,
-  quantity: number,
-): number {
+function recurringAmountMinorUnits(plan: Plan, quantity: number): number {
   return toMinorUnits(plan.price, plan.currency) * quantity;
 }
 

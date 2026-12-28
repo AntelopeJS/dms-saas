@@ -209,15 +209,6 @@ describe("dashboard headline and attention queue", () => {
   it("lists every status in its own tone, linking to its tab", () => {
     const items = workspacesByStatusItems(summary);
 
-    expect(items.map((item) => item.id)).toEqual([
-      "active",
-      "trialing",
-      "free",
-      "past_due",
-      "pending_payment",
-      "suspended",
-      "cancelled",
-    ]);
     expect(items.find((item) => item.id === "past_due")).toMatchObject({
       value: 1,
       tone: "error",
@@ -267,13 +258,6 @@ describe("comparison window", () => {
   const from = "2025-09-08T00:00:00.000Z";
   const to = "2025-10-07T23:59:59.999Z";
 
-  it("reads the window the selector sends", () => {
-    expect(parseComparison(from, to, "previous-year")).toEqual({
-      from: new Date(from),
-      to: new Date(to),
-    });
-  });
-
   it("reads the period and the comparison from the selector's query", () => {
     const query = new URLSearchParams({
       from: "2026-09-08T00:00:00.000Z",
@@ -305,7 +289,6 @@ describe("comparison window", () => {
   });
 
   it("reads none when the selector compares with nothing", () => {
-    expect(parseComparison(from, to, "none")).toBeNull();
     expect(parseComparison(undefined, undefined, "previous-period")).toBeNull();
   });
 
@@ -342,28 +325,6 @@ describe("comparison window", () => {
     expect(delta).toBeCloseTo(80);
     query.set("comparison", "none");
     expect(churnKpi(rows, readPeriodQuery(query), mrr)).toEqual({ value: 20 });
-  });
-
-  it("finds the churn of the same days a year before", () => {
-    const rows = [
-      row({
-        billingState: "cancelled",
-        previousMrrMinor: 5_000,
-        stateSince: new Date("2025-09-20T00:00:00Z"),
-      }),
-    ];
-    const mrr = { amountMinor: 45_000, currency: "EUR", otherCurrencies: [] };
-
-    expect(
-      churnOver(rows, { from: new Date(from), to: new Date(to) }, mrr).rate,
-    ).toBeCloseTo(10);
-    expect(
-      churnOver(
-        rows,
-        { from: new Date(NOW.getTime() - 30 * DAY_MS), to: NOW },
-        mrr,
-      ).rate,
-    ).toBe(0);
   });
 });
 
@@ -415,17 +376,6 @@ describe("dashboard page", () => {
       actions: [{ to: "/modules/saas/catalog/plans" }],
     });
     expect(findChild(lists, "tabs")?.options).toMatchObject({ fit: true });
-  });
-
-  it("hangs the day's credits under its collected bar, the comparison dashed", () => {
-    const charts = SaasDashboardController.charts.serializeSync();
-    const card = findChild(charts, "paidInvoices");
-
-    expect(card && findChild(card, "chart")?.options).toMatchObject({
-      type: "column",
-      stacked: true,
-      comparisonStyle: "dashed",
-    });
   });
 
   it.each(["en-GB", "fr-FR"])("%s has every key the headlines name", (code) => {

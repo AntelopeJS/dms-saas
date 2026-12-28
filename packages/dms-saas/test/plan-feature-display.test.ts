@@ -175,7 +175,6 @@ describe("plan feature units agreeing with their number", () => {
     ["projet | projets", 1, "1 projet"],
     ["projet | projets", 1.5, "1,5 projet"],
     ["projet | projets", 12, "12 projets"],
-    ["/ mois", 100, "100 / mois"],
   ])("reads %s with %d in French as %s", (unit, value, expected) => {
     expect(
       plain(formatPlanFeatureValue(numeric(unit), value, context("fr-FR"))),

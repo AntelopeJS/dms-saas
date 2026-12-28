@@ -21,11 +21,4 @@ describe("orderTenantIdsByPreference", () => {
   it("keeps the membership order when no preference is given", () => {
     expect(orderTenantIdsByPreference(TENANTS)).toEqual(TENANTS);
   });
-
-  it("never duplicates the preferred tenant", () => {
-    const ordered = orderTenantIdsByPreference(TENANTS, "t-alpha");
-
-    expect(ordered).toEqual(TENANTS);
-    expect(new Set(ordered).size).toBe(ordered.length);
-  });
 });

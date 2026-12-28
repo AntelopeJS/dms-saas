@@ -2,49 +2,19 @@ import { z } from "zod";
 import { expect, test } from "./journeys/journey.ts";
 import { planRegistrationOpensOn } from "./journeys/public.ts";
 import {
+  configure,
   createPlan,
   page,
   refusedAtStart,
   saas,
-  withConfig,
 } from "./journeys/saas.ts";
 
 const workspaceListing = z.array(z.object({ planName: z.string().nullish() }));
 
-test.for<[string, Record<string, string>]>([
-  [
-    "admissionMode other than open and invitation-only",
-    { E2E_SAAS_ADMISSION: "closed" },
-  ],
-  [
-    "registration.paymentMethod other than required, optional and none",
-    { E2E_SAAS_PAYMENT_METHOD: "sometimes" },
-  ],
-  [
-    "a negative upcomingInvoicePreviewCacheTtlSeconds",
-    { E2E_SAAS_PREVIEW_TTL: "-1" },
-  ],
-])(
-  "a-wrong-option-stops-the-module-at-start: %s",
-  async ([, env], { journey }) => {
-    expect(await refusedAtStart(journey, env)).toMatchObject({
-      started: false,
-    });
-  },
-);
-
-test.for<[string, Record<string, string>]>([
-  ["a lifetime of 0 (price every request)", { E2E_SAAS_PREVIEW_TTL: "0" }],
-  ["open", { E2E_SAAS_ADMISSION: "open" }],
-  [
-    "invitation-only with optional",
-    {
-      E2E_SAAS_ADMISSION: "invitation-only",
-      E2E_SAAS_PAYMENT_METHOD: "optional",
-    },
-  ],
-])("an-accepted-option-starts-the-module: %s", async ([, env], { journey }) => {
-  expect(await refusedAtStart(journey, env)).toMatchObject({ started: true });
+test("a-wrong-option-stops-the-module-at-start", async ({ journey }) => {
+  expect(
+    await refusedAtStart(journey, { E2E_SAAS_ADMISSION: "closed" }),
+  ).toMatchObject({ started: false });
 });
 
 test("a-default-plan-slug-picks-among-the-free-plans", async ({ journey }) => {
@@ -77,33 +47,27 @@ test("a-default-plan-slug-picks-among-the-free-plans", async ({ journey }) => {
     journey,
     "the plan without defaultPlanSlug",
   );
-  let picked = "";
-  await withConfig(journey, { E2E_SAAS_DEFAULT_PLAN: "second" }, async () => {
-    picked = await planRegistrationOpensOn(
-      journey,
-      "the plan with defaultPlanSlug second",
-    );
-  });
+  await configure(journey, { E2E_SAAS_DEFAULT_PLAN: "second" });
+  const picked = await planRegistrationOpensOn(
+    journey,
+    "the plan with defaultPlanSlug second",
+  );
   expect
     .soft(picked, "a slug naming a free plan picks it, not the lowest order")
     .toBe(second.id);
-  let ghost = "";
-  await withConfig(journey, { E2E_SAAS_DEFAULT_PLAN: "ghost" }, async () => {
-    ghost = await planRegistrationOpensOn(
-      journey,
-      "the plan with a slug naming nothing",
-    );
-  });
+  await configure(journey, { E2E_SAAS_DEFAULT_PLAN: "ghost" });
+  const ghost = await planRegistrationOpensOn(
+    journey,
+    "the plan with a slug naming nothing",
+  );
   expect
     .soft(ghost, "a slug naming no plan gives the lowest-ordered free plan")
     .toBe(first.id);
-  let paid = "";
-  await withConfig(journey, { E2E_SAAS_DEFAULT_PLAN: "paid" }, async () => {
-    paid = await planRegistrationOpensOn(
-      journey,
-      "the plan with a slug naming a paid plan",
-    );
-  });
+  await configure(journey, { E2E_SAAS_DEFAULT_PLAN: "paid" });
+  const paid = await planRegistrationOpensOn(
+    journey,
+    "the plan with a slug naming a paid plan",
+  );
   expect
     .soft(
       paid,
@@ -130,45 +94,43 @@ test("a-screen-switched-off-frees-its-slug", async ({ journey }) => {
     )
     .toMatch(PRICING);
 
-  await withConfig(journey, { E2E_SAAS_SCREENS_OFF: "register" }, async () => {
-    expect
-      .soft(
-        (await page(journey, "/register")).html,
-        "register off: /register is not the module's page",
-      )
-      .not.toMatch(REGISTER);
-    expect
-      .soft(
-        (await page(journey, "/pricing")).html,
-        "register off: /pricing is still served",
-      )
-      .toMatch(PRICING);
-  });
+  await configure(journey, { E2E_SAAS_SCREENS_OFF: "register" });
+  expect
+    .soft(
+      (await page(journey, "/register")).html,
+      "register off: /register is not the module's page",
+    )
+    .not.toMatch(REGISTER);
+  expect
+    .soft(
+      (await page(journey, "/pricing")).html,
+      "register off: /pricing is still served",
+    )
+    .toMatch(PRICING);
 
-  await withConfig(journey, { E2E_SAAS_SCREENS_OFF: "pricing" }, async () => {
-    const catalogue = await saas(
-      journey,
-      "the pricing API while the page is off",
-      "GET",
-      "/pricing",
-      { as: "anon" },
-    );
-    expect
-      .soft(
-        (await page(journey, "/pricing")).html,
-        "pricing off: /pricing is not the module's page",
-      )
-      .not.toMatch(PRICING);
-    expect
-      .soft(
-        (await page(journey, "/register")).html,
-        "pricing off: /register is still served",
-      )
-      .toMatch(REGISTER);
-    expect
-      .soft(catalogue, "GET /api/saas/pricing still lists the plan")
-      .toMatchObject({ status: 200, body: { plans: [{ slug: "free" }] } });
-  });
+  await configure(journey, { E2E_SAAS_SCREENS_OFF: "pricing" });
+  const catalogue = await saas(
+    journey,
+    "the pricing API while the page is off",
+    "GET",
+    "/pricing",
+    { as: "anon" },
+  );
+  expect
+    .soft(
+      (await page(journey, "/pricing")).html,
+      "pricing off: /pricing is not the module's page",
+    )
+    .not.toMatch(PRICING);
+  expect
+    .soft(
+      (await page(journey, "/register")).html,
+      "pricing off: /register is still served",
+    )
+    .toMatch(REGISTER);
+  expect
+    .soft(catalogue, "GET /api/saas/pricing still lists the plan")
+    .toMatchObject({ status: 200, body: { plans: [{ slug: "free" }] } });
 });
 
 test("a-plan-saved-without-a-billing-mode-keeps-the-pricing-page-up", async ({

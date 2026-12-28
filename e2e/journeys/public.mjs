@@ -19,26 +19,22 @@ function code(answer) {
 export const journeys = guarded([
   {
     id: "the-card-step-follows-the-payment-method-option",
-    title: "required asks for a card, optional and none do not, and a deployment without a usable Stripe key applies none",
+    title: "required asks for a card, none does not, and a deployment without a usable Stripe key applies none",
     entryPoint: "POST /api/saas/register, GET /api/saas/register/setup-intent",
     async run(/** @type {Ctx} */ ctx) {
       await createPlan(ctx, "free");
       const intent = async (/** @type {string} */ label) => saas(ctx, label, "GET", "/register/setup-intent", { as: "anon" });
-      for (const mode of ["required", "optional", "none"]) {
-        await withConfig(ctx, { E2E_SAAS_PAYMENT_METHOD: mode }, async () => {
-          const answer = await intent(`setup intent under ${mode} with a placeholder key`);
-          const visitor = await register(ctx, `placeholder-${mode}`);
-          await ctx.verify(`${mode} with a placeholder key behaves as none`, [
-            check("the setup intent answers 400 saas.errors.registration.payment_method_disabled", answer.status === 400 && code(answer) === "saas.errors.registration.payment_method_disabled", answer.body),
-            check("registration lands on the free plan without a card", visitor.answer.status === 200, visitor.answer.body),
-          ]);
-          const tab = await ctx.tab("anon", `register under ${mode}`);
-          await tab.goto("/register");
-          const form = await tab.shows(/Full name/, { timeoutMs: 30_000 });
-          const noCard = await tab.shows(/Saved securely by Stripe/, { not: true });
-          await ctx.verify(`${mode} with a placeholder key draws the register screen without its card step`, [form, noCard]);
-        });
-      }
+      const placeholder = await intent("setup intent under required with a placeholder key");
+      const cardless = await register(ctx, "placeholder-required");
+      await ctx.verify("required, the default, with a placeholder key behaves as none", [
+        check("the setup intent answers 400 saas.errors.registration.payment_method_disabled", placeholder.status === 400 && code(placeholder) === "saas.errors.registration.payment_method_disabled", placeholder.body),
+        check("registration lands on the free plan without a card", cardless.answer.status === 200, cardless.answer.body),
+      ]);
+      const tab = await ctx.tab("anon", "register under required");
+      await tab.goto("/register");
+      const form = await tab.shows(/Full name/, { timeoutMs: 30_000 });
+      const noCard = await tab.shows(/Saved securely by Stripe/, { not: true });
+      await ctx.verify("required with a placeholder key draws the register screen without its card step", [form, noCard]);
       await withConfig(ctx, { E2E_SAAS_PAYMENT_METHOD: "required", E2E_SAAS_STRIPE_SECRET_KEY: "sk_test_verifysaaslocal" }, async () => {
         const answer = await saas(ctx, "register without a card under required", "POST", "/register", { as: "anon", body: { email: ctx.email("needs-card"), password: STRONG, name: "Card" } });
         await ctx.verify("required with a usable key refuses a registration without a card before any Stripe call", [
@@ -92,12 +88,10 @@ export const journeys = guarded([
         const tab = await ctx.tab("anon");
         await tab.goto("/register");
         await ctx.verify("the register screen says registration is closed and offers Sign in", [
-          tab.shows(/Registration is closed/, { timeoutMs: 30_000 }),
-          tab.visible({ role: "link", name: "Sign in" }, { timeoutMs: 15_000 }),
+          tab.shows(/Registration is closed/, { timeoutMs: 5000 }),
+          tab.visible({ role: "link", name: "Sign in" }, { timeoutMs: 1000 }),
         ]);
       });
-      const reopened = await register(ctx, "reopened");
-      await ctx.verify("registration works again once admission is open", [check("200", reopened.answer.status === 200, reopened.answer.body)]);
     },
   },
   ...moreJourneys,

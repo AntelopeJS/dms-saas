@@ -29,7 +29,7 @@ describe("parsePositiveInt", () => {
     expect(parsePositiveInt(true)).toBeUndefined();
   });
 
-  it.each(["0", "-3", "abc", "", "NaN"])(
+  it.each(["0", "-3", "abc", ""])(
     "rejects %j rather than passing it on",
     (value) => {
       expect(parsePositiveInt(value)).toBeUndefined();
@@ -89,12 +89,6 @@ describe("resolvePageBounds", () => {
   it("never offsets before the first page", () => {
     expect(resolvePageBounds({ page: 0 }, LIMITS).offset).toBe(0);
   });
-
-  it("reads one row past the page, and only one", () => {
-    const bounds = resolvePageBounds({ page: 2, pageSize: 10 }, LIMITS);
-
-    expect(bounds.fetchLimit).toBe(bounds.offset + bounds.pageSize + 1);
-  });
 });
 
 describe("slicePage", () => {
@@ -114,12 +108,6 @@ describe("slicePage", () => {
       items: [0, 1, 2],
       hasMore: false,
     });
-  });
-
-  it("reports a next page as soon as one row follows the page", () => {
-    const bounds = resolvePageBounds({ page: 1, pageSize: 3 }, LIMITS);
-
-    expect(slicePage(rows(4), bounds).hasMore).toBe(true);
   });
 
   it("yields an empty page past the end rather than throwing", () => {

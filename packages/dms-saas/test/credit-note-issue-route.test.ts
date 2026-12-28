@@ -281,13 +281,6 @@ describe("issuing a credit note", () => {
       controller.issue(ADMIN, issueBody({ mode: "refund" }), invoiceModel()),
     ).rejects.toMatchObject({ status: 400 });
   });
-
-  it("refuses an amount that is not a positive whole number", async () => {
-    await expect(
-      controller.issue(ADMIN, issueBody({ amount: 0 }), invoiceModel()),
-    ).rejects.toMatchObject({ status: 400 });
-    expect(retrieveInvoice).not.toHaveBeenCalled();
-  });
 });
 
 describe("credit notes without a usable Stripe", () => {

@@ -93,7 +93,6 @@ export async function createUser(overrides: Partial<User> = {}): Promise<User> {
     email: `${id}@example.test`,
     name: "Suite User",
     language: "en",
-    password: null,
     authKey: randomUUID(),
     isValidated: true,
     owner: false,

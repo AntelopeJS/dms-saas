@@ -60,7 +60,7 @@ const RANGES: readonly Range[] = [
   },
   {
     key: "moneyBackGuaranteeMode",
-    message: "",
+    message: "moneyBackGuaranteeMode",
     cases: [
       ["full", true],
       ["prorated", true],

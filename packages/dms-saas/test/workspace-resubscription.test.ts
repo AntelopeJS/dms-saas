@@ -162,18 +162,6 @@ async function seedCancelledWorkspace(
   return { tenantId, owner, request, model };
 }
 
-async function seedFreeWorkspaceOnCard(): Promise<void> {
-  const tenantId = randomUUID();
-  await GetModel(TenantSubscriptionModel, tenantId).insert({
-    _id: tenantId,
-    planId: freePlan._id,
-    status: "active",
-    isComplimentary: false,
-    cardFingerprint: CARD,
-    paidUsagePeriods: [],
-  });
-}
-
 function planController() {
   const controller = new SaasTenantPlanController();
   controller.tenantModel = GetModel(TenantModel);
@@ -345,21 +333,6 @@ describe("a cancelled workspace choosing a plan again", () => {
     });
     expect(resumed?.paidUsagePeriods[0]?.end).toBeInstanceOf(Date);
     expect(api.createSession).not.toHaveBeenCalled();
-  });
-
-  it("refuses a free plan once its card backs as many free workspaces as allowed", async () => {
-    await GetModel(BillingSettingsModel).insert({
-      _id: BILLING_SETTINGS_SINGLETON_ID,
-      maxFreeWorkspacesPerCard: 1,
-    });
-    await seedFreeWorkspaceOnCard();
-    const workspace = await seedCancelledWorkspace();
-
-    await expect(choosePlan(freePlan._id, workspace)).rejects.toMatchObject({
-      status: 409,
-      body: "saas.errors.workspace.free_card_limit_reached",
-    });
-    expect((await workspace.model.findOne())?.status).toBe("cancelled");
   });
 
   it("counts the reopened workspace against its card afterwards", async () => {

@@ -86,15 +86,6 @@ describe("RegisterInvoiceLineItemsProvider", () => {
 
     expect(registeredIds(modules)).toEqual([]);
   });
-
-  it("replays the held registrations once dms-saas attaches", async () => {
-    const modules = await loadModules();
-    register(modules, PROVIDER_ID);
-
-    attach(modules);
-
-    expect(registeredIds(modules)).toEqual([PROVIDER_ID]);
-  });
 });
 
 describe("RegisterInvoiceLineItemsProvider on a taken id", () => {

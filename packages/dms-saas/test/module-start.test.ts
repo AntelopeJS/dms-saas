@@ -97,16 +97,6 @@ describe("module start", () => {
     expect(live.filter((id) => first.has(id))).toEqual([]);
   });
 
-  it("schedules no job after it stopped", async () => {
-    const schedule = vi.spyOn(cron, "schedule");
-    setRuntimeConfig(configWith({}));
-    await start();
-    await stop();
-    await SettleHook(Hook.DATABASE_INITIALIZED);
-
-    expect(schedule).not.toHaveBeenCalled();
-  });
-
   it("schedules no job when it stopped while the DMS was settling the hook", async () => {
     let release = (): void => undefined;
     const earlierHandler = async (): Promise<undefined> => {

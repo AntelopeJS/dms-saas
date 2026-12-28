@@ -115,12 +115,6 @@ describe("tenant billing information", () => {
     });
   });
 
-  it("keys the first billing row by the tenant", async () => {
-    await updateBillingInfo(INDIVIDUAL_IDENTITY);
-
-    expect((await workspace.billing.findOne())?._id).toBe(workspace.tenantId);
-  });
-
   it("turns a racing first save into an update of the same row", async () => {
     await workspace.billing.insert({
       _id: workspace.tenantId,

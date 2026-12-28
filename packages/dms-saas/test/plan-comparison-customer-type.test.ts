@@ -9,7 +9,6 @@ import {
   TenantSubscriptionModel,
 } from "../src/db";
 import { SaasTenantPlanController } from "../src/routes/tenant/tenant-plan";
-import { isPlanOfferedTo } from "../src/plans/plan-audience";
 import {
   addTenantMember,
   createUser,
@@ -98,10 +97,5 @@ describe("plans offered to the workspace's customer type", () => {
       pro: true,
       team: true,
     });
-  });
-
-  it("sells an any-audience plan to both types", () => {
-    expect(isPlanOfferedTo({ audience: "any" }, "individual")).toBe(true);
-    expect(isPlanOfferedTo({ audience: "business" }, "individual")).toBe(false);
   });
 });

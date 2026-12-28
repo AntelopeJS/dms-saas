@@ -68,7 +68,6 @@ describe("users list unverified tab", () => {
       email: "registered@example.test",
       name: "Registered",
       language: "en",
-      password: null,
       authKey: "registered-key",
       owner: false,
       createdAt: new Date(),

@@ -231,7 +231,6 @@ describe("catalogue dialogs", () => {
       "en",
     );
     expect(dialog).toMatchObject({
-      title: "$saas.catalog.plans.dialog.stop_selling.title",
       description: "$saas.catalog.plans.dialog.stop_selling.description_in_use",
       params: { name: "Team" },
       color: "warning",

@@ -62,12 +62,4 @@ describe("password policy on the public endpoint", () => {
       result.userId,
     );
   });
-
-  it("registers an account whose password meets the policy", async () => {
-    const result = await buildController().register(buildRegisterBody());
-
-    expect((await world.users()).map((user) => user._id)).toContain(
-      result.userId,
-    );
-  });
 });

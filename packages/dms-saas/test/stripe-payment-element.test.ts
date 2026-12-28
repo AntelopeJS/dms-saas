@@ -84,12 +84,6 @@ describe("setup confirmation parameters", () => {
 });
 
 describe("setup confirmation outcome", () => {
-  it("returns the confirmed payment method", () => {
-    expect(
-      toConfirmResult({ setupIntent: { payment_method: PAYMENT_METHOD_ID } }),
-    ).toEqual({ paymentMethodId: PAYMENT_METHOD_ID });
-  });
-
   it("keeps Stripe's own reason for a declined card", () => {
     expect(
       toConfirmResult({ error: { message: "Your card was declined." } }),

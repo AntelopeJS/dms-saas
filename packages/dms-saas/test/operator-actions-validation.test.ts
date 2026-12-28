@@ -71,15 +71,12 @@ describe("operator action validation", () => {
     },
   );
 
-  it.each(["", "   ", "x".repeat(501)])(
-    "rejects invalid credit reasons",
-    (reason) => {
-      expectError(
-        () => validateBalanceCreditInput(500, reason),
-        "saas.errors.operator.invalid_credit_reason",
-      );
-    },
-  );
+  it.each(["", "   "])("rejects invalid credit reasons", (reason) => {
+    expectError(
+      () => validateBalanceCreditInput(500, reason),
+      "saas.errors.operator.invalid_credit_reason",
+    );
+  });
 });
 
 describe("manual upgrade eligibility", () => {

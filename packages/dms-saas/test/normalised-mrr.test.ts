@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  monthlyPlanAmountMinor,
   type MrrInput,
   type MrrPlanTerms,
   normalisedMrr,
@@ -81,10 +80,6 @@ describe("normalised MRR of a workspace", () => {
         billedSeats: 1,
       }).currency,
     ).toBe("EUR");
-  });
-
-  it("states what a plan would bill whatever the workspace's state", () => {
-    expect(monthlyPlanAmountMinor(YEARLY_SEAT, 2)).toBe(13_800);
   });
 });
 

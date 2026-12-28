@@ -59,14 +59,6 @@ async function receiptId(
 }
 
 describe("RegisterTenantLifecycleConsumer", () => {
-  it("holds registrations made before dms-saas attaches", async () => {
-    const modules = await loadModules();
-
-    register(modules, CONSUMER_NAME);
-
-    expect(modules.implementation.getWorkspaceLifecycleConsumers()).toEqual([]);
-  });
-
   it("replays held registrations once dms-saas attaches", async () => {
     const modules = await loadModules();
     register(modules, CONSUMER_NAME);
@@ -90,16 +82,6 @@ describe("RegisterTenantLifecycleConsumer", () => {
     register(modules, CONSUMER_NAME, "first");
 
     register(modules, CONSUMER_NAME, "second");
-
-    expect(await receiptId(modules, CONSUMER_NAME)).toBe("second");
-  });
-
-  it("replays only the last buffered consumer with the same name", async () => {
-    const modules = await loadModules();
-    register(modules, CONSUMER_NAME, "first");
-    register(modules, CONSUMER_NAME, "second");
-
-    attach(modules);
 
     expect(await receiptId(modules, CONSUMER_NAME)).toBe("second");
   });

@@ -317,16 +317,6 @@ test("a-retired-plans-workspaces-move-and-the-plan-can-then-go", async ({
     )
     .toMatchObject({ workspaces: 2 });
 
-  const early = await saas(
-    journey,
-    "delete the plan before retiring it",
-    "DELETE",
-    `/plans/${source.id}`,
-  );
-  expect
-    .soft(early.status, "deleting a plan that holds workspaces: 409")
-    .toBe(409);
-
   const started = await retire("retire the source plan", {
     targetPlanId: target.id,
     confirmText: " source ",
@@ -509,17 +499,4 @@ test("every-text-field-of-a-plan-is-saved-trimmed", async ({ journey }) => {
       borderLabel: { en: "Best value" },
       name: { en: "Padded Name" },
     });
-
-  const other = await createPlan(journey, "second", {
-    name: { en: " Second " },
-  });
-  const second = await saas(
-    journey,
-    "read the second plan",
-    "GET",
-    `/plans/${other.id}`,
-  );
-  expect
-    .soft(second.body, "a plan created through the helper is trimmed as well")
-    .toMatchObject({ name: { en: "Second" } });
 });

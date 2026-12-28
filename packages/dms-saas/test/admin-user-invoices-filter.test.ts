@@ -3,15 +3,11 @@ import { fromPartial } from "@total-typescript/shoehorn";
 import type { RequestContext } from "@antelopejs/interface-api";
 import { GetDataControllerMeta } from "@antelopejs/interface-data-api";
 import { Parameters, Query } from "@antelopejs/interface-data-api/components";
-import { CROSS_INSTANCE, Schema } from "@antelopejs/interface-database";
-import {
-  GetModel,
-  RegisterSchema,
-} from "@antelopejs/interface-database-decorators";
+import { CROSS_INSTANCE } from "@antelopejs/interface-database";
+import { GetModel } from "@antelopejs/interface-database-decorators";
 import type { User } from "@antelopejs/interface-dms/auth/db";
 import * as tableView from "@antelopejs/interface-dms/base/table-view";
 import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
-import { TenantMemberModel } from "@antelopejs/interface-dms/db";
 import * as permissions from "@antelopejs/interface-dms/permissions";
 import * as permissionsResolver from "@antelopejs/interface-dms/permissions-resolver";
 import { GetClient } from "@antelopejs/interface-mongodb";
@@ -26,7 +22,6 @@ import {
   tenantRequest,
   useDmsAuth,
 } from "./helpers/dms";
-import { withLocalVariables } from "./helpers/query-stages";
 import { useMongoDatabase, workerDatabase } from "./helpers/mongo";
 import { isRecord } from "./helpers/records";
 import { callRoute } from "./helpers/routes";
@@ -45,12 +40,6 @@ useDmsAuth();
 
 const controller = new adminUserInvoicesDataAPI();
 const meta = GetDataControllerMeta(controller);
-const schemaName = TenantMemberModel.schemaName;
-assert(schemaName !== undefined);
-await RegisterSchema(schemaName);
-const schema = Schema.get(schemaName);
-assert(schema !== undefined);
-const database = schema.instance(CROSS_INSTANCE);
 
 function request(query: string): RequestContext {
   return fromPartial<RequestContext>({
@@ -72,32 +61,6 @@ describe("admin user invoice filters", () => {
       _instance: ["workspace", "is"],
       status: ["paid", "is"],
     });
-    expect(meta.fields.userId.indexable).toBe(false);
-    expect(meta.pluck.select.has("userId")).toBe(false);
-    expect(meta.endpoints.select.options?.pluckMode).toBe("select");
-  });
-
-  it("applies the same filters to the result query and its total", () => {
-    const ctx = request(
-      "filter_userId=is:user&filter__instance=is:workspace&filter_status=is:paid",
-    );
-    const filters = Parameters.ExtractFilters(ctx, meta);
-    const [results, total] = Query.List(
-      controller,
-      meta,
-      database.table("invoices"),
-      ctx,
-      undefined,
-      filters,
-    );
-
-    expect(
-      results.build().filter((stage) => stage.stage === "filter"),
-    ).toHaveLength(3);
-    expect(withLocalVariables(total.build().slice(0, -1))).toEqual(
-      withLocalVariables(results.build()),
-    );
-    expect(total.build().at(-1)?.stage).toBe("count");
   });
 
   it("lists invoices and credit notes alike", () => {

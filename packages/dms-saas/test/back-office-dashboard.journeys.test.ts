@@ -9,11 +9,11 @@ import {
   putSubscription,
 } from "./journeys/back-office.ts";
 import {
+  configure,
   createPlan,
   fixture,
   register,
   saas,
-  withConfig,
 } from "./journeys/saas.ts";
 
 const suspensionDate = z.object({
@@ -124,26 +124,21 @@ test("the-headline-figures-normalise-and-count-only-paying-workspaces", async ({
 
 test("mrr-is-reported-in-the-configured-currency-only", async ({ journey }) => {
   await seed(journey);
-  await withConfig(
+  await configure(journey, { E2E_SAAS_REPORTING_CURRENCY: "usd" });
+  const headline = await saas(
     journey,
-    { E2E_SAAS_REPORTING_CURRENCY: "usd" },
-    async () => {
-      const headline = await saas(
-        journey,
-        "the headline in usd",
-        "GET",
-        `${DASHBOARD}/headline`,
-      );
-      expect
-        .soft(
-          dashboardItem(headline, "mrr"),
-          "the MRR is in USD (read in upper case) and 0, the EUR amounts are shown apart",
-        )
-        .toMatchObject({
-          value: { params: { value: { currency: "USD", value: 0 } } },
-        });
-    },
+    "the headline in usd",
+    "GET",
+    `${DASHBOARD}/headline`,
   );
+  expect
+    .soft(
+      dashboardItem(headline, "mrr"),
+      "the MRR is in USD (read in upper case) and 0, the EUR amounts are shown apart",
+    )
+    .toMatchObject({
+      value: { params: { value: { currency: "USD", value: 0 } } },
+    });
 });
 
 test("only-the-platform-owner-reads-the-dashboard", async ({ journey }) => {

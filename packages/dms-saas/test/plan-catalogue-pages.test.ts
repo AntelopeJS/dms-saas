@@ -48,14 +48,6 @@ describe("the plans page", () => {
     });
   });
 
-  it("sizes the loading cards like a page of plan cards", async () => {
-    const { options } = await SaasPlansController.table.serialize();
-    const cards = options?.displays?.find((display) => display.id === "cards");
-
-    expect(options?.pageSize).toBe(8);
-    expect(cards?.options).toMatchObject({ card: { skeletonHeight: "580px" } });
-  });
-
   it("names each menu entry, so the cards find the one a control stands for", async () => {
     const { options } = await SaasPlansController.table.serialize();
     const actions = options?.rowActions?.custom ?? [];

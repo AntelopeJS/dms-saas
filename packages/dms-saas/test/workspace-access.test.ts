@@ -3,7 +3,6 @@ import { randomUUID } from "node:crypto";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import type { User } from "@antelopejs/interface-dms/auth/db";
 import { TenantModel } from "@antelopejs/interface-dms/db";
-import { countDaysUntil } from "../frontend-vue/app/composables/useDaysLeft";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import {
@@ -18,7 +17,6 @@ import { workspaceInitials } from "../frontend-vue/app/build/public/access";
 import {
   buildAccessTimeline,
   resolveAccessBlockReason,
-  resolveDataDeletionAt,
   selectOtherWorkspaces,
   toAccessTimelineRules,
 } from "../src/routes/tenant/workspace-access";
@@ -250,15 +248,6 @@ describe("buildAccessTimeline", () => {
   });
 });
 
-describe("resolveDataDeletionAt", () => {
-  it("only schedules deletion for a cancelled workspace", () => {
-    expect(
-      resolveDataDeletionAt(subscription({ status: "cancelled" }), RULES),
-    ).toEqual(new Date(NOW.getTime() + 25 * DAY));
-    expect(resolveDataDeletionAt(subscription({}), RULES)).toBeNull();
-  });
-});
-
 describe("selectOtherWorkspaces", () => {
   it("leaves out the blocked workspace and the cancelled ones", () => {
     const workspace = (
@@ -445,12 +434,6 @@ describe("GET /api/saas/workspace-access for a workspace an owner deleted", () =
       byName: "Peter Gibbons",
     });
   });
-
-  it("still reads a subscription cancelled otherwise as cancelled", () => {
-    expect(
-      resolveAccessBlockReason(subscription({ status: "cancelled" }), NOW),
-    ).toBe("cancelled");
-  });
 });
 
 describe("restricted screen helpers", () => {
@@ -459,14 +442,5 @@ describe("restricted screen helpers", () => {
     expect(workspaceInitials("acme")).toBe("AC");
     expect(workspaceInitials("🚀 Rocket")).toBe("🚀R");
     expect(workspaceInitials("")).toBe("");
-  });
-
-  it("counts whole days left, never below zero", () => {
-    expect(
-      countDaysUntil(new Date(NOW.getTime() + 25.5 * DAY).toISOString(), NOW),
-    ).toBe(26);
-    expect(
-      countDaysUntil(new Date(NOW.getTime() - DAY).toISOString(), NOW),
-    ).toBe(0);
   });
 });

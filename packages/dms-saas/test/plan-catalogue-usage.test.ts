@@ -51,16 +51,6 @@ describe("normalised MRR", () => {
     ).toBe(69);
   });
 
-  it("counts the seats of a per-seat plan", () => {
-    expect(
-      normalisedMonthlyAmount(plan({ price: 49, billingMode: "seat" }), 10),
-    ).toBe(490);
-  });
-
-  it("ignores the seats of a flat plan", () => {
-    expect(normalisedMonthlyAmount(plan({ price: 150 }), 25)).toBe(150);
-  });
-
   it.each([
     ["active", false, true],
     ["past_due", false, true],

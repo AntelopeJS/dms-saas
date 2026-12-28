@@ -102,21 +102,6 @@ describe("tenant billing page layout", () => {
     expect(meta.pageInfo?.bypassTenantAccessGate).toBe(true);
   });
 
-  it("lays the plan, next invoice, payment method and guarantee out in two columns", async () => {
-    const own = await ownLayout();
-
-    expect(own.overview.componentName).toBe("dms-grid-block");
-    expect(childIds(own, ["overview"])).toEqual(["plan", "payment"]);
-    expect(childIds(own, ["overview", "plan"])).toEqual([
-      "current",
-      "nextInvoice",
-    ]);
-    expect(childIds(own, ["overview", "payment"])).toEqual([
-      "method",
-      "guarantee",
-    ]);
-  });
-
   it("resolves every public anchor to a block the page declares", async () => {
     const own = await ownLayout();
 

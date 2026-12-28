@@ -187,9 +187,9 @@ describe("durable operator journal", () => {
       "markSucceeded",
     ).mockRejectedValueOnce(new Error("journal success write failed"));
 
-    await expect(grantBalanceCreditCommand(input)).rejects.toBeInstanceOf(
-      HTTPResult,
-    );
+    await expect(grantBalanceCreditCommand(input)).rejects.toMatchObject({
+      status: 502,
+    });
     expect((await journal())?.status).toBe("reconciliation_required");
     expect(logs.at("ERROR")).toEqual([
       [

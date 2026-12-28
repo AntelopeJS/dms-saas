@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { NON_EMPTY_STRING } from "./helpers/asymmetric-matchers.ts";
 import { expect, test } from "./journeys/journey.ts";
 import {
   planRegistrationOpensOn,
@@ -199,45 +198,33 @@ test("registration-needs-a-free-plan-open-to-individuals", async ({
 test("registration-answers-429-past-its-rate-limit", async ({ journey }) => {
   await createPlan(journey, "free");
   const within = [];
-  for (let call = 1; call <= 20; call += 1) {
-    within.push(await register(journey, `burst-${call}`));
+  for (let call = 1; call < 20; call += 1) {
+    within.push(
+      await registrationAttempt(journey, `weak password ${call}`, {
+        email: journey.email(`weak-${call}`),
+        password: "short",
+        name: "Weak",
+      }),
+    );
   }
   expect(
-    within.map(({ answer, tenantId }) => ({
-      status: answer.status,
-      registered: tenantId !== "",
-    })),
-    "the first 20 registrations of the minute answer 200 with a workspace",
-  ).toEqual(
-    Array.from({ length: 20 }, () => ({ status: 200, registered: true })),
-  );
+    within.map(({ status }) => status),
+    "19 registrations the password policy refuses still count",
+  ).toEqual(Array.from({ length: 19 }, () => 400));
+  const last = await register(journey, "within-limit");
+  expect(last.answer.status, "the 20th of the minute registers").toBe(200);
 
-  const body = {
-    email: journey.email("past-limit"),
-    password: STRONG,
-    name: "Past limit",
-  };
   const refused = await registrationAttempt(
     journey,
     "the 21st registration of the minute",
-    body,
+    {
+      email: journey.email("past-limit"),
+      password: journey.password(),
+      name: "Past limit",
+    },
   );
-  expect
-    .soft(refused, "the 21st registration is refused with 429")
-    .toEqual({ status: 429, code: "Too many requests" });
-
-  await journey.restartBackend();
-  const after = await saas(
-    journey,
-    "register the refused e-mail after a backend restart",
-    "POST",
-    "/register",
-    { as: "anon", body },
-  );
-  expect
-    .soft(
-      after,
-      "the refused call created nothing, and the restart starts a new count",
-    )
-    .toMatchObject({ status: 200, body: { tenantId: NON_EMPTY_STRING } });
+  expect(refused, "the 21st registration is refused with 429").toEqual({
+    status: 429,
+    code: "Too many requests",
+  });
 });

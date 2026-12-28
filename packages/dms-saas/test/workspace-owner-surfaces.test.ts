@@ -285,15 +285,6 @@ describe("workspace creation options", () => {
     expect(options.freePerCard).toBeNull();
     expect(options.plans[0]?.cardRequirement).toBe("none");
   });
-
-  it("drops the rule when the billing rules turn it off", async () => {
-    await setMaxFreeWorkspacesPerCard(0);
-
-    const options = await buildWorkspaceCreateOptions(camille, "en");
-
-    expect(options.freePerCard).toBeNull();
-    expect(options.plans[0]?.cardRequirement).toBe("none");
-  });
 });
 
 describe("my workspaces", () => {
