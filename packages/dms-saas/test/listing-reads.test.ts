@@ -10,6 +10,7 @@ import { UserModel } from "@antelopejs/interface-dms/auth/db";
 import { TenantMemberModel } from "@antelopejs/interface-dms/db";
 import { tenantMembersTableName } from "@antelopejs/interface-dms/db/tables/tenantMembers.table";
 import { assert, beforeAll, describe, expect, it } from "vitest";
+import { creditNotesDataAPI } from "../src/data-api/platformOwner/credit-notes";
 import { featuresDataAPI } from "../src/data-api/platformOwner/features";
 import { invoicesDataAPI } from "../src/data-api/platformOwner/invoices";
 import { saasUsersDataAPI } from "../src/data-api/platformOwner/users";
@@ -19,6 +20,7 @@ import {
   creditNotesTableName,
   FeatureModel,
   InvoiceModel,
+  invoicesTableName,
   plansTableName,
   SegmentModel,
   TenantBillingStateModel,
@@ -227,5 +229,38 @@ describe("the invoices listing", () => {
 
     expect(rows.map((row) => row.credited)).toEqual([-750, null, null, -100]);
     expect(gate.reads(creditNotesTableName) - creditNotes).toBe(1);
+  });
+});
+
+describe("the credit notes listing", () => {
+  it("reads the invoices of every row at once, each in its note's workspace", async () => {
+    const controller = new creditNotesDataAPI();
+    controller.model = GetModel(CreditNoteModel, CROSS_INSTANCE);
+    await GetModel(InvoiceModel, "acme").insert([
+      { _id: "credited", documentType: "invoice", number: "A-1" },
+      { _id: "credited-draft", documentType: "invoice", number: null },
+    ]);
+    const notes = [
+      { tenantId: "acme", _id: "acme-note", invoiceId: "credited" },
+      { tenantId: "acme", _id: "draft-note", invoiceId: "credited-draft" },
+      { tenantId: "globex", _id: "gone-note", invoiceId: "credited-gone" },
+      { tenantId: "initech", _id: "stray-note", invoiceId: "credited" },
+    ];
+    for (const { tenantId, _id, invoiceId } of notes)
+      await GetModel(CreditNoteModel, tenantId).insert({ _id, invoiceId });
+    const invoices = gate.reads(invoicesTableName);
+
+    const rows = await listRows(
+      controller,
+      notes.map(({ _id }) => _id),
+    );
+
+    expect(rows.map((row) => row.invoiceNumber)).toEqual([
+      "A-1",
+      null,
+      null,
+      null,
+    ]);
+    expect(gate.reads(invoicesTableName) - invoices).toBe(1);
   });
 });

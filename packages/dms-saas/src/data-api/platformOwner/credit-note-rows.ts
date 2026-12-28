@@ -1,3 +1,4 @@
+import { CROSS_INSTANCE } from "@antelopejs/interface-database";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { type CreditNote, InvoiceModel } from "../../db";
 import {
@@ -6,6 +7,8 @@ import {
 } from "../../operator-billing/credit-note-request";
 import { AUTO_PRORATA_METADATA_KEY } from "../../stripe/webhook-handlers";
 import { isString } from "../../utils/primitive-guards";
+import { INSTANCE_FIELD } from "../../utils/row-instance";
+import { batchRead } from "../../utils/shared-read";
 
 interface CreditNoteRowInstance {
   table: CreditNote;
@@ -89,6 +92,26 @@ export function creditNoteIssuer(
   return metadataText(row.metadata, CREDIT_NOTE_METADATA.issuedByName) ?? "";
 }
 
+interface CreditedInvoice {
+  tenantId: string;
+  number: string | null;
+}
+
+const readCreditedInvoice = batchRead(async (invoiceIds) => {
+  const workspaces = await GetModel(InvoiceModel, CROSS_INSTANCE)
+    .table.getAll(invoiceIds)
+    .group(INSTANCE_FIELD, (invoices, tenantId) => ({
+      tenantId: tenantId.cast<string>(),
+      invoices: invoices.pluck("_id", "number"),
+    }))
+    .run();
+  return new Map<string, CreditedInvoice>(
+    workspaces.flatMap(({ tenantId, invoices }) =>
+      invoices.map(({ _id, number }) => [_id, { tenantId, number }]),
+    ),
+  );
+});
+
 /**
  * The number of the invoice a credit note corrects.
  *
@@ -99,6 +122,7 @@ export async function creditedInvoiceNumber(
   tenantId: string,
   invoiceId: string,
 ): Promise<string | null> {
-  const invoice = await GetModel(InvoiceModel, tenantId).get(invoiceId);
-  return invoice?.number ?? null;
+  const invoice = await readCreditedInvoice(invoiceId);
+  if (invoice?.tenantId !== tenantId) return null;
+  return invoice.number ?? null;
 }
