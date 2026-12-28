@@ -9,6 +9,8 @@ import {
   PlanModel,
   TenantBillingStateModel,
   TenantSubscriptionModel,
+  type TenantSubscriptionStatus,
+  tenantSubscriptionsTableName,
 } from "../src/db";
 import {
   ensureDefaultSubscription,
@@ -18,10 +20,12 @@ import {
 } from "../src/workspaces/default-plan";
 import { captureLogs } from "./helpers/logging";
 import { useMongoDatabase } from "./helpers/mongo";
+import { useQueryGate } from "./helpers/query-gate";
 import { lineUpInserts } from "./helpers/replicas";
 
 useMongoDatabase();
 const logs = captureLogs();
+const gate = useQueryGate();
 
 function plan(overrides: Partial<Plan>): Plan {
   return fromPartial<Plan>({
@@ -74,6 +78,17 @@ async function addTenants(...tenantIds: string[]): Promise<void> {
       updatedAt: now,
     })),
   );
+}
+
+async function subscribe(
+  tenantId: string,
+  status: TenantSubscriptionStatus,
+): Promise<void> {
+  await GetModel(TenantSubscriptionModel, tenantId).insert({
+    _id: tenantId,
+    planId: "pro",
+    status,
+  });
 }
 
 async function subscriptionsOf(tenantId: string) {
@@ -217,6 +232,40 @@ describe("catalogue writes that change the default plan", () => {
     expect(await subscriptionsOf(paying)).toEqual([
       expect.objectContaining({ planId: "pro" }),
     ]);
+  });
+
+  it("read the subscriptions once instead of visiting each covered workspace", async () => {
+    const [paying, cancelled] = [randomUUID(), randomUUID()];
+    await addTenants(paying, cancelled);
+    await publishCatalogue([PAID]);
+    await subscribe(paying, "active");
+    await subscribe(cancelled, "cancelled");
+    const readsBefore = gate.reads(tenantSubscriptionsTableName);
+
+    await withDefaultPlanChange(async () => {
+      await GetModel(PlanModel).insert(FREE);
+    });
+
+    expect(gate.reads(tenantSubscriptionsTableName) - readsBefore).toBe(1);
+  });
+
+  it("leave a workspace with a cancelled subscription alone and cover a plan-less one", async () => {
+    const [cancelled, planLess] = [randomUUID(), randomUUID()];
+    await addTenants(cancelled, planLess);
+    await publishCatalogue([PAID]);
+    await subscribe(cancelled, "cancelled");
+
+    await withDefaultPlanChange(async () => {
+      await GetModel(PlanModel).insert(FREE);
+    });
+
+    expect(await subscriptionsOf(cancelled)).toEqual([
+      expect.objectContaining({ planId: "pro", status: "cancelled" }),
+    ]);
+    expect(await subscriptionsOf(planLess)).toEqual([
+      expect.objectContaining({ planId: "free", status: "active" }),
+    ]);
+    expect(await recomputedTenants()).toEqual([planLess]);
   });
 
   it("attach nothing when the write leaves the default plan as it was", async () => {

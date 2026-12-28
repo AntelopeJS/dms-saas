@@ -1,4 +1,5 @@
 import { Logging } from "@antelopejs/interface-core/logging";
+import { CROSS_INSTANCE } from "@antelopejs/interface-database";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { TenantModel } from "@antelopejs/interface-dms/db";
 import { runTenantLifecycleOperation } from "@antelopejs/interface-dms/tenant-lifecycle";
@@ -15,6 +16,7 @@ import { isFreePlan } from "./free-plan";
 
 const LOG_PREFIX = "[dms-saas:default-plan]";
 const ACTIVE_STATUS = "active" as const;
+const INSTANCE_FIELD = "_instance";
 /**
  * A workspace that falls back on the default plan has no billing identity yet,
  * so a plan reserved to businesses cannot be the one it lands on.
@@ -161,11 +163,28 @@ async function attachToTenant(tenantId: string, plan: Plan): Promise<boolean> {
   }
 }
 
+/** The workspaces holding a subscription row, whatever its status. */
+async function loadCoveredTenantIds(): Promise<Set<string>> {
+  const rows = await GetModel(TenantSubscriptionModel, CROSS_INSTANCE)
+    .table.group(INSTANCE_FIELD, (_subscriptions, tenantId) => ({
+      tenantId: tenantId.cast<string>(),
+    }))
+    .run();
+  return new Set(rows.map(({ tenantId }) => tenantId));
+}
+
 async function attachToUncoveredWorkspaces(plan: Plan): Promise<number> {
-  const tenants = await GetModel(TenantModel).table.pluck("_id").run();
+  const [tenants, covered] = await Promise.all([
+    GetModel(TenantModel).table.pluck("_id").run(),
+    loadCoveredTenantIds(),
+  ]);
   let attachedCount = 0;
   for (const tenant of tenants) {
-    if (tenant._id && (await attachToTenant(tenant._id, plan))) {
+    if (
+      tenant._id &&
+      !covered.has(tenant._id) &&
+      (await attachToTenant(tenant._id, plan))
+    ) {
       attachedCount++;
     }
   }
