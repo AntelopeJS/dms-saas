@@ -4,7 +4,7 @@ import {
   CREDIT_NOTE_METADATA,
   CREDIT_REASONS,
 } from "../../operator-billing/credit-note-request";
-import { AUTO_PRORATA_METADATA_KEY } from "../../stripe/webhook-handlers";
+import { AUTO_PRORATA_METADATA_KEY } from "../../stripe/cancellation-prorata";
 import { isString } from "../../utils/primitive-guards";
 
 interface CreditNoteRowInstance {
