@@ -46,12 +46,16 @@ function isGranted(id: string): boolean {
 }
 
 const grantedCount = computed(() => allIds.value.filter(isGranted).length)
-const delta = computed(() => {
-	const before = new Set(props.own)
-	const added = [...draft.value].filter((id) => !before.has(id)).length
-	const removed = props.own.filter((id) => !draft.value.has(id)).length
-	return added - removed
-})
+
+/** The permissions the plan holds itself: those its parent grants are not saved. */
+function withoutInherited(ids: Iterable<string>): string[] {
+	return [...new Set(ids)].filter((id) => !inheritedSet.value.has(id))
+}
+
+const delta = computed(
+	() =>
+		withoutInherited(draft.value).length - withoutInherited(props.own).length,
+)
 
 function groupRows(group: PermissionRow): PermissionRow[] {
 	return rows.value.filter(
@@ -102,10 +106,7 @@ function toggleRow(row: PermissionRow, value: boolean | 'indeterminate'): void {
 }
 
 function apply(): void {
-	emit(
-		'apply',
-		[...draft.value].filter((id) => !inheritedSet.value.has(id)),
-	)
+	emit('apply', withoutInherited(draft.value))
 	open.value = false
 }
 </script>

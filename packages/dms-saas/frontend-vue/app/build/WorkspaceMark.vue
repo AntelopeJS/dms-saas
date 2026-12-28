@@ -27,7 +27,8 @@ watch(
 )
 
 function initialOf(name: string): string {
-	return (name.trim()[0] ?? '?').toUpperCase()
+	const [initial = '?'] = name.trim()
+	return initial.toUpperCase()
 }
 </script>
 

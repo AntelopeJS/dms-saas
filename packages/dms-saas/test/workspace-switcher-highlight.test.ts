@@ -11,6 +11,23 @@ describe("workspace switcher search highlight", () => {
     ]);
   });
 
+  it("marks the letters that matched after one that lowers to two", () => {
+    expect(highlightParts("İstanbul Ofis", "ofis")).toEqual([
+      { text: "İstanbul ", isMatch: false },
+      { text: "Ofis", isMatch: true },
+    ]);
+  });
+
+  it("reads the query as text, not as a pattern", () => {
+    expect(highlightParts(String.raw`a.b (C:\x)`, String.raw`(c:\X)`)).toEqual([
+      { text: "a.b ", isMatch: false },
+      { text: String.raw`(C:\x)`, isMatch: true },
+    ]);
+    expect(highlightParts("axb", "a.b")).toEqual([
+      { text: "axb", isMatch: false },
+    ]);
+  });
+
   it("leaves the text whole without a query or a match", () => {
     expect(highlightParts("Globex", "  ")).toEqual([
       { text: "Globex", isMatch: false },

@@ -457,6 +457,7 @@ describe("restricted screen helpers", () => {
   it("draws two-letter workspace tiles", () => {
     expect(workspaceInitials("Northwind Traders")).toBe("NT");
     expect(workspaceInitials("acme")).toBe("AC");
+    expect(workspaceInitials("🚀 Rocket")).toBe("🚀R");
     expect(workspaceInitials("")).toBe("");
   });
 

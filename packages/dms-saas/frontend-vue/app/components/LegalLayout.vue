@@ -94,7 +94,7 @@ const metaLine = computed(() => {
 	if (stamp.value?.updatedAt) {
 		parts.push(
 			t('saas.public.legal.last_updated', {
-				date: formatDate(stamp.value.updatedAt),
+				date: formatDay(stamp.value.updatedAt),
 			}),
 		)
 	}
@@ -121,14 +121,12 @@ function relatedMeta(field: LegalDocumentField): string | null {
 		? legalDocumentStamp(payload.value, field).updatedAt
 		: null
 	return updatedAt
-		? t('saas.public.legal.updated_on', { date: formatDate(updatedAt) })
+		? t('saas.public.legal.updated_on', { date: formatDay(updatedAt) })
 		: null
 }
 
-function formatDate(value: string): string {
-	return new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium' }).format(
-		new Date(value),
-	)
+function formatDay(value: string): string {
+	return formatDate(value, locale.value, { dateStyle: 'medium' }) ?? ''
 }
 
 function print(): void {
@@ -258,7 +256,7 @@ onMounted(() => {
 					{{
 						$t('saas.public.legal.effective', {
 							version: String(stamp.version),
-							date: formatDate(stamp.updatedAt),
+							date: formatDay(stamp.updatedAt),
 						})
 					}}
 				</p>

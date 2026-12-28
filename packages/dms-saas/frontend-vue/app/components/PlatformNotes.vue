@@ -107,7 +107,7 @@ function initialsOf(note: PlatformNote): string {
 		.split(/[\s.@_-]+/)
 		.filter(Boolean)
 		.slice(0, MAX_INITIALS)
-		.map((word) => word.charAt(0).toLocaleUpperCase())
+		.map(([initial = '']) => initial.toLocaleUpperCase())
 		.join('')
 }
 

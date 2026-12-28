@@ -246,7 +246,6 @@ function formatPrice(value: number, context: PlanFeatureFormatContext): string {
 	return new Intl.NumberFormat(context.locale, {
 		style: 'currency',
 		currency: context.currency.toUpperCase(),
-		minimumFractionDigits: MIN_PRICE_FRACTION_DIGITS,
 		maximumFractionDigits: priceFractionDigits(value),
 	}).format(value)
 }

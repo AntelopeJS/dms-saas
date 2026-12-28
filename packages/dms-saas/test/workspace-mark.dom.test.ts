@@ -21,6 +21,13 @@ describe("WorkspaceMark", () => {
     expect(mark.text()).toBe("A");
   });
 
+  it("shows a whole emoji as the initial", () => {
+    const mark = mount(WorkspaceMark, {
+      props: { name: " 🚀 Rocket", logoUrl: null },
+    });
+    expect(mark.text()).toBe("🚀");
+  });
+
   it("keeps the logo while it is still loading", () => {
     vi.spyOn(HTMLImageElement.prototype, "complete", "get").mockReturnValue(
       false,

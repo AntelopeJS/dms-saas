@@ -4,25 +4,18 @@ export interface HighlightPart {
 	isMatch: boolean
 }
 
+const PATTERN_CHARACTERS = /[$()*+.?[\\\]^{|}]/g
+
 /**
  * Splits a text around every case-insensitive occurrence of a needle, so a
  * search result can mark what matched.
  */
 export function highlightParts(text: string, needle: string): HighlightPart[] {
-	const query = needle.trim().toLowerCase()
+	const query = needle.trim()
 	if (!query) return [{ text, isMatch: false }]
-	const parts: HighlightPart[] = []
-	const lower = text.toLowerCase()
-	let cursor = 0
-	let found = lower.indexOf(query, cursor)
-	while (found !== -1) {
-		if (found > cursor)
-			parts.push({ text: text.slice(cursor, found), isMatch: false })
-		parts.push({ text: text.slice(found, found + query.length), isMatch: true })
-		cursor = found + query.length
-		found = lower.indexOf(query, cursor)
-	}
-	if (cursor < text.length)
-		parts.push({ text: text.slice(cursor), isMatch: false })
-	return parts
+	const literal = query.replace(PATTERN_CHARACTERS, String.raw`\$&`)
+	return text
+		.split(new RegExp(`(${literal})`, 'giu'))
+		.map((part, index) => ({ text: part, isMatch: index % 2 === 1 }))
+		.filter((part) => part.text)
 }
