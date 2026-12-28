@@ -58,7 +58,7 @@ export interface ActivityOptions {
 interface ActivityEntry {
   kind: EntryKind;
   at: Date;
-  item: ActivityFeedItem;
+  item: ActivityFeedItem & { id: string };
 }
 
 interface DocumentLook {
@@ -335,7 +335,10 @@ function withTrailingDay(entry: ActivityEntry, now?: Date): ActivityFeedItem {
   return { ...entry.item, time: trailingDay(entry.at, now) };
 }
 
-/** The feed, newest first, of the kind asked, cut at the limit. */
+/**
+ * The feed, newest first then by entry id, of the kind asked, cut at the
+ * limit.
+ */
 export function buildActivityFeed(
   sources: ActivitySources,
   options: ActivityOptions,
@@ -350,7 +353,11 @@ export function buildActivityFeed(
   return entries
     .filter((entry): entry is ActivityEntry => entry !== null)
     .filter((entry) => options.kind === "all" || entry.kind === options.kind)
-    .sort((left, right) => right.at.getTime() - left.at.getTime())
+    .sort(
+      (left, right) =>
+        right.at.getTime() - left.at.getTime() ||
+        left.item.id.localeCompare(right.item.id),
+    )
     .slice(0, options.limit)
     .map((entry) => withTrailingDay(entry, options.now));
 }

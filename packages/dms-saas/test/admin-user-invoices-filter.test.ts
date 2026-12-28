@@ -26,6 +26,7 @@ import {
   tenantRequest,
   useDmsAuth,
 } from "./helpers/dms";
+import { withLocalVariables } from "./helpers/query-stages";
 import { useMongoDatabase, workerDatabase } from "./helpers/mongo";
 import { isRecord } from "./helpers/records";
 import { callRoute } from "./helpers/routes";
@@ -93,7 +94,9 @@ describe("admin user invoice filters", () => {
     expect(
       results.build().filter((stage) => stage.stage === "filter"),
     ).toHaveLength(3);
-    expect(total.build().slice(0, -1)).toEqual(results.build());
+    expect(withLocalVariables(total.build().slice(0, -1))).toEqual(
+      withLocalVariables(results.build()),
+    );
     expect(total.build().at(-1)?.stage).toBe("count");
   });
 

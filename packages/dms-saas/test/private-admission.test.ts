@@ -8,6 +8,7 @@ import {
   TenantMemberModel,
   UserInviteModel,
 } from "@antelopejs/interface-dms/db";
+import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
 import { inviteUserToTenant } from "@antelopejs/interface-dms/invites";
 import { resolveRequestTenantId } from "@antelopejs/interface-dms/request-tenant";
 import * as auth from "@antelopejs/interface-dms/auth";
@@ -30,6 +31,7 @@ import { SaasTenantPlanController } from "../src/routes/tenant/tenant-plan";
 import { SaasWorkspacesAdminController } from "../src/routes/platformOwner/workspaces-admin";
 import { defined } from "./helpers/defined";
 import {
+  addTenantMember,
   applyDmsConfig,
   createUser,
   dmsImplementation,
@@ -235,6 +237,7 @@ async function createInvitedOwnerWorkspace() {
     isDeleted: false,
   });
   const admin = await createUser({ owner: true });
+  await addTenantMember(DEFAULT_TENANT_ID, admin, true);
   const controller = new SaasWorkspacesAdminController();
   controller.planModel = plans;
   controller.tenantModel = GetModel(TenantModel);
