@@ -67,8 +67,8 @@ describe("workspaces table tab counters", () => {
   const entry = meta.endpoints.countBatch;
 
   it("mounts the DMS batch count route", () => {
-    expect(entry?.callback).toBe(
-      tableViewBase.TableViewRoutes.CountBatch.callback,
+    expect(entry?.callback.args).toBe(
+      tableViewBase.TableViewRoutes.CountBatch.callback.args,
     );
     expect(entry?.endpoint).toBe(BATCH_ENDPOINT);
     expect(entry?.callback.method).toBe("get");

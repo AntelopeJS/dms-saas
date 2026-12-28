@@ -6,6 +6,7 @@ import {
 import {
   Access,
   AccessMode,
+  Filter,
   Joined,
   Listable,
   ModelReference,
@@ -40,6 +41,11 @@ import {
   creditNoteRow,
 } from "./credit-note-rows";
 import { HiddenStringFilter } from "@antelopejs/interface-dms-saas/hidden-filter";
+import {
+  matchesWorkspaceSearch,
+  withWorkspaceSearch,
+  withWorkspaceSearchBatch,
+} from "./workspace-search";
 
 const COLUMN = "$saas.operator_billing.credit_notes.column";
 
@@ -68,17 +74,21 @@ export class creditNotesDataAPI extends DataController(
   CreditNote,
   {
     get: TableViewRoutes.Get,
-    list: TableViewRoutes.List,
-    select: TableViewRoutes.Select,
-    count: TableViewRoutes.Count,
-    countBatch: TableViewRoutes.CountBatch,
+    list: withWorkspaceSearch(TableViewRoutes.List),
+    select: withWorkspaceSearch(TableViewRoutes.Select),
+    count: withWorkspaceSearch(TableViewRoutes.Count),
+    countBatch: withWorkspaceSearchBatch(TableViewRoutes.CountBatch),
     ...TableViewRoutes.ExportRoutes,
+    exportStart: withWorkspaceSearch(TableViewRoutes.ExportRoutes.exportStart),
   },
   Controller("/api/saas/tables/credit-notes"),
 ) {
   @ModelReference()
   @Model(CreditNoteModel, CROSS_INSTANCE)
   declare model: CreditNoteModel;
+
+  @Filter(matchesWorkspaceSearch)
+  declare workspaceSearch: string;
 
   @Select()
   @Listable()

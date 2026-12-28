@@ -26,6 +26,7 @@ export const covers = [
   "packages/dms-saas/src/pages/platform/workspaces/**",
   "packages/dms-saas/src/data-api/platformOwner/workspaces.ts",
   "packages/dms-saas/src/data-api/platformOwner/workspace-cells.ts",
+  "packages/dms-saas/src/data-api/platformOwner/workspace-search.ts",
   "packages/dms-saas/src/data-api/platformOwner/members.ts",
   "packages/dms-saas/src/data-api/platformOwner/invitations.ts",
   "packages/dms-saas/src/data-api/platformOwner/table-scope.ts",
