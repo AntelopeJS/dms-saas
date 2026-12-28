@@ -268,6 +268,22 @@ describe("plans synced before the terms were recorded", () => {
   });
 });
 
+it.each([
+  ["HUF", 150_000],
+  ["ISK", 150_000],
+  ["JPY", 1500],
+])("bills a plan of 1500 %s at 1500", async (currency, unitAmount) => {
+  await store(seededPlan({ price: 1500, currency }));
+
+  await syncStored("cloud-plan-hobby");
+
+  const { stripePriceId } = await refsOf("cloud-plan-hobby");
+  expect(fake.prices.get(stripePriceId ?? "")).toMatchObject({
+    unit_amount: unitAmount,
+    currency: currency.toLowerCase(),
+  });
+});
+
 describe("plans that stay off Stripe", () => {
   it("leaves a plan priced 0 alone", async () => {
     const plan = await store(seededPlan({ _id: "cloud-plan-free", price: 0 }));

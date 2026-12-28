@@ -8,6 +8,7 @@ import type {
   ComposedTextRelativeDateParam,
   Tone,
 } from "@antelopejs/interface-dms/base";
+import { currencyMinorDigits, fromMinorUnits } from "../utils/money";
 import { ownValue } from "../utils/own-value";
 
 /** Joins two texts: `"{first} · {rest}"`, nested for longer lists. */
@@ -27,12 +28,35 @@ export function composed(
   return params ? { key, params } : { key };
 }
 
-/** An amount in minor units of `currency`. */
+/**
+ * Decimal places the DMS reads a money param with: those of `Intl`, which
+ * writes HUF or ISK without decimals where Stripe counts hundredths.
+ */
+function dmsMinorDigits(currency: string): number {
+  const stripeDigits = currencyMinorDigits(currency);
+  try {
+    return (
+      new Intl.NumberFormat("en", {
+        style: "currency",
+        currency,
+      }).resolvedOptions().maximumFractionDigits ?? stripeDigits
+    );
+  } catch {
+    return stripeDigits;
+  }
+}
+
+/** An amount in Stripe's minor units of `currency`. */
 export function moneyParam(
   valueMinor: number,
   currency: string,
 ): ComposedTextMoneyParam {
-  return { type: "money", value: valueMinor, currency: currency.toUpperCase() };
+  const amount = fromMinorUnits(valueMinor, currency);
+  return {
+    type: "money",
+    value: Math.round(amount * 10 ** dmsMinorDigits(currency)),
+    currency: currency.toUpperCase(),
+  };
 }
 
 /** A day, `medium` ("Oct 10, 2026") unless another format is asked. */

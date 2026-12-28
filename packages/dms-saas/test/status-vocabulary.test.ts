@@ -1,10 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useSaasStatus } from "../frontend-vue/app/composables/useSaasStatus";
-import {
-  fromMinorUnits,
-  toMinorUnits,
-} from "../frontend-vue/app/composables/useMoneyFormat";
+import * as frontendMoney from "../frontend-vue/app/composables/useMoneyFormat";
 import { BILLING_STATES } from "../src/db";
+import * as backendMoney from "../src/utils/money";
 import {
   type StatusFamily,
   STATUS_TONES,
@@ -60,15 +58,37 @@ describe("status vocabulary", () => {
   });
 });
 
-describe("money typed in major units", () => {
+describe.each([
+  ["the module", backendMoney],
+  ["the Vue layer", frontendMoney],
+])("money typed in major units, in %s", (_, money) => {
   it("converts euros to cents and back", () => {
-    expect(toMinorUnits(49.5, "EUR")).toBe(4950);
-    expect(toMinorUnits(0.1 + 0.2, "eur")).toBe(30);
-    expect(fromMinorUnits(4950, "EUR")).toBe(49.5);
+    expect(money.toMinorUnits(49.5, "EUR")).toBe(4950);
+    expect(money.toMinorUnits(0.1 + 0.2, "eur")).toBe(30);
+    expect(money.fromMinorUnits(4950, "EUR")).toBe(49.5);
   });
 
-  it("follows a currency without minor unit", () => {
-    expect(toMinorUnits(1200, "JPY")).toBe(1200);
-    expect(fromMinorUnits(1200, "JPY")).toBe(1200);
+  it.each([
+    ["JPY", 1200],
+    ["krw", 1200],
+    ["HUF", 120_000],
+    ["IDR", 120_000],
+    ["COP", 120_000],
+    ["ISK", 120_000],
+    ["UGX", 120_000],
+    ["KWD", 1_200_000],
+  ])("counts 1200 %s in the minor unit Stripe charges", (currency, minor) => {
+    expect(money.toMinorUnits(1200, currency)).toBe(minor);
+    expect(money.fromMinorUnits(minor, currency)).toBe(1200);
   });
+});
+
+it("counts every currency alike in the module and the Vue layer", () => {
+  const minorUnits = (money: typeof backendMoney | typeof frontendMoney) =>
+    Intl.supportedValuesOf("currency").map((currency) => [
+      currency,
+      money.toMinorUnits(1, currency),
+    ]);
+
+  expect(minorUnits(frontendMoney)).toEqual(minorUnits(backendMoney));
 });

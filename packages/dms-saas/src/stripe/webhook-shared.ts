@@ -26,12 +26,12 @@ import {
   readStripeId,
   requireInvoiceId,
 } from "./payload-shapes";
+import { currencyMinorDigits, fromMinorUnits } from "../utils/money";
 import { isString } from "../utils/primitive-guards";
 
 export const ACTIVE_STATUS = "active" satisfies TenantSubscriptionStatus;
 export const TRIALING_STATUS = "trialing" satisfies TenantSubscriptionStatus;
 export const PAST_DUE_STATUS = "past_due" satisfies TenantSubscriptionStatus;
-const CENTS_PER_UNIT = 100;
 
 export interface TenantRef {
   _id: string;
@@ -158,8 +158,9 @@ export async function readReportedSubscription(
   return live.status === "canceled" ? null : live;
 }
 
-export function formatAmount(amountInCents: number, currency: string): string {
-  return `${(amountInCents / CENTS_PER_UNIT).toFixed(2)} ${currency.toUpperCase()}`;
+export function formatAmount(amountMinor: number, currency: string): string {
+  const amount = fromMinorUnits(amountMinor, currency);
+  return `${amount.toFixed(currencyMinorDigits(currency))} ${currency.toUpperCase()}`;
 }
 
 /** A Stripe reference: the id, or the object when the request expanded it. */

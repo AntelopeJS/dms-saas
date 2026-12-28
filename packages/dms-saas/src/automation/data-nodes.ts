@@ -1,6 +1,7 @@
 import type { DataNodeType } from "@antelopejs/interface-dms-automation";
 import { z } from "zod";
 import { formatMoney } from "../plans/money";
+import { fromMinorUnits } from "../utils/money";
 import { automationNodeLabels } from "./labels";
 
 const FORMAT_MONEY_NODE_ID = "saas.format-money";
@@ -27,20 +28,9 @@ const formatMoneyInput = z.object({
     .transform((locale) => locale ?? DEFAULT_LOCALE),
 });
 
-/** The ISO 4217 minor-unit exponent of a currency: 2 for EUR, 0 for JPY. */
-function minorUnitExponent(currency: string, locale: string): number {
-  return (
-    new Intl.NumberFormat(locale, {
-      style: "currency",
-      currency,
-    }).resolvedOptions().maximumFractionDigits ?? 0
-  );
-}
-
 /**
- * Writes an amount in minor units as money text. The exponent is ISO
- * 4217's, which Stripe's own zero-decimal list departs from for a few
- * currencies. A currency that is not three letters or a malformed locale
+ * Writes an amount in Stripe's minor units, as every other node outputs it, as
+ * money text. A currency that is not three letters or a malformed locale
  * throws.
  */
 const formatMoneyNode: DataNodeType<FormatMoneyInput, FormatMoneyOutput> = {
@@ -81,7 +71,7 @@ const formatMoneyNode: DataNodeType<FormatMoneyInput, FormatMoneyOutput> = {
   evaluate(input) {
     const { amountMinor, currency, locale } = formatMoneyInput.parse(input);
     const code = currency.toUpperCase();
-    const amount = amountMinor / 10 ** minorUnitExponent(code, locale);
+    const amount = fromMinorUnits(amountMinor, code);
     return { text: formatMoney(amount, code, locale), amount };
   },
 };
