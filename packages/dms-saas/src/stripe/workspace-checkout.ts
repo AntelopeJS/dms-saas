@@ -4,13 +4,21 @@ import { GetModel } from "@antelopejs/interface-database-decorators";
 import { TrialIdentityModel } from "../workspaces/db/trial-identity.model";
 import { SUBSCRIPTION_BILLING_MODE } from "./billing-mode";
 import {
+  type CustomerBillingProfile,
+  resolveCustomerName,
+  toStripeAddress,
+  toStripeTaxId,
+} from "./customer-billing";
+import {
   rememberCustomerLocale,
   toStripePreferredLocales,
 } from "./customer-locale";
 import { getStripeClient } from "./client";
+import { hashEmail } from "../utils/email-hash";
 import { isNumber } from "../utils/primitive-guards";
 
 const MISSING_RESOURCE_CODE = "resource_missing";
+const INVALID_TAX_ID_CODE = "tax_id_invalid";
 const HTTP_CLIENT_ERROR_MIN = 400;
 const HTTP_SERVER_ERROR_MIN = 500;
 const MANAGED_PAYMENTS_PARAM = "managed_payments";
@@ -38,6 +46,12 @@ const CHECKOUT_EXPIRY_MARGIN_MS = MS_PER_MINUTE;
  * whatever releases a session nobody paid can release its trial too.
  */
 const TRIAL_IDENTITY_METADATA_KEY = "trialIdentityId";
+
+/**
+ * Session metadata key naming the hashed e-mail whose trial the session uses.
+ * It is the owner's own, where the session carries the billing e-mail.
+ */
+const TRIAL_EMAIL_METADATA_KEY = "trialEmailHash";
 
 /**
  * Stripe Managed Payments (Stripe as merchant of record) applies to every
@@ -90,15 +104,50 @@ export interface TenantCheckoutCustomerInput {
   tenantId: string;
   ownerEmail: string;
   ownerLanguage?: string;
-  companyName?: string | null;
+  /** The billing identity the workspace saved, if any. */
+  billing?: CustomerBillingProfile | null;
+}
+
+/**
+ * Creates the customer with the tax ID of its billing identity. A number Stripe
+ * finds malformed is left out, so that it never keeps the owner from paying:
+ * Checkout then asks for one itself.
+ */
+async function createCustomerWithTaxId(
+  params: Stripe.CustomerCreateParams,
+  taxId: Stripe.TaxIdCreateParams,
+  idempotencyKey: string | undefined,
+): Promise<Stripe.Customer> {
+  const { customers } = getStripeClient();
+  try {
+    return await customers.create(
+      { ...params, tax_id_data: [taxId] },
+      idempotencyKey ? { idempotencyKey } : undefined,
+    );
+  } catch (error) {
+    if (!(
+      error instanceof Stripe.errors.StripeInvalidRequestError &&
+      error.code === INVALID_TAX_ID_CODE
+    ))
+      throw error;
+    Logging.Warn(
+      `${LOG_PREFIX} Stripe refused the saved VAT number; creating the customer without it`,
+      error,
+    );
+    return customers.create(
+      params,
+      idempotencyKey
+        ? { idempotencyKey: `${idempotencyKey}:no-tax-id` }
+        : undefined,
+    );
+  }
 }
 
 /**
  * Creates the Stripe Customer a tenant's Checkout session will bill, carrying
- * over the company name the caller already collected: Checkout runs with
- * `customer_update: { name: "auto" }`, and the `customer.updated` webhook keeps
- * the local company name only when Stripe has one, so leaving it unset here
- * would let Checkout's own name box overwrite it.
+ * over the billing identity the workspace saved: the `customer.updated`
+ * webhook mirrors the customer back, so whatever is missing here would be
+ * lost from the workspace once Checkout updates the customer.
  *
  * Callers that must clean up after a failed session creation should call this
  * first and pass the id back as `existingCustomerId`, so the customer is never
@@ -107,17 +156,24 @@ export interface TenantCheckoutCustomerInput {
 export async function createTenantCheckoutCustomer(
   input: TenantCheckoutCustomerInput,
 ): Promise<string> {
-  const customer = await getStripeClient().customers.create(
-    {
-      email: input.ownerEmail,
-      name: input.companyName ?? undefined,
-      preferred_locales: toStripePreferredLocales(input.ownerLanguage),
-      metadata: { tenantId: input.tenantId },
-    },
-    input.operationId
-      ? { idempotencyKey: `checkout-customer:${input.operationId}` }
-      : undefined,
-  );
+  const { billing } = input;
+  const params: Stripe.CustomerCreateParams = {
+    email: billing?.billingEmail ?? input.ownerEmail,
+    name: billing ? resolveCustomerName(billing) : undefined,
+    address: toStripeAddress(billing?.address),
+    preferred_locales: toStripePreferredLocales(input.ownerLanguage),
+    metadata: { tenantId: input.tenantId },
+  };
+  const idempotencyKey = input.operationId
+    ? `checkout-customer:${input.operationId}`
+    : undefined;
+  const taxId = billing ? toStripeTaxId(billing) : null;
+  const customer = taxId
+    ? await createCustomerWithTaxId(params, taxId, idempotencyKey)
+    : await getStripeClient().customers.create(
+        params,
+        idempotencyKey ? { idempotencyKey } : undefined,
+      );
   rememberCustomerLocale(customer.id, input.ownerLanguage);
   return customer.id;
 }
@@ -201,6 +257,19 @@ export async function releaseCheckoutTrialReservation(
     );
 }
 
+/**
+ * The hashed e-mail whose trial a completed session used. A session opened
+ * before the module recorded it falls back to the e-mail Checkout reports.
+ */
+export function checkoutTrialEmailHash(
+  session: Stripe.Checkout.Session,
+): string | null {
+  const recorded = session.metadata?.[TRIAL_EMAIL_METADATA_KEY];
+  if (recorded) return recorded;
+  const email = session.customer_details?.email;
+  return email ? hashEmail(email) : null;
+}
+
 function buildCheckoutSubscriptionData(
   metadata: Record<string, string>,
   trialDays: number | undefined,
@@ -274,9 +343,11 @@ export async function createWorkspaceCheckoutSession(
   const sessionMetadata: Stripe.Metadata = { tenantId: input.tenantId };
   if (input.planId) sessionMetadata.planId = input.planId;
   if (input.operationId) sessionMetadata.operationId = input.operationId;
-  if (input.reservedTrialIdentityId)
+  if (input.reservedTrialIdentityId) {
     sessionMetadata[TRIAL_IDENTITY_METADATA_KEY] =
       input.reservedTrialIdentityId;
+    sessionMetadata[TRIAL_EMAIL_METADATA_KEY] = hashEmail(input.ownerEmail);
+  }
 
   const session = await createSessionOptingOutOfManagedPayments(
     {

@@ -294,6 +294,9 @@ describe("paid checkout admission", () => {
     vi.setSystemTime(Date.now() + UNRECORDED_CHECKOUT_TTL_MS);
     const recovered = await startPaidCheckout(retained);
     expect(recovered.checkoutUrl).toBe(CHECKOUT_URL);
+    expect(lastSessionParams()?.subscription_data?.trial_period_days).toBe(
+      TRIAL_DAYS,
+    );
   });
 
   it("clears a checkout admission stranded by an earlier failed start", async () => {
