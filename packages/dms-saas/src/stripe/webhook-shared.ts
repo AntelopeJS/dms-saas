@@ -191,17 +191,15 @@ function toInvoiceLine(line: Stripe.InvoiceLineItem): InvoiceLine {
  * show a breakdown that does not add up to the displayed total. A fetch
  * failure propagates so Stripe's redelivery replays the upsert.
  */
-async function resolveInvoiceLines(
+export async function readInvoiceLineItems(
   invoice: Stripe.Invoice,
-): Promise<InvoiceLine[]> {
-  if (!invoice.lines.has_more) return invoice.lines.data.map(toInvoiceLine);
-  const stripe = getStripeClient();
-  const lines = await stripe.invoices
-    .listLineItems(requireInvoiceId(invoice), {
+): Promise<Stripe.InvoiceLineItem[]> {
+  if (!invoice.lines.has_more) return invoice.lines.data;
+  return getStripeClient()
+    .invoices.listLineItems(requireInvoiceId(invoice), {
       limit: INVOICE_LINES_PAGE_SIZE,
     })
     .autoPagingToArray({ limit: INVOICE_LINES_HARD_CAP });
-  return lines.map(toInvoiceLine);
 }
 
 /** Where Stripe stands with collecting an invoice: what the operator list reads. */
@@ -319,7 +317,8 @@ export async function upsertInvoice(
   const invoiceModel = GetModel(InvoiceModel, tenantId);
   const invoiceId = requireInvoiceId(invoice);
   const existing = await invoiceModel.findOneByStripeInvoice(invoiceId);
-  const payload = toInvoicePayload(invoice, await resolveInvoiceLines(invoice));
+  const lines = await readInvoiceLineItems(invoice);
+  const payload = toInvoicePayload(invoice, lines.map(toInvoiceLine));
   if (existing)
     return updateUnlessOutdated(invoiceModel, existing._id, payload);
   try {

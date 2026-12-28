@@ -6,7 +6,6 @@ import type {
   TenantBillingAddress,
   TenantBillingInfo,
   TenantCustomerType,
-  TenantSubscription,
   TenantSubscriptionStatus,
   VatVerificationStatus,
 } from "../db";
@@ -37,6 +36,7 @@ import {
   stripeSecondsToDate as optionalStripeDate,
 } from "../utils";
 import { withBillingIdentityLock } from "../workspaces/billing-identity-lock";
+import { applyAutoProrataIfEnabled } from "./cancellation-prorata";
 import { getStripeClient } from "./client";
 import {
   fetchPrimaryTaxId,
@@ -44,12 +44,10 @@ import {
   toVatVerificationStatus,
 } from "./customer-billing";
 import {
-  readSubscriptionPeriod,
   readSubscriptionPeriodDates,
   requireInvoiceId,
 } from "./payload-shapes";
 import { isPendingUpdatePayment } from "./pending-update";
-import { computeUnusedPortionCents, nowInStripeSeconds } from "./proration";
 import {
   ACTIVE_STATUS,
   asCustomerId,
@@ -62,7 +60,6 @@ import {
   updateSubscriptionStatus,
   upsertInvoice,
 } from "./webhook-shared";
-import { loadBillingSettings } from "../operator-billing/billing-settings-store";
 
 const BUSINESS_CUSTOMER_TYPE: TenantCustomerType = "business";
 const SUSPENDED_STATUS: TenantSubscriptionStatus = "suspended";
@@ -80,10 +77,6 @@ const REFUND_ICON = "i-ph-arrow-counter-clockwise";
 const SUBSCRIPTION_CANCELLED_ICON = "i-ph-x";
 const TRIAL_ENDING_ICON = "i-ph-hourglass";
 const TRIAL_ENDED_BLOCKED_ICON = "i-ph-prohibit";
-
-const SINGLE_INVOICE_FETCH_LIMIT = 1;
-/** Marks the credit note a cancellation's prorated refund issued, by subscription. */
-export const AUTO_PRORATA_METADATA_KEY = "saasAutoProrataOf";
 
 const TRIAL_BLOCKED_STRIPE_STATUSES = new Set<string>([
   "past_due",
@@ -182,81 +175,6 @@ export async function handleInvoicePaymentFailed(
 }
 
 /**
- * Whether the money-back refund already settled this subscription. The
- * refund is recorded once per workspace, so one claimed before a cancelled
- * workspace subscribed again concerns the subscription Stripe ended then.
- */
-function wasRefundedOnSubscription(
-  local: TenantSubscription | undefined,
-  subscription: Stripe.Subscription,
-): boolean {
-  if (!local?.refundRequestedAt) return false;
-  const startedAt = optionalStripeDate(subscription.start_date);
-  return !startedAt || new Date(local.refundRequestedAt) >= startedAt;
-}
-
-/**
- * The redelivery of a handler that failed *after* the credit note was created
- * (a transient notification error is enough) replays the whole cancellation
- * path; the metadata marker plus the idempotency key are what keep it from
- * refunding the customer a second time. The amount is computed at the
- * cancellation instant, not the processing instant: a redelivery must compute
- * the same amount, or the idempotency key would reject the replay as a changed
- * request instead of deduplicating it. A paid invoice that covers no time after
- * the cancellation leaves nothing to refund: the current cycle was never paid.
- */
-async function applyAutoProrataIfEnabled(
-  customerId: string,
-  tenantId: string,
-  subscription: Stripe.Subscription,
-): Promise<void> {
-  const settings = await loadBillingSettings();
-  if (!settings.autoProrataOnCancelEnabled) return;
-  const tenantSubscriptionModel = GetModel(TenantSubscriptionModel, tenantId);
-  const localSubscription = await tenantSubscriptionModel.findOne();
-  if (wasRefundedOnSubscription(localSubscription, subscription)) return;
-  const stripe = getStripeClient();
-  const invoices = await stripe.invoices.list({
-    customer: customerId,
-    status: "paid",
-    limit: SINGLE_INVOICE_FETCH_LIMIT,
-  });
-  const lastInvoice = invoices.data[0];
-  if (!lastInvoice?.id) return;
-  const endedAt = subscription.ended_at ?? nowInStripeSeconds();
-  if (!lastInvoice.lines.data.some((line) => line.period.end > endedAt)) return;
-
-  const existingNotes = await stripe.creditNotes.list({
-    invoice: lastInvoice.id,
-  });
-  const alreadyIssued = existingNotes.data.some(
-    (note) => note.metadata?.[AUTO_PRORATA_METADATA_KEY] === subscription.id,
-  );
-  if (alreadyIssued) return;
-
-  const period = readSubscriptionPeriod(subscription);
-  const remaining = computeUnusedPortionCents(
-    lastInvoice.amount_paid,
-    period.start,
-    period.end,
-    endedAt,
-  );
-  if (remaining <= 0) return;
-
-  await stripe.creditNotes.create(
-    {
-      invoice: lastInvoice.id,
-      amount: remaining,
-      refund_amount: remaining,
-      reason: "order_change",
-      memo: "Automatic prorated refund on cancellation",
-      metadata: { [AUTO_PRORATA_METADATA_KEY]: subscription.id },
-    },
-    { idempotencyKey: `auto-prorata:${subscription.id}` },
-  );
-}
-
-/**
  * Whether the workspace no longer bills on the deleted subscription: an
  * operator's complimentary grant or a migration to a free plan cancels it
  * once the workspace points elsewhere. Its deletion is not the workspace
@@ -293,7 +211,7 @@ export async function handleSubscriptionDeleted(
   if (await isSubscriptionAlreadyLeft(tenant._id, subscription.id)) return;
   if (await applyPendingFreePlanOnCancellation(tenant._id)) return;
   if (!(await cancelSubscriptionBilledOn(tenant._id, subscription.id))) return;
-  await applyAutoProrataIfEnabled(customerId, tenant._id, subscription);
+  await applyAutoProrataIfEnabled(tenant._id, subscription);
   if (!(await wasDeletionRequested(tenant._id)))
     emitAutomationEvent("saas.subscription-cancelled", {
       tenantId: tenant._id,

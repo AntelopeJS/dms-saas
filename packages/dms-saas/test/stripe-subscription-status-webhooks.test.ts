@@ -5,12 +5,7 @@ import * as notifications from "@antelopejs/interface-dms/notifications";
 import { fromPartial } from "@total-typescript/shoehorn";
 import type Stripe from "stripe";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
-import {
-  BILLING_SETTINGS_SINGLETON_ID,
-  BillingSettingsModel,
-  type TenantSubscription,
-  TenantSubscriptionModel,
-} from "../src/db";
+import { type TenantSubscription, TenantSubscriptionModel } from "../src/db";
 import { registerAutomationNodes } from "../src/automation";
 import { dispatchStripeWebhookEvent } from "../src/stripe/webhook-dispatch";
 import {
@@ -102,10 +97,9 @@ function notifiedUserIds(): string[] {
   ];
 }
 
-beforeEach(async () => {
+beforeEach(() => {
   sendToUser.mockReset();
   sendToUsers.mockReset();
-  await GetModel(BillingSettingsModel).delete(BILLING_SETTINGS_SINGLETON_ID);
 });
 
 describe("customer.subscription.deleted", () => {
@@ -186,95 +180,6 @@ function grantComplimentaryBeforeTheNextWrite(tenantId: string): void {
     });
   onTestFinished(() => spy.mockRestore());
 }
-
-describe("automatic prorated refund on cancellation", () => {
-  const SUBSCRIPTION_START = 1_800_000_000;
-  const PERIOD_END = SUBSCRIPTION_START + 30 * 86_400;
-
-  function deletionOfSubscriptionStartedAt(): Stripe.CustomerSubscriptionDeletedEvent {
-    return fromPartial<Stripe.CustomerSubscriptionDeletedEvent>({
-      type: "customer.subscription.deleted",
-      data: {
-        object: {
-          id: DELETED_SUBSCRIPTION_ID,
-          customer: workspace.customerId,
-          start_date: SUBSCRIPTION_START,
-          ended_at: SUBSCRIPTION_START + 86_400,
-          items: {
-            data: [
-              {
-                current_period_start: SUBSCRIPTION_START,
-                current_period_end: PERIOD_END,
-              },
-            ],
-          },
-        },
-      },
-    });
-  }
-
-  function stubStripeLists(paidUntil = PERIOD_END) {
-    vi.spyOn(stripe.write.invoices, "list").mockResolvedValue(
-      fromPartial({
-        data: [
-          {
-            id: "in_paid",
-            amount_paid: 3000,
-            lines: { data: [{ period: { end: paidUntil } }] },
-          },
-        ],
-      }),
-    );
-    vi.spyOn(stripe.write.creditNotes, "list").mockResolvedValue(
-      fromPartial({ data: [] }),
-    );
-    return vi
-      .spyOn(stripe.write.creditNotes, "create")
-      .mockResolvedValue(fromPartial({}));
-  }
-
-  beforeEach(async () => {
-    await GetModel(BillingSettingsModel).insert({
-      _id: BILLING_SETTINGS_SINGLETON_ID,
-      autoProrataOnCancelEnabled: true,
-    });
-  });
-
-  it("is skipped for the subscription the money-back refund already settled", async () => {
-    const create = stubStripeLists();
-    workspace = await seedWorkspace({
-      stripeSubscriptionId: DELETED_SUBSCRIPTION_ID,
-      refundRequestedAt: new Date((SUBSCRIPTION_START + 3600) * 1000),
-    });
-
-    await handleSubscriptionDeleted(deletionOfSubscriptionStartedAt());
-
-    expect(create).not.toHaveBeenCalled();
-  });
-
-  it("refunds nothing of a cycle the customer never paid", async () => {
-    const create = stubStripeLists(SUBSCRIPTION_START);
-    workspace = await seedWorkspace({
-      stripeSubscriptionId: DELETED_SUBSCRIPTION_ID,
-    });
-
-    await handleSubscriptionDeleted(deletionOfSubscriptionStartedAt());
-
-    expect(create).not.toHaveBeenCalled();
-  });
-
-  it("still applies to a subscription started after an earlier refund", async () => {
-    const create = stubStripeLists();
-    workspace = await seedWorkspace({
-      stripeSubscriptionId: DELETED_SUBSCRIPTION_ID,
-      refundRequestedAt: new Date((SUBSCRIPTION_START - 86_400) * 1000),
-    });
-
-    await handleSubscriptionDeleted(deletionOfSubscriptionStartedAt());
-
-    expect(create).toHaveBeenCalledOnce();
-  });
-});
 
 describe("invoice.payment_failed", () => {
   function failure(
