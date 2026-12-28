@@ -34,11 +34,15 @@ function paid(
     id,
     created,
     amount_paid: amountPaid,
+    total: amountPaid,
+    starting_balance: 0,
+    ending_balance: 0,
     post_payment_credit_notes_amount: credited,
     currency: "eur",
     lines: {
       data: [
         {
+          amount: amountPaid,
           period: { start: created, end: created + WINDOW_DAYS * DAY_SECONDS },
         },
       ],
@@ -138,8 +142,12 @@ describe("money-back guarantee over several payments", () => {
         options?.idempotencyKey,
       ]),
     ).toEqual([
-      ["in_first", 2900, `refund-self:${workspace.tenantId}:in_first`],
-      ["in_upgrade", 12098, `refund-self:${workspace.tenantId}:in_upgrade`],
+      ["in_first", 2900, `refund-self:${workspace.tenantId}:in_first:2900`],
+      [
+        "in_upgrade",
+        12098,
+        `refund-self:${workspace.tenantId}:in_upgrade:12098`,
+      ],
     ]);
   });
 
@@ -149,6 +157,10 @@ describe("money-back guarantee over several payments", () => {
         data: [paid("in_upgrade", 5, 12098, 12098), paid("in_first", 10, 2900)],
         has_more: false,
       }),
+    );
+
+    vi.spyOn(stripe.write.creditNotes, "list").mockResolvedValue(
+      fromPartial({ data: [], has_more: false }),
     );
 
     const result = await controller.requestSelfRefund(

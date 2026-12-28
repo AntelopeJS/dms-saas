@@ -68,17 +68,17 @@ Then point a Stripe webhook at `https://<api>/api/saas/webhooks/stripe`, and pub
 
 | Package                                     | Supported | Tested with |
 | ------------------------------------------- | --------- | ----------- |
-| `@antelopejs/interface-api`                 | `~0.4.0`  | `0.4.0`     |
-| `@antelopejs/interface-api-util`            | `~0.4.0`  | `0.4.0`     |
-| `@antelopejs/interface-core`                | `~0.5.2`  | `0.5.6`     |
-| `@antelopejs/interface-data-api`            | `~0.9.2`  | `0.9.2`     |
-| `@antelopejs/interface-database`            | `~0.4.6`  | `0.4.7`     |
-| `@antelopejs/interface-database-decorators` | `~0.6.0`  | `0.6.0`     |
-| `@antelopejs/interface-dms`                 | `~0.23.0` | `0.23.0`    |
-| `@antelopejs/interface-dms-automation`      | `~0.7.5`  | `0.7.5`     |
+| `@antelopejs/interface-api`                 | `~0.5.0`  | `0.5.0`     |
+| `@antelopejs/interface-api-util`            | `~0.5.1`  | `0.5.1`     |
+| `@antelopejs/interface-core`                | `~0.5.2`  | `0.5.7`     |
+| `@antelopejs/interface-data-api`            | `~0.10.0` | `0.10.0`    |
+| `@antelopejs/interface-database`            | `~0.5.0`  | `0.5.0`     |
+| `@antelopejs/interface-database-decorators` | `~0.7.0`  | `0.7.0`     |
+| `@antelopejs/interface-dms`                 | `~0.24.0` | `0.24.0`    |
+| `@antelopejs/interface-dms-automation`      | `~0.8.0`  | `0.8.0`     |
 | `@antelopejs/interface-dms-saas`            | `~0.18.0` | `0.18.0`    |
-| `@antelopejs/interface-email`               | `~0.2.2`  | `0.2.3`     |
-| `@antelopejs/interface-file-storage`        | `~0.1.8`  | `0.1.11`    |
+| `@antelopejs/interface-email`               | `~0.2.2`  | `0.2.4`     |
+| `@antelopejs/interface-file-storage`        | `~0.2.0`  | `0.2.0`     |
 
 <!-- antelopejs-docs-compat:end -->
 
