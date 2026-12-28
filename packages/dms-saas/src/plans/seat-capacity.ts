@@ -28,7 +28,7 @@ export interface SeatUsage {
  * Platform owners, keyed both ways a seat can be held: by user for a
  * membership, by email for an invitation.
  */
-export interface PlatformOwnerDirectory {
+interface PlatformOwnerDirectory {
   byUserId: Map<string, User>;
   emails: string[];
 }
@@ -37,7 +37,7 @@ function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }
 
-export async function loadPlatformOwners(): Promise<PlatformOwnerDirectory> {
+async function loadPlatformOwners(): Promise<PlatformOwnerDirectory> {
   const owners = await GetModel(UserModel).getOwners();
   return {
     byUserId: new Map(owners.map((owner) => [owner._id, owner])),
