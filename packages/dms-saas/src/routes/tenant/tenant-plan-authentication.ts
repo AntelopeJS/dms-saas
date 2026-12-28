@@ -8,6 +8,7 @@ import {
   type RequestContext,
 } from "@antelopejs/interface-api";
 import { assert } from "@antelopejs/interface-api-util";
+import { Logging } from "@antelopejs/interface-core/logging";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { AuthTenantOwner } from "@antelopejs/interface-dms/guards";
 import { getRequestTenantId } from "@antelopejs/interface-dms/request-tenant";
@@ -16,6 +17,7 @@ import type Stripe from "stripe";
 import {
   type Plan,
   PlanModel,
+  SubscriptionBusyError,
   type TenantSubscription,
   TenantSubscriptionModel,
 } from "../../db";
@@ -82,6 +84,34 @@ async function settlePendingUpgrade(
 }
 
 /**
+ * Records the upgrade Stripe applied. The owner paid for it, so the call fails
+ * only when nothing recorded the plan: the webhook may be recording it at this
+ * moment, and what is left to do once it is recorded is logged.
+ */
+async function recordConfirmedUpgrade(
+  tenantId: string,
+  subscription: TenantSubscription,
+  plan: Plan,
+  model: TenantSubscriptionModel,
+): Promise<void> {
+  try {
+    await recordUnlessAlreadyApplied(tenantId, subscription, plan, model);
+  } catch (error) {
+    const current = await model.findOne();
+    const isRecorded = current?.planId === plan._id;
+    const isBeingRecorded =
+      current?.domainTransition?.targetPlanId === plan._id;
+    const isRace = error instanceof SubscriptionBusyError;
+    if (isRace && (isRecorded || isBeingRecorded)) return;
+    if (!isRecorded) throw error;
+    Logging.Error(
+      `[dms-saas:plan-changes] tenant ${tenantId} moved to plan ${plan._id}, but its seats, roles or billing state were not all updated`,
+      error,
+    );
+  }
+}
+
+/**
  * What the owner's browser calls once the 3D Secure challenge is over. It
  * records the plan Stripe now bills, or drops the update when the challenge
  * was not passed. A payment that is taken but not yet applied is left to the
@@ -111,7 +141,7 @@ export async function confirmOwnerUpgrade(
     HTTP_CONFLICT,
     "saas.errors.plan.upgrade_not_applied",
   );
-  await recordUnlessAlreadyApplied(tenantId, subscription, plan, model);
+  await recordConfirmedUpgrade(tenantId, subscription, plan, model);
   return applied;
 }
 

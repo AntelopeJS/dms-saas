@@ -33,6 +33,7 @@ import {
   discardPendingUpdate,
   readPendingChallengeSecret,
 } from "../../stripe/pending-update";
+import { isDefinitiveStripeRejection } from "../../stripe/workspace-checkout";
 import { liveStripeSubscriptionId } from "../../workspaces/first-payment";
 import { isPlanOfferedTo } from "../../plans/plan-audience";
 import { PlanChangeIncompatibleError } from "../../plan-changes/guarded-free";
@@ -101,8 +102,13 @@ interface StripePlanChange {
   tenantId: string;
   subscription: TenantSubscription;
   newPlan: Plan;
-  operationId: string;
   billing: ImmediateChangeBilling;
+}
+
+/** The update of a Stripe subscription a plan change comes down to. */
+interface StripePlanUpdate {
+  stripeSubscriptionId: string;
+  params: Stripe.SubscriptionUpdateParams;
 }
 
 /** The payment the owner must authenticate before an upgrade applies. */
@@ -306,10 +312,14 @@ function toChargeParams(
   };
 }
 
-async function syncStripePlanChange(
+/**
+ * What the change asks of Stripe, read before anything is admitted: a failure
+ * here leaves the workspace as it was.
+ */
+async function prepareStripePlanChange(
   change: StripePlanChange,
-): Promise<Stripe.Subscription | null> {
-  const { tenantId, subscription, newPlan, operationId, billing } = change;
+): Promise<StripePlanUpdate | null> {
+  const { tenantId, subscription, newPlan, billing } = change;
   if (!subscription.stripeSubscriptionId) return null;
   const stripePriceId = newPlan.paymentProviderRefs?.stripePriceId;
   assert(stripePriceId, HTTP_BAD_REQUEST, "saas.errors.plan.no_stripe_price");
@@ -320,16 +330,13 @@ async function syncStripePlanChange(
   const itemId = stripeSubscription.items.data[0]?.id;
   assert(itemId, HTTP_BAD_REQUEST, "saas.errors.stripe.subscription_no_item");
   const quantity = await planQuantity(tenantId, newPlan);
-  return stripe.subscriptions.update(
-    subscription.stripeSubscriptionId,
-    {
+  return {
+    stripeSubscriptionId: subscription.stripeSubscriptionId,
+    params: {
       items: [{ id: itemId, price: stripePriceId, quantity }],
       ...toChargeParams(billing),
     },
-    {
-      idempotencyKey: `change-plan:${operationId}`,
-    },
-  );
+  };
 }
 
 /**
@@ -441,18 +448,24 @@ interface ImmediateChangeAdmission {
  * `pending_update` has not moved: its invoice awaits payment, so the
  * workspace keeps its plan until that payment lands.
  */
-async function runImmediateChange(
+async function sendImmediateChange(
   change: StripePlanChange,
+  update: StripePlanUpdate | null,
   admission: ImmediateChangeAdmission,
 ): Promise<Stripe.Subscription | null> {
   const { tenantId, intent, model } = admission;
-  await model.beginTransition(change.subscription, intent);
   await clearPendingPlanChange(
     tenantId,
     change.subscription,
     intent.operationId,
   );
-  const updated = await syncStripePlanChange(change);
+  const updated =
+    update &&
+    (await getStripeClient().subscriptions.update(
+      update.stripeSubscriptionId,
+      update.params,
+      { idempotencyKey: `change-plan:${intent.operationId}` },
+    ));
   if (updated?.pending_update) return updated;
   await recordPlanChange(
     change.subscription,
@@ -460,7 +473,6 @@ async function runImmediateChange(
     intent.operationId,
     model,
   );
-  await finalizeImmediateChange(tenantId, change.subscription, change.newPlan);
   return updated;
 }
 
@@ -481,14 +493,16 @@ export async function applyImmediateChange(
     tenantId,
     subscription,
     newPlan,
-    operationId: intent.operationId,
     billing: DEFERRED_PRORATION_BILLING,
   };
-  await runImmediateChange(change, {
+  const update = await prepareStripePlanChange(change);
+  await tenantSubscriptionModel.beginTransition(subscription, intent);
+  await sendImmediateChange(change, update, {
     tenantId,
     intent,
     model: tenantSubscriptionModel,
   });
+  await finalizeImmediateChange(tenantId, subscription, newPlan);
   if (!operatorIntent)
     await tenantSubscriptionModel.completeTransition(
       subscription._id,
@@ -520,6 +534,8 @@ async function requestUpgradeAuthentication(
  * card on file, at the date the reviewed preview was priced, and a declined
  * card leaves the plan as it was. A card that asks for 3D Secure returns the
  * challenge instead; the plan applies once the owner passes it.
+ *
+ * The change stays open only when Stripe may have taken it without saying so.
  */
 export async function applyOwnerUpgrade(
   tenantId: string,
@@ -534,34 +550,41 @@ export async function applyOwnerUpgrade(
     tenantId,
     subscription,
     newPlan,
-    operationId: intent.operationId,
     billing: { prorationBehavior: "always_invoice", prorationDate },
   };
-  const updated = await runImmediateChange(change, admission).catch(
+  const release = () =>
+    tenantSubscriptionModel.completeTransition(
+      subscription._id,
+      intent.operationId,
+      {},
+    );
+  const update = await prepareStripePlanChange(change);
+  await tenantSubscriptionModel.beginTransition(subscription, intent);
+  const updated = await sendImmediateChange(change, update, admission).catch(
     async (error: unknown) => {
-      if (!(error instanceof Stripe.errors.StripeCardError)) throw error;
-      await admission.model.completeTransition(
-        subscription._id,
-        admission.intent.operationId,
-        {},
-      );
+      const isDeclined = error instanceof Stripe.errors.StripeCardError;
+      const isRefused =
+        error instanceof Stripe.errors.StripeError &&
+        isDefinitiveStripeRejection(error);
+      if (!isDeclined && !isRefused) throw error;
+      await release();
+      if (!isDeclined) throw error;
       throw new HTTPResult(
         HTTP_PAYMENT_REQUIRED,
         "saas.errors.plan.upgrade_payment_declined",
       );
     },
   );
-  await tenantSubscriptionModel.completeTransition(
-    subscription._id,
-    intent.operationId,
-    {},
-  );
   if (updated?.pending_update) {
+    await release();
     return {
       ...UNCHANGED_RESULT_BASE,
       planId: newPlan._id,
       authentication: await requestUpgradeAuthentication(updated),
     };
   }
+  await finalizeImmediateChange(tenantId, subscription, newPlan).finally(
+    release,
+  );
   return { ...UNCHANGED_RESULT_BASE, changed: true, planId: newPlan._id };
 }
