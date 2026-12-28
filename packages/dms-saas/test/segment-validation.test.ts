@@ -109,6 +109,10 @@ describe("segment rules validation", () => {
       "an object value",
       leaf({ field: "email", operator: "eq", value: { a: 1 } }),
     ],
+    [
+      "an empty object value",
+      leaf({ field: "email", operator: "contains", value: {} }),
+    ],
     ["a list holding a list", workspaceLeaf([["active"]])],
     ["a list holding an object", workspaceLeaf([{}])],
   ])("refuses %s, which the rules editor cannot read", (_name, rules) => {

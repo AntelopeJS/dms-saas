@@ -369,6 +369,15 @@ describe("dashboard page", () => {
     });
   });
 
+  it("links the plans ranking to the catalogue and fits the activity tabs", () => {
+    const lists = SaasDashboardController.lists.serializeSync();
+
+    expect(findChild(lists, "plans")?.options).toMatchObject({
+      actions: [{ to: "/modules/saas/catalog/plans" }],
+    });
+    expect(findChild(lists, "tabs")?.options).toMatchObject({ fit: true });
+  });
+
   it.each(["en-GB", "fr-FR"])("%s has every key the headlines name", (code) => {
     const summary = summariseDirectory(ROWS, NOW, "EUR");
     const endings = [

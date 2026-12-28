@@ -42,6 +42,13 @@ describe("workspace list", () => {
     });
   });
 
+  it("opens on the largest accounts first", () => {
+    expect(table.options?.defaultSort).toEqual({
+      field: "mrrMinor",
+      desc: true,
+    });
+  });
+
   it("offers the predefined views, each filtering on stored directory fields", () => {
     const views = table.options?.views?.items ?? [];
 
