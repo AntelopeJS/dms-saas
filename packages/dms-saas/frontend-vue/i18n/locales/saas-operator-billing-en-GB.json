@@ -248,7 +248,7 @@
 				},
 				"legal": {
 					"title": "Legal documents",
-					"description": "Published on public pages and linked from sign-up and the footer of every email.",
+					"description": "Published on public pages and linked from sign-up and the page footer.",
 					"terms_of_use": "Terms of use",
 					"terms_and_conditions": "Terms and conditions",
 					"privacy_policy": "Privacy policy",

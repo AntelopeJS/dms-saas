@@ -257,7 +257,7 @@ export class saasUsersDataAPI extends DataController(
     );
   }
 
-  /** "1 owned · 2 member" under the workspace count. */
+  /** "1 owned · 2 joined" under the workspace count. */
   @Listable(["_id"])
   @Access(AccessMode.ReadOnly)
   get workspacesSplit(): PromiseLike<ComposedText | null> {

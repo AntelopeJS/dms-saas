@@ -65,7 +65,7 @@
 				"first_run_title": "Aucun espace pour l'instant",
 				"first_run_description": "Les espaces apparaissent ici dès qu'un client s'inscrit, ou dès que vous en créez un pour lui.",
 				"filtered_title": "Aucun espace ne correspond",
-				"filtered_description": "La recherche porte sur les noms, les noms et les e-mails des propriétaires. Videz la recherche ou les filtres pour voir tous les espaces."
+				"filtered_description": "La recherche porte sur les noms des espaces, et sur les noms et les e-mails de leurs propriétaires. Videz la recherche ou les filtres pour voir tous les espaces."
 			},
 			"row_actions": {
 				"open": "Ouvrir l'espace",
@@ -390,7 +390,7 @@
 				"description": "L'espace cesse de payer et garde l'offre ci-dessous.",
 				"lead": "{name} continue de travailler sur l'offre ci-dessous sans être facturé.",
 				"plan": "Offre",
-				"fits": "{seats} siège utilisé tient ({max} sièges). | {seats} sièges utilisés tiennent ({max} sièges).",
+				"fits": "{seats} siège utilisé tient (limite : {max}). | {seats} sièges utilisés tiennent (limite : {max}).",
 				"fits_unlimited": "{seats} siège utilisé · pas de limite de membres. | {seats} sièges utilisés · pas de limite de membres.",
 				"exceeds": "{seats} siège utilisé dépasse les {max} de cette offre : les membres existants sont conservés. | {seats} sièges utilisés dépassent les {max} de cette offre : les membres existants sont conservés.",
 				"expires": "Expire le",

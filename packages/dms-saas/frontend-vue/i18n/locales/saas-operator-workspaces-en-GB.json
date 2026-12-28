@@ -390,7 +390,7 @@
 				"description": "The workspace stops paying and keeps using the plan below.",
 				"lead": "{name} keeps working on the plan below without being billed.",
 				"plan": "Plan",
-				"fits": "{seats} seat in use fits ({max} seats). | {seats} seats in use fit ({max} seats).",
+				"fits": "{seats} seat in use fits (limit: {max}). | {seats} seats in use fit (limit: {max}).",
 				"fits_unlimited": "{seats} seat in use · no member limit. | {seats} seats in use · no member limit.",
 				"exceeds": "{seats} seat in use exceeds this plan's {max}: existing members are kept. | {seats} seats in use exceed this plan's {max}: existing members are kept.",
 				"expires": "Expires on",

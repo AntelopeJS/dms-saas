@@ -14,7 +14,7 @@
 			"no_segment": "—",
 			"no_workspace": "No workspace",
 			"workspaces_owned": "{count} owned | {count} owned",
-			"workspaces_member": "{count} member | {count} member",
+			"workspaces_member": "{count} joined | {count} joined",
 			"active_now": "Active now",
 			"never_active": "Never",
 			"owner_of": "Workspace owner of {workspaces}",
