@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Runs at the end of `.agents/setup`, so every orb starts from a snapshot that
+# holds the builds, the Vue layer's types and the test database's mongod.
+# A main branch that does not build must not cost the orbs their snapshot.
+set -uo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+pnpm build &&
+  pnpm --filter @antelopejs/dms-saas types:prepare &&
+  pnpm --dir packages/dms-saas exec vitest run --project unit test/default-plan.test.ts ||
+  echo "setup.local: the warm-up stopped; run the failed command in the orb" >&2
