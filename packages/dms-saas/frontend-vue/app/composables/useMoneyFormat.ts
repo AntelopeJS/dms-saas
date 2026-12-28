@@ -52,13 +52,40 @@ export function useMoneyFormat() {
 
 const DEFAULT_FRACTION_DIGITS = 2
 
-/** Decimal places of a currency's minor unit: 2 for EUR, 0 for JPY. */
+/**
+ * The currencies whose Stripe minor unit is not a hundredth, the same list as
+ * the module's `src/utils/money.ts`.
+ * https://docs.stripe.com/currencies#zero-decimal
+ */
+const FRACTION_DIGITS_BY_CURRENCY = new Map([
+	...[
+		'BIF',
+		'CLP',
+		'DJF',
+		'GNF',
+		'JPY',
+		'KMF',
+		'KRW',
+		'MGA',
+		'PYG',
+		'RWF',
+		'VND',
+		'VUV',
+		'XAF',
+		'XOF',
+		'XPF',
+	].map((currency) => [currency, 0] as const),
+	...['BHD', 'JOD', 'KWD', 'OMR', 'TND'].map(
+		(currency) => [currency, 3] as const,
+	),
+])
+
+/** Decimal places of a currency's minor unit, as Stripe counts them: 2 for EUR, 0 for JPY. */
 function currencyFractionDigits(currency: string | null | undefined): number {
 	return (
-		new Intl.NumberFormat('en', {
-			style: 'currency',
-			currency: (currency || FALLBACK_CURRENCY).toUpperCase(),
-		}).resolvedOptions().maximumFractionDigits ?? DEFAULT_FRACTION_DIGITS
+		FRACTION_DIGITS_BY_CURRENCY.get(
+			(currency || FALLBACK_CURRENCY).toUpperCase(),
+		) ?? DEFAULT_FRACTION_DIGITS
 	)
 }
 

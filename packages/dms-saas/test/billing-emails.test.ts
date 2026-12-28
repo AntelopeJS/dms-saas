@@ -25,7 +25,6 @@ import {
 } from "../src/notifications";
 import { handleInvoicePaymentFailed } from "../src/stripe/webhook-handlers";
 import { handleInvoicePaid } from "../src/stripe/webhook-invoice-paid";
-import { formatAmount } from "../src/stripe/webhook-shared";
 import {
   billedWorkspace,
   CONSOLE_URL,
@@ -324,25 +323,31 @@ describe("billing webhooks", () => {
     await vi.waitFor(() => expect(mailedTo()).toEqual([workspace.owner.email]));
   });
 
-  it("tell the owners when a payment lifts a suspension", async () => {
-    const workspace = await billedWorkspace("suspended");
-    const event = fromPartial<Stripe.InvoicePaidEvent>({
-      ...invoice(workspace.customerId, "paid"),
-      type: "invoice.paid",
-    });
+  it.each([
+    ["eur", "12.00 EUR"],
+    ["jpy", "1200 JPY"],
+  ])(
+    "tell the owners when a payment in %s lifts a suspension",
+    async (currency, amount) => {
+      const workspace = await billedWorkspace("suspended");
+      const event = fromPartial<Stripe.InvoicePaidEvent>({
+        ...invoice(workspace.customerId, "paid", currency),
+        type: "invoice.paid",
+      });
 
-    await handleInvoicePaid(event);
+      await handleInvoicePaid(event);
 
-    expect(sendToUsers).toHaveBeenCalledTimes(1);
-    const [userIds, data, , key] = sendToUsers.mock.calls[0] ?? [];
-    expect(userIds).toEqual([workspace.owner._id]);
-    expect(key).toBe(`saas:payment-reactivated:${event.id}`);
-    expect(data).toMatchObject({
-      title: "$saas.notifications.payload.payment_reactivated.title",
-      params: { invoice: "INV-7", amount: formatAmount(1200, "eur") },
-      tenantId: workspace.tenantId,
-    });
-  });
+      expect(sendToUsers).toHaveBeenCalledTimes(1);
+      const [userIds, data, , key] = sendToUsers.mock.calls[0] ?? [];
+      expect(userIds).toEqual([workspace.owner._id]);
+      expect(key).toBe(`saas:payment-reactivated:${event.id}`);
+      expect(data).toMatchObject({
+        title: "$saas.notifications.payload.payment_reactivated.title",
+        params: { invoice: "INV-7", amount },
+        tenantId: workspace.tenantId,
+      });
+    },
+  );
 
   it("tell the owners once when a payment that lifted a suspension is redelivered", async () => {
     const workspace = await billedWorkspace("suspended");

@@ -126,6 +126,7 @@ const PAID_AT = 1_790_000_000;
 export function invoice(
   customerId: string,
   status: "open" | "paid",
+  currency = "eur",
 ): InvoiceEvent {
   return {
     id: `evt_${randomUUID()}`,
@@ -137,7 +138,7 @@ export function invoice(
         status,
         amount_due: 1200,
         amount_paid: status === "paid" ? 1200 : 0,
-        currency: "eur",
+        currency,
         billing_reason: "subscription_cycle",
         lines: { object: "list", data: [], has_more: false, url: "" },
         status_transitions: status === "paid" ? { paid_at: PAID_AT } : {},

@@ -38,6 +38,10 @@ describe("saas.format-money", () => {
     expect(formatMoney(500, "JPY")).toEqual({ text: "JP¥500", amount: 500 });
   });
 
+  it("reads forints as Stripe counts them, in hundredths", () => {
+    expect(formatMoney(150_000, "HUF").amount).toBe(1500);
+  });
+
   it("refuses a currency that is not a three-letter code", () => {
     expect(() => formatMoney(100, "EURO")).toThrow();
   });

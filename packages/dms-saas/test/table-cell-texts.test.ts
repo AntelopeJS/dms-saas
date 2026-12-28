@@ -59,6 +59,14 @@ describe("workspace directory cells", () => {
     expect(workspaceMrrNote(row)).toBeNull();
   });
 
+  it("hands the DMS forints in the unit it writes them in", () => {
+    expect(
+      workspaceMrrAmount({ ...SEAT_ROW, currency: "HUF", mrrMinor: 150_000 }),
+    ).toMatchObject({
+      params: { value: { type: "money", value: 1500, currency: "HUF" } },
+    });
+  });
+
   it("marks a past-due MRR at risk, in red", () => {
     expect(workspaceMrrNote({ ...SEAT_ROW, billingState: "past_due" })).toEqual(
       { text: "$saas.workspaces.mrr_cell.at_risk", tone: "error" },
