@@ -2,6 +2,7 @@
 export const covers = [
   "packages/dms-saas/src/routes/public/webhooks/**",
   "packages/dms-saas/src/stripe/cancellation-prorata.ts",
+  "packages/dms-saas/src/stripe/unused-time-refunds.ts",
   "packages/dms-saas/src/stripe/webhook-*.ts",
   "packages/dms-saas/src/stripe/payload-shapes.ts",
   "packages/dms-saas/src/stripe/customer-*.ts",

@@ -31,6 +31,7 @@ function requestTo(dataAPIEntry: typeof endpoints.list) {
   return Object.assign(
     fromPartial<RequestContext>({
       url: new URL("https://example.test/api/saas/tables/workspaces"),
+      rawRequest: {},
     }),
     { dataAPIEntry },
   );

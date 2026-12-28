@@ -8,6 +8,7 @@ import {
   TenantMemberModel,
   UserInviteModel,
 } from "@antelopejs/interface-dms/db";
+import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
 import { inviteUserToTenant } from "@antelopejs/interface-dms/invites";
 import { resolveRequestTenantId } from "@antelopejs/interface-dms/request-tenant";
 import * as auth from "@antelopejs/interface-dms/auth";
@@ -24,11 +25,13 @@ import { TenantSubscriptionModel, PlanModel } from "../src/db";
 import { oauthCallback } from "../node_modules/@antelopejs/dms/dist/routes/auth/oauth/callback";
 import { signOAuthState } from "../node_modules/@antelopejs/dms/dist/routes/auth/oauth/state";
 import { SaasRegisterApiController } from "../src/routes/public/register";
+import { SaasWorkspaceSetupIntentController } from "../src/routes/tenant/workspace-setup-intent";
 import { SaasWorkspacesController } from "../src/routes/tenant/workspaces";
 import { SaasTenantPlanController } from "../src/routes/tenant/tenant-plan";
 import { SaasWorkspacesAdminController } from "../src/routes/platformOwner/workspaces-admin";
 import { defined } from "./helpers/defined";
 import {
+  addTenantMember,
   applyDmsConfig,
   createUser,
   dmsImplementation,
@@ -234,6 +237,7 @@ async function createInvitedOwnerWorkspace() {
     isDeleted: false,
   });
   const admin = await createUser({ owner: true });
+  await addTenantMember(DEFAULT_TENANT_ID, admin, true);
   const controller = new SaasWorkspacesAdminController();
   controller.planModel = plans;
   controller.tenantModel = GetModel(TenantModel);
@@ -261,9 +265,10 @@ async function expectSelfServeClosed(
       fromPartial<Parameters<SaasWorkspacesController["createMine"]>[2]>({}),
     ),
   ).rejects.toMatchObject(CLOSED_ERROR);
-  await expect(workspaces.setupIntent(user)).rejects.toMatchObject(
-    CLOSED_ERROR,
-  );
+  const cardForm = Object.assign(new SaasWorkspaceSetupIntentController(), {
+    caller: user,
+  });
+  await expect(cardForm.setupIntent()).rejects.toMatchObject(CLOSED_ERROR);
   await expect(
     workspaces.createOptions(
       user,

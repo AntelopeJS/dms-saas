@@ -15,8 +15,6 @@ describe("money-back guarantee", () => {
     amountPaid: 47040,
     refundable: 47040,
     created: firstPayment,
-    periodStart: null,
-    periodEnd: null,
     currency: "eur",
   };
 
@@ -30,6 +28,18 @@ describe("money-back guarantee", () => {
           mode: "full",
           invoice: paidInvoice,
           payments: [paidInvoice],
+          history: [
+            {
+              invoice: fromPartial<Stripe.Invoice>({
+                id: "in_first",
+                amount_paid: 47040,
+                total: 47040,
+                starting_balance: 0,
+                ending_balance: 0,
+              }),
+              lines: [fromPartial<Stripe.InvoiceLineItem>({ amount: 47040 })],
+            },
+          ],
         },
         null,
       ),
@@ -71,6 +81,7 @@ describe("money-back guarantee", () => {
         mode: "full",
         invoice: paidInvoice,
         payments: [],
+        history: [],
       },
       null,
     );

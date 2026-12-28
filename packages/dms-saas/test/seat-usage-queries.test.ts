@@ -75,6 +75,16 @@ async function seatUsageInMemory(
   };
 }
 
+/** A seat usage with its platform support in user id order, which no read promises. */
+function supportByUserId(usage: SeatUsage): SeatUsage {
+  return {
+    ...usage,
+    platformSupport: usage.platformSupport.toSorted((left, right) =>
+      left.userId.localeCompare(right.userId),
+    ),
+  };
+}
+
 async function seatedInMemory(
   tenantId: string,
   userIds: string[],
@@ -172,7 +182,9 @@ describe("seat usage in the database query", () => {
   it("matches the in-memory count of the whole workspace", async () => {
     const usage = await getSeatUsage(fixture.tenantId);
 
-    expect(usage).toEqual(await seatUsageInMemory(fixture.tenantId));
+    expect(supportByUserId(usage)).toEqual(
+      supportByUserId(await seatUsageInMemory(fixture.tenantId)),
+    );
     expect(usage).toMatchObject({ members: 4, pendingInvites: 4 });
     expect(usage.platformSupport.map((s) => s.userId).sort()).toEqual(
       [fixture.support._id, fixture.departingSupport._id].sort(),

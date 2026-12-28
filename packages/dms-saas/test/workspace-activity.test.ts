@@ -186,6 +186,47 @@ describe("activity feed", () => {
   });
 });
 
+describe("entries of one date in the activity feed", () => {
+  it("cuts entries of one date alike whatever order the reads returned them in", () => {
+    const at = new Date("2026-10-06T09:00:00Z");
+    const tied: ActivitySources = {
+      ...SOURCES,
+      documents: ["in_a", "in_b"].map((_id) =>
+        fromPartial<Invoice & { _instance: string }>({
+          _id,
+          _instance: "t1",
+          status: "paid",
+          currency: "eur",
+          amount: 100,
+          issuedAt: at,
+          paidAt: at,
+        }),
+      ),
+      actions: ["op_a", "op_b"].map((_id) =>
+        fromPartial<OperatorAction>({
+          _id,
+          tenantId: "t1",
+          action: "customer_balance.credit",
+          status: "succeeded",
+          createdAt: at,
+          effectiveAt: at,
+        }),
+      ),
+    };
+    const reversed: ActivitySources = {
+      ...tied,
+      documents: tied.documents.toReversed(),
+      actions: tied.actions.toReversed(),
+    };
+    const ids = (sources: ActivitySources): (string | undefined)[] =>
+      buildActivityFeed(sources, { kind: "billing", limit: 3 }).map(
+        (item) => item.id,
+      );
+
+    expect(ids(reversed)).toEqual(ids(tied));
+  });
+});
+
 describe("the owner invitation e-mail in the activity feed", () => {
   function sendAction(emailDelivery: string): OperatorAction {
     return fromPartial<OperatorAction>({

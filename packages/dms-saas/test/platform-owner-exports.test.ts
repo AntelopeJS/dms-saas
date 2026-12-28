@@ -1,3 +1,5 @@
+import { IncomingMessage, ServerResponse } from "node:http";
+import { Socket } from "node:net";
 import { PassThrough } from "node:stream";
 import { text } from "node:stream/consumers";
 import type { HTTPResult, RequestContext } from "@antelopejs/interface-api";
@@ -48,14 +50,18 @@ async function platformOwner(): Promise<PlatformOwner> {
   return { owner, request: await tenantRequest(owner, DEFAULT_TENANT_ID) };
 }
 
-/** A response that keeps what a download writes to it. */
+/**
+ * A response that keeps what a download writes to it, over the raw response
+ * of a client still connected.
+ */
 function downloadResponse() {
   const stream = new PassThrough();
   const response = fromPartial<HTTPResult>({
     addHeader: () => undefined,
     getWriteStream: () => stream,
   });
-  return { response, body: text(stream) };
+  const rawResponse = new ServerResponse(new IncomingMessage(new Socket()));
+  return { response, rawResponse, body: text(stream) };
 }
 
 /** The four routes of one platform-owner export, keyed by the record it reads. */
@@ -165,8 +171,8 @@ describe.each([
         status: ExportStatus.completed,
       });
     });
-    const { response, body } = downloadResponse();
-    Object.assign(caller.request, { response });
+    const { response, rawResponse, body } = downloadResponse();
+    Object.assign(caller.request, { response, rawResponse });
     await routes.download(caller, id, jobId);
 
     expect(await body).toContain(header);

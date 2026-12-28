@@ -4,13 +4,15 @@ import { type TenantSubscription, TenantSubscriptionModel } from "../db";
 import { loadBillingSettings } from "../operator-billing/billing-settings-store";
 import { stripeSecondsToDate as optionalStripeDate } from "../utils";
 import { getStripeClient } from "./client";
-import { requireInvoiceId } from "./payload-shapes";
+import { readInvoiceSubscriptionId, requireInvoiceId } from "./payload-shapes";
 import { nowInStripeSeconds } from "./proration";
+import {
+  AUTO_PRORATA_METADATA_KEY,
+  readUnusedTimeRefunded,
+} from "./unused-time-refunds";
 import { readInvoiceLineItems } from "./webhook-shared";
 
 const PAID_INVOICES_PAGE_SIZE = 100;
-/** Marks the credit notes a cancellation's prorated refund issued, by subscription. */
-export const AUTO_PRORATA_METADATA_KEY = "saasAutoProrataOf";
 
 /**
  * Whether the money-back refund already settled this subscription. The
@@ -26,7 +28,8 @@ function wasRefundedOnSubscription(
   return !startedAt || new Date(local.refundRequestedAt) >= startedAt;
 }
 
-interface PaidInvoice {
+/** A paid invoice with every line of it. */
+export interface PaidInvoice {
   invoice: Stripe.Invoice;
   lines: Stripe.InvoiceLineItem[];
 }
@@ -36,6 +39,11 @@ interface SettledInvoice extends PaidInvoice {
   due: number;
   /** The part of its price that the customer's money paid, from 0 to 1. */
   paidShare: number;
+  /**
+   * What the invoices before it give less, in cents: what it put on the balance.
+   * Negative when they give more, since it was paid from the balance.
+   */
+  heldBack: number;
 }
 
 function prorationOf({ parent }: Stripe.InvoiceLineItem) {
@@ -49,11 +57,15 @@ function isGift(line: Stripe.InvoiceLineItem): boolean {
   return line.amount < 0 && !prorationOf(line);
 }
 
-/** The part of a line's period that comes after `endedAt`, from 0 to 1. */
+/**
+ * The part of a line's period that comes after `endedAt`, from 0 to 1. All of
+ * it without `endedAt`: a full refund gives the time used back too.
+ */
 function unusedShare(
   { period }: Stripe.InvoiceLineItem,
-  endedAt: number,
+  endedAt: number | null,
 ): number {
+  if (endedAt === null) return 1;
   const length = period.end - period.start;
   if (length <= 0) return 0;
   return Math.max(0, period.end - Math.max(period.start, endedAt)) / length;
@@ -84,8 +96,10 @@ function paidShareOfCredited(
 }
 
 /**
- * What each invoice gives back for the time after `endedAt`, from the oldest
- * invoice to the newest. Each line counts for its own period: an upgrade in the
+ * What each invoice gives back for the time after `endedAt`, or in full without
+ * it, from the oldest invoice to the newest. The refund of a cancellation and
+ * the money-back guarantee both read it, so neither pays what the other finds
+ * not due. Each line counts for its own period: an upgrade in the
  * middle of a cycle bills the rest of it apart, and credits the plan it
  * replaces.
  *
@@ -94,14 +108,16 @@ function paidShareOfCredited(
  * paid from that credit gives its unused part back like money, up to what was
  * charged on it, and the earlier invoices give back what is above. Gifts count
  * for nothing, and neither does the credit of an amount a gift had paid.
+ *
+ * A credit lowers the invoices of its own subscription first. Those of an
+ * earlier one may be refunded already, and would hide it.
  */
-function settleInvoices(
+export function settleInvoices(
   invoices: PaidInvoice[],
-  endedAt: number,
+  endedAt: number | null,
 ): SettledInvoice[] {
   const settled: SettledInvoice[] = [];
   let onBalance = 0;
-  let heldBack = 0;
   for (const { invoice, lines } of invoices) {
     let billed = 0;
     let price = 0;
@@ -134,34 +150,33 @@ function settleInvoices(
     }
     const cents = price === 0 ? 0 : Math.round((paid * unused) / price);
     const due = Math.min(Math.max(0, cents), invoice.amount_paid);
-    heldBack += due - cents;
-    settled.push({ invoice, lines, due, paidShare });
+    settled.push({ invoice, lines, due, paidShare, heldBack: due - cents });
   }
-  for (const entry of settled) {
-    const offset = Math.min(Math.max(0, heldBack), entry.due);
-    heldBack -= offset;
-    entry.due -= offset;
+  const bySubscription = Map.groupBy(settled, ({ invoice }) =>
+    readInvoiceSubscriptionId(invoice),
+  );
+  let heldBack = 0;
+  for (const entries of [...bySubscription.values()].toReversed()) {
+    for (const entry of entries) heldBack += entry.heldBack;
+    for (const entry of entries) {
+      const offset = Math.min(Math.max(0, heldBack), entry.due);
+      heldBack -= offset;
+      entry.due -= offset;
+    }
   }
   return settled;
 }
 
 /**
- * Refunds a part of an invoice once. A redelivery finds the marker of the
- * credit note the first delivery issued, and the idempotency key covers two
- * deliveries at the same time.
+ * Refunds a part of an invoice. The idempotency key covers two deliveries at
+ * the same time.
  */
 async function refundUnusedCents(
   invoiceId: string,
   amount: number,
   subscriptionId: string,
 ): Promise<void> {
-  const { creditNotes } = getStripeClient();
-  const existingNotes = await creditNotes.list({ invoice: invoiceId });
-  const alreadyIssued = existingNotes.data.some(
-    (note) => note.metadata?.[AUTO_PRORATA_METADATA_KEY] === subscriptionId,
-  );
-  if (alreadyIssued) return;
-  await creditNotes.create(
+  await getStripeClient().creditNotes.create(
     {
       invoice: invoiceId,
       amount,
@@ -175,10 +190,11 @@ async function refundUnusedCents(
 }
 
 /**
- * Refunds the time after the cancellation on every invoice that billed it. The
- * amounts are computed at the cancellation instant, not the processing instant:
- * a redelivery must compute the same ones, or the idempotency keys would reject
- * the replay as a changed request.
+ * Refunds the time after the cancellation on every invoice that billed it, less
+ * what its credit notes already gave back, by an earlier delivery or by the
+ * money-back guarantee. The amounts are computed at the cancellation instant,
+ * not the processing instant: a redelivery must compute the same ones, or the
+ * idempotency keys would reject the replay as a changed request.
  */
 export async function applyAutoProrataIfEnabled(
   tenantId: string,
@@ -200,11 +216,13 @@ export async function applyAutoProrataIfEnabled(
 
   const settled = settleInvoices(invoices.toReversed(), endedAt);
   for (const { invoice, due } of settled.toReversed()) {
+    if (due === 0) continue;
+    const invoiceId = requireInvoiceId(invoice);
     const amount = Math.min(
-      due,
+      due - (await readUnusedTimeRefunded(invoiceId)),
       invoice.amount_paid - invoice.post_payment_credit_notes_amount,
     );
     if (amount <= 0) continue;
-    await refundUnusedCents(requireInvoiceId(invoice), amount, subscription.id);
+    await refundUnusedCents(invoiceId, amount, subscription.id);
   }
 }

@@ -75,6 +75,24 @@ function createInvoiceDatasetSource(
   };
 }
 
+/**
+ * Credit notes without their metadata: it holds who issued the note and the
+ * operator's internal memo, which the workspace never sees.
+ */
+function createCreditNoteDatasetSource(
+  tenantId: string,
+): ExportDatasetSource<CreditNote> {
+  const source = createDatasetSource<CreditNote>(CreditNoteModel, tenantId);
+  return {
+    ...source,
+    async fetchBatch(ids: string[]): Promise<CreditNote[]> {
+      const notes = await source.fetchBatch(ids);
+      for (const note of notes) note.metadata = {};
+      return notes;
+    },
+  };
+}
+
 const DATASETS: SaasExportDataset[] = [
   {
     entry: "invoices",
@@ -82,8 +100,7 @@ const DATASETS: SaasExportDataset[] = [
   },
   {
     entry: "credit-notes",
-    createSource: (tenantId) =>
-      createDatasetSource<CreditNote>(CreditNoteModel, tenantId),
+    createSource: createCreditNoteDatasetSource,
   },
   {
     entry: "refunds",

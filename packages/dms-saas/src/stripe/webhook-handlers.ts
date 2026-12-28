@@ -48,6 +48,7 @@ import {
   requireInvoiceId,
 } from "./payload-shapes";
 import { isPendingUpdatePayment } from "./pending-update";
+import { withRefundLock } from "./unused-time-refunds";
 import {
   ACTIVE_STATUS,
   asCustomerId,
@@ -211,7 +212,9 @@ export async function handleSubscriptionDeleted(
   if (await isSubscriptionAlreadyLeft(tenant._id, subscription.id)) return;
   if (await applyPendingFreePlanOnCancellation(tenant._id)) return;
   if (!(await cancelSubscriptionBilledOn(tenant._id, subscription.id))) return;
-  await applyAutoProrataIfEnabled(tenant._id, subscription);
+  await withRefundLock(tenant._id, () =>
+    applyAutoProrataIfEnabled(tenant._id, subscription),
+  );
   if (!(await wasDeletionRequested(tenant._id)))
     emitAutomationEvent("saas.subscription-cancelled", {
       tenantId: tenant._id,
