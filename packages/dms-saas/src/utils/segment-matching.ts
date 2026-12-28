@@ -272,12 +272,26 @@ export interface UserMembership {
   isTenantOwner: boolean;
 }
 
+/** The fields of a user row a projection reads. */
+const PROJECTED_USER_FIELDS = [
+  "_id",
+  "email",
+  "name",
+  "language",
+  "createdAt",
+  "isValidated",
+  "lastActiveAt",
+] as const;
+
+/** A user row as a projection reads it. */
+type ProjectedUser = Pick<User, (typeof PROJECTED_USER_FIELDS)[number]>;
+
 /**
  * The latest of the user's own activity stamp and the activity of their
  * sessions: a session is deleted once inactive, the stamp stays.
  */
 function latestActivity(
-  user: User,
+  user: Pick<User, "lastActiveAt">,
   sessionActivity: Date | undefined,
 ): Date | undefined {
   const stamp = user.lastActiveAt ? new Date(user.lastActiveAt) : undefined;
@@ -291,7 +305,7 @@ function latestActivity(
  * the workspaces they belong to.
  */
 export function buildUserProjection(
-  user: User,
+  user: ProjectedUser,
   memberships: readonly UserMembership[],
   sessionActivity: Date | undefined,
   workspacesById: ReadonlyMap<string, WorkspaceProjection>,
@@ -336,14 +350,16 @@ async function loadUserProjectionsFrom(
   const memberModel = GetModel(TenantMemberModel, CROSS_INSTANCE);
 
   const [users, sessionActivity, memberRows] = await Promise.all([
-    userModel.getAll(),
+    userModel.table.pluck(...PROJECTED_USER_FIELDS).run(),
     sessionModel.table
       .group("userId", (stream, userId) => ({
         userId,
         lastActiveAt: stream.max("lastActiveAt"),
       }))
       .run(),
-    memberModel.table.run(),
+    memberModel.table
+      .without("roleIds", "inviteDeliveryId", "joinedAt", "invitedBy")
+      .run(),
   ]);
 
   const lastActiveByUser = new Map<string, Date>();
