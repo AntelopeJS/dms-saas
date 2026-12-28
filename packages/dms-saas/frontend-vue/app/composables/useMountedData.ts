@@ -6,9 +6,14 @@ import {
 	type Ref,
 } from 'vue'
 
-/** Where a read runs: `server: false` leaves it to the browser. */
+/**
+ * Where a read runs: `server: false` leaves it to the browser.
+ * `refreshOnPageRefresh: false` leaves the page's refreshes to another reader
+ * of the same request.
+ */
 export interface ApiReadOptions {
 	server?: boolean
+	refreshOnPageRefresh?: boolean
 }
 
 /**

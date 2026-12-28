@@ -27,7 +27,9 @@ const tenantPlan = useTenantPlan()
 const { data, error: loadError } = tenantPlan
 const planChanges = useTenantPlanChanges()
 const billingStatus = useBillingStatus()
-const nextInvoice = useNextInvoice()
+/** The page's "Next invoice" block shares this request and reads it again
+ * on the page's refreshes. */
+const nextInvoice = useNextInvoice({ refreshOnPageRefresh: false })
 const { formatMajorUnits, formatMinorUnits } = useMoneyFormat()
 const { statusView } = useSaasStatus()
 const { formatFeatureValue } = usePlanFeatureFormat()
