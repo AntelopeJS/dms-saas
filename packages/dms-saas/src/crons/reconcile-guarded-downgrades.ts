@@ -9,7 +9,7 @@ import { getRowInstance } from "../utils";
 /** Reconcile persisted deadlines even when Stripe webhooks are late or lost. */
 async function reconcileGuardedDowngrades(): Promise<void> {
   const rows = await GetModel(TenantSubscriptionModel, CROSS_INSTANCE)
-    .table.filter((row) => row.key("guardedPlanChange").ne(null))
+    .table.filter((row) => row.key("guardedPlanChange").default(null).ne(null))
     .run();
   for (const row of rows) {
     const subscription = TenantSubscriptionModel.fromDatabase(row);

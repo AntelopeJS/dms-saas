@@ -314,6 +314,7 @@ export class TenantSubscriptionModel extends BasicDataModel(
       .filter((row) =>
         row
           .key("deletionStartedAt")
+          .default(null)
           .ne(null)
           .or(
             row
@@ -334,6 +335,7 @@ export class TenantSubscriptionModel extends BasicDataModel(
       .filter((row) =>
         row
           .key("pastDueSince")
+          .default(null)
           .ne(null)
           .and(row.key("pastDueSince").lt(cutoff)),
       )
@@ -376,6 +378,7 @@ export class TenantSubscriptionModel extends BasicDataModel(
       .filter((row) =>
         row
           .key("freeUntil")
+          .default(null)
           .ne(null)
           .and(row.key("freeUntil").lt(cutoff))
           .and(row.key("stripeSubscriptionId").eq(null)),
