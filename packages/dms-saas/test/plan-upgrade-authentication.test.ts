@@ -10,14 +10,19 @@ import {
 } from "../src/db";
 import { handleSubscriptionPendingUpdateApplied } from "../src/plan-changes/applied-upgrade";
 import { confirmOwnerUpgrade } from "../src/routes/tenant/tenant-plan-authentication";
+import { captureLogs } from "./helpers/logging";
 import { useMongoDatabase } from "./helpers/mongo";
 import { insertPlan } from "./helpers/plans";
 import { useSuiteStripe } from "./helpers/stripe";
+import { connectionLost } from "./helpers/stripe-errors";
+import { seatMembers } from "./helpers/workspaces";
 
 useMongoDatabase();
 const stripe = useSuiteStripe();
+const logs = captureLogs();
 
 let enterprise: Plan;
+let team: Plan;
 
 beforeAll(async () => {
   await insertPlan({
@@ -29,6 +34,12 @@ beforeAll(async () => {
     _id: "enterprise",
     price: 90,
     paymentProviderRefs: { stripePriceId: "price_enterprise" },
+  });
+  team = await insertPlan({
+    _id: "team",
+    price: 90,
+    billingMode: "seat",
+    paymentProviderRefs: { stripePriceId: "price_team" },
   });
 });
 
@@ -89,14 +100,16 @@ function upgradePayment(status: string) {
   );
 }
 
-async function confirm() {
-  return confirmOwnerUpgrade(
-    tenantId,
-    await model.findOne(),
-    enterprise,
-    model,
-  );
+async function confirm(plan = enterprise) {
+  return confirmOwnerUpgrade(tenantId, await model.findOne(), plan, model);
 }
+
+const applied = (subscription: Stripe.Subscription) =>
+  fromPartial<Stripe.CustomerSubscriptionPendingUpdateAppliedEvent>({
+    type: "customer.subscription.pending_update_applied",
+    created: Math.floor(Date.now() / 1000),
+    data: { object: subscription },
+  });
 
 beforeEach(() => {
   api = stubStripe();
@@ -169,15 +182,76 @@ describe("confirming an authenticated upgrade", () => {
     expect(api.retrieveSubscription).not.toHaveBeenCalled();
     expect(await model.findOne()).toEqual(stored);
   });
+
+  async function openChange(targetPlanId: string): Promise<void> {
+    const current = await model.findOne();
+    if (!current) throw new Error("Missing subscription");
+    await model.beginTransition(current, {
+      operationId: randomUUID(),
+      kind: "change_plan",
+      targetPlanId,
+      requestedAt: new Date(),
+    });
+  }
+
+  it("answers applied while the webhook records the same upgrade", async () => {
+    const stored = await seedSubscription();
+    api.retrieveSubscription.mockImplementation(async () => {
+      await openChange("enterprise");
+      return stripeSubscription();
+    });
+
+    await expect(
+      confirmOwnerUpgrade(tenantId, stored, enterprise, model),
+    ).resolves.toMatchObject({ changed: true, planId: "enterprise" });
+  });
+
+  it("fails while another change holds the workspace, whose plan nobody records", async () => {
+    await seedSubscription();
+    await openChange("team");
+    api.retrieveSubscription.mockResolvedValue(stripeSubscription());
+
+    await expect(confirm()).rejects.toThrow("different pending transition");
+    expect(await model.findOne()).toMatchObject({ planId: "business" });
+  });
+
+  it("closes and logs an upgrade whose seats failed to sync, which the webhook then syncs", async () => {
+    await seedSubscription();
+    await seatMembers(tenantId, 3);
+    const onStripe = stripeSubscription({
+      items: fromPartial({
+        data: [{ id: "si_a", quantity: 1, price: { id: "price_team" } }],
+      }),
+    });
+    api.retrieveSubscription.mockResolvedValue(onStripe);
+    const update = vi
+      .spyOn(stripe.write.subscriptions, "update")
+      .mockRejectedValueOnce(connectionLost())
+      .mockResolvedValue(fromPartial({}));
+
+    await expect(confirm(team)).resolves.toMatchObject({ changed: true });
+
+    expect(await model.findOne()).toMatchObject({
+      planId: "team",
+      domainTransition: null,
+    });
+    expect(logs.at("ERROR")).toHaveLength(1);
+
+    await handleSubscriptionPendingUpdateApplied(applied(onStripe));
+
+    expect(update).toHaveBeenLastCalledWith(
+      "sub_a",
+      expect.objectContaining({ items: [{ id: "si_a", quantity: 3 }] }),
+      undefined,
+    );
+    expect(await model.findOne()).toMatchObject({
+      planId: "team",
+      domainTransition: null,
+    });
+  });
 });
 
 describe("customer.subscription.pending_update_applied", () => {
-  const applied = (subscription: Stripe.Subscription) =>
-    fromPartial<Stripe.CustomerSubscriptionPendingUpdateAppliedEvent>({
-      type: "customer.subscription.pending_update_applied",
-      data: { object: subscription },
-    });
-
   it("records the upgrade an owner paid without coming back", async () => {
     await seedSubscription();
 

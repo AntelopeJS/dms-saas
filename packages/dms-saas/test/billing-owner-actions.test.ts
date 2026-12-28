@@ -22,6 +22,7 @@ import { useMongoDatabase } from "./helpers/mongo";
 import { insertPlan } from "./helpers/plans";
 import { createOwnedWorkspace, seatMembers } from "./helpers/workspaces";
 import { useSuiteStripe } from "./helpers/stripe";
+import { connectionLost, invalidRequest } from "./helpers/stripe-errors";
 
 useMongoDatabase();
 useDmsAuth();
@@ -49,10 +50,10 @@ beforeAll(async () => {
 });
 
 function stubStripe() {
-  vi.spyOn(stripe.write.subscriptions, "retrieve").mockResolvedValue(
-    fromPartial({ items: { data: [{ id: "si_a" }] } }),
-  );
   return {
+    retrieveSubscription: vi
+      .spyOn(stripe.write.subscriptions, "retrieve")
+      .mockResolvedValue(fromPartial({ items: { data: [{ id: "si_a" }] } })),
     updateSubscription: vi
       .spyOn(stripe.write.subscriptions, "update")
       .mockResolvedValue(
@@ -99,6 +100,7 @@ async function upgrade(
   const stored = await model.findOne();
   if (!stored) throw new Error("Missing fixture");
   return {
+    tenantId,
     model,
     outcome: applyOwnerUpgrade(tenantId, stored, plan, model, prorationDate),
   };
@@ -203,7 +205,9 @@ describe("owner upgrade", () => {
       { id: "si_a", price: "price_enterprise", quantity: 1 },
     ]);
   });
+});
 
+describe("owner upgrade that fails", () => {
   it("leaves the plan unchanged and releases the change when the card is declined", async () => {
     api.updateSubscription.mockRejectedValue(
       new Stripe.errors.StripeCardError({
@@ -221,12 +225,59 @@ describe("owner upgrade", () => {
     });
   });
 
-  it("keeps the change pending on any other Stripe failure", async () => {
-    api.updateSubscription.mockRejectedValue(new Error("timeout"));
+  it("lets the owner try again after Stripe refused the change", async () => {
+    const refusal = invalidRequest(
+      "Cannot specify a proration date outside of the current period",
+      "subscription_proration_date",
+    );
+    api.updateSubscription.mockRejectedValueOnce(refusal);
+
+    const { tenantId, model, outcome } = await upgrade(enterprise, 1);
+
+    await expect(outcome).rejects.toBe(refusal);
+    const released = await model.findOne();
+    expect(released).toMatchObject({
+      planId: "business",
+      domainTransition: null,
+    });
+    if (!released) throw new Error("Missing subscription");
+    await expect(
+      applyOwnerUpgrade(tenantId, released, enterprise, model, undefined),
+    ).resolves.toMatchObject({ changed: true, planId: "enterprise" });
+  });
+
+  it("holds nothing when Stripe cannot be read before the change", async () => {
+    api.retrieveSubscription.mockRejectedValueOnce(connectionLost());
 
     const { model, outcome } = await upgrade(enterprise);
 
-    await expect(outcome).rejects.toThrow("timeout");
+    await expect(outcome).rejects.toThrow("connection to Stripe");
+    expect(api.updateSubscription).not.toHaveBeenCalled();
+    const stored = await model.findOne();
+    expect(stored?.planId).toBe("business");
+    expect(stored?.domainTransition ?? null).toBeNull();
+  });
+
+  it("closes the change once the plan is recorded, even when the seats fail to sync", async () => {
+    api.updateSubscription
+      .mockResolvedValueOnce(fromPartial({}))
+      .mockRejectedValueOnce(connectionLost());
+
+    const { model, outcome } = await upgrade(enterprise);
+
+    await expect(outcome).rejects.toThrow("connection to Stripe");
+    expect(await model.findOne()).toMatchObject({
+      planId: "enterprise",
+      domainTransition: null,
+    });
+  });
+
+  it("keeps the change pending when Stripe may have taken it without answering", async () => {
+    api.updateSubscription.mockRejectedValue(connectionLost());
+
+    const { model, outcome } = await upgrade(enterprise);
+
+    await expect(outcome).rejects.toThrow("connection to Stripe");
     expect(await model.findOne()).toMatchObject({
       planId: "business",
       domainTransition: { kind: "change_plan", targetPlanId: "enterprise" },
