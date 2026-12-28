@@ -13,6 +13,7 @@ import {
   dateParam,
   dotList,
   moneyParam,
+  sumList,
   valueText,
 } from "../i18n/composed-text";
 import { monthlyAmountAfterTrial } from "../metrics/directory-summary";
@@ -158,22 +159,31 @@ function stripeFact(
   };
 }
 
+/** The paid totals summed per currency, Stripe's lowercase codes included. */
+function totalsByCurrency(paid: PaidInvoiceTotal[]): Map<string, number> {
+  const totals = new Map<string, number>();
+  for (const { currency, totalMinor } of paid) {
+    const code = currency.toUpperCase();
+    totals.set(code, (totals.get(code) ?? 0) + totalMinor);
+  }
+  return totals;
+}
+
 function lifetimeFact(paid: PaidInvoiceTotal[]): StatGroupItem {
-  const first = paid.reduce<PaidInvoiceTotal | null>(
-    (earliest, group) =>
-      !earliest || group.firstIssuedAt < earliest.firstIssuedAt
-        ? group
-        : earliest,
-    null,
+  const groups = paid.toSorted(
+    (left, right) =>
+      left.firstIssuedAt.getTime() - right.firstIssuedAt.getTime(),
   );
-  const currency = first?.currency ?? "";
-  const totalMinor = first?.totalMinor ?? 0;
+  const first = groups[0];
+  const amounts = [...totalsByCurrency(groups)].map(([currency, totalMinor]) =>
+    moneyParam(totalMinor, currency),
+  );
   const count = paid.reduce((sum, group) => sum + group.count, 0);
   return {
     id: "lifetime",
     icon: "i-ph-chart-line-up",
     eyebrow: `$${D}.facts.lifetime_revenue`,
-    value: currency ? valueText(moneyParam(totalMinor, currency)) : NO_VALUE,
+    value: sumList(amounts) ?? NO_VALUE,
     detail: first
       ? composed(`${D}.facts.lifetime_detail`, {
           count: countParam(count),

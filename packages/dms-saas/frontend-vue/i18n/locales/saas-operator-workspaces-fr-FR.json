@@ -348,6 +348,7 @@
 				"over_ceiling": "Au-delà du maximum qu'un seul crédit peut accorder.",
 				"use_max": "Maximum",
 				"balance": "Solde actuel {before} → {after}",
+				"balance_unknown": "Stripe n’a pas renvoyé le solde actuel.",
 				"reason": "Motif",
 				"reason_placeholder": "Geste commercial pour la panne d'export (ticket n° 4812).",
 				"reason_help": "{count} / {max} · visible sur la transaction de solde Stripe",

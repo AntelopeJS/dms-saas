@@ -23,7 +23,7 @@ const props = defineProps<{
 const emit = defineEmits<{ done: []; cancel: [] }>()
 
 const D = 'saas.workspace_detail.credit'
-const REASON_MAX_LENGTH = 500
+const REASON_MAX_LENGTH = 350
 
 const { $authFetch } = useAuthFetch()
 const { t, locale } = useI18n()
@@ -42,10 +42,15 @@ const currency = computed(() => options.value?.currency ?? 'EUR')
 const amountMinor = computed(() =>
 	amount.value ? toMinorUnits(amount.value, currency.value) : 0,
 )
-/** Credit held, negative when the customer owes: Stripe signs it the other way. */
-const balanceMinor = computed(
-	() => 0 - (options.value?.customerBalanceCents ?? 0),
-)
+/**
+ * Credit held, negative when the customer owes: Stripe signs it the other way.
+ * `null` when Stripe did not tell the balance of an existing customer.
+ */
+const balanceMinor = computed(() => {
+	const held = options.value?.customerBalanceCents ?? null
+	if (held === null) return options.value?.hasStripeCustomer ? null : 0
+	return 0 - held
+})
 const ceilingMinor = computed(() => options.value?.creditCeilingMinor ?? 0)
 const isOverCeiling = computed(() => amountMinor.value > ceilingMinor.value)
 const canSubmit = computed(
@@ -181,10 +186,12 @@ onMounted(load)
 					<template #after>
 						<p class="text-muted text-sm">
 							{{
-								$t(`${D}.balance`, {
-									before: money(balanceMinor),
-									after: money(balanceMinor + amountMinor),
-								})
+								balanceMinor === null
+									? $t(`${D}.balance_unknown`)
+									: $t(`${D}.balance`, {
+											before: money(balanceMinor),
+											after: money(balanceMinor + amountMinor),
+										})
 							}}
 						</p>
 					</template>

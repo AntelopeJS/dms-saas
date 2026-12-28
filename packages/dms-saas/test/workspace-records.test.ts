@@ -213,7 +213,7 @@ describe("the invoice totals of the platform owner's pages", () => {
     ]);
   });
 
-  it("sum a workspace's paid invoices, the amount standing for a total of 0 or none", async () => {
+  it("sum a workspace's paid invoices per currency, the amount standing for a total of 0 or none", async () => {
     const tenantId = await createWorkspace([]);
     const other = await createWorkspace([]);
     await insertTenant(tenantId);
@@ -226,6 +226,7 @@ describe("the invoice totals of the platform owner's pages", () => {
       { currency: "eur", amount: 40, issuedAt: NEWER },
       { currency: "eur", amount: 0, total: 0, issuedAt: NEWER },
       { currency: "EUR", amount: 1, total: 50_000, issuedAt: NEWER },
+      { currency: "usd", amount: 700, total: 700, issuedAt: NEWER },
     ]);
 
     const { items } = await readAsOnSql(async () =>
@@ -236,10 +237,16 @@ describe("the invoice totals of the platform owner's pages", () => {
     );
 
     expect(items.find(({ id }) => id === "lifetime")).toMatchObject({
-      value: { params: { value: { currency: "EUR", value: 1_240 } } },
+      value: {
+        key: "saas.text.sum_list",
+        params: {
+          first: { currency: "EUR", value: 51_240 },
+          rest: { currency: "USD", value: 700 },
+        },
+      },
       detail: {
         params: {
-          count: { value: 5 },
+          count: { value: 6 },
           since: { value: OLDER.toISOString() },
         },
       },
