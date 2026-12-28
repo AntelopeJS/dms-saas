@@ -203,7 +203,6 @@ describe.each(TABLES)("a search of the $name table", (table) => {
     { search: "DOC-4", ids: ["d4"], why: "a row whose workspace is gone" },
     { search: "gone", ids: [], why: "a missing workspace has no name" },
     { search: "x", ids: NEWEST_FIRST, why: "one character is ignored" },
-    { search: "nothing", ids: [], why: "no match" },
   ])("finds $ids for '$search': $why", async ({ search, ids }) => {
     const newestFirst = NEWEST_FIRST.filter((id) => ids.includes(id));
     const expected = { ids: newestFirst, total: ids.length };

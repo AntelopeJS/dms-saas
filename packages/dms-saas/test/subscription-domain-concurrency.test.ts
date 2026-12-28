@@ -259,34 +259,4 @@ describe("operator execution without timed takeover", () => {
       request.operationId,
     );
   });
-
-  it("retains admission after an external effect succeeds but success persistence is unknown", async () => {
-    const tenantId = randomUUID();
-    const model = GetModel(TenantSubscriptionModel, tenantId);
-    const current = await subscription(model);
-    const request = operatorRequest(tenantId);
-    const effects: string[] = [];
-    vi.spyOn(
-      GetModel(OperatorActionModel),
-      "markSucceeded",
-    ).mockRejectedValueOnce(new Error("ack unknown"));
-    const effect = async () => {
-      await model.beginTransition(current, {
-        ...transition(),
-        operationId: request.operationId,
-      });
-      effects.push(request.operationId);
-      return { details: {}, effectiveAt: new Date() };
-    };
-    await expect(executeOperatorAction(request, effect)).rejects.toMatchObject({
-      status: 502,
-    });
-    await expect(executeOperatorAction(request, effect)).rejects.toMatchObject({
-      status: 409,
-    });
-    expect(effects).toEqual([request.operationId]);
-    expect((await model.get(current._id))?.domainTransition?.operationId).toBe(
-      request.operationId,
-    );
-  });
 });

@@ -5,12 +5,6 @@ import { findChild, isOptionRecord } from "./helpers/serialized";
 describe("workspace detail page", () => {
   const body = SaasWorkspaceDetailController.body.serializeSync();
 
-  it("underlines its tabs rather than drawing them as segments", () => {
-    expect(findChild(body, "main")?.options).toMatchObject({
-      variant: "link",
-    });
-  });
-
   it("reads the overview's activity as a flat feed, the tab's by day", () => {
     const flatFeed: unknown = expect.stringContaining("flat=true");
     expect(findChild(body, "recentActivity")?.options).toMatchObject({

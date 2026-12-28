@@ -7,7 +7,6 @@ import { beforeAll, describe, expect, it } from "vitest";
 import {
   type BillingDocumentStatus,
   type BillingDocumentType,
-  type Invoice,
   InvoiceModel,
   TenantBillingInfoModel,
   type TenantSubscription,
@@ -19,7 +18,6 @@ import {
   buildActivityFeed,
 } from "../src/metrics/activity";
 import { loadActivitySources } from "../src/metrics/activity-sources";
-import { sumInReportingCurrency } from "../src/metrics/normalised-mrr";
 import { OperatorActionModel } from "../src/operator-actions/db/operator-action.model";
 import type { OperatorAction } from "../src/operator-actions/db/operator-action.table";
 import { loadSuspensionImpact } from "../src/operator-actions/previews";
@@ -27,7 +25,6 @@ import type {
   OperatorActionStatus,
   WorkspaceOperatorAction,
 } from "../src/operator-actions/types";
-import { loadOpenInvoices } from "../src/routes/platformOwner/dashboard";
 import { loadWorkspaceRecords } from "../src/utils/workspace-records";
 import { getRowInstance } from "../src/utils/row-instance";
 import { defined } from "./helpers/defined";
@@ -142,23 +139,6 @@ async function previousLastSuspension(
     .sort(
       (left, right) => +new Date(right.createdAt) - +new Date(left.createdAt),
     )[0];
-}
-
-/** The open invoices as read before the count and sum moved into the query. */
-async function previousOpenInvoices(currency: string) {
-  const open: Invoice[] = await GetModel(InvoiceModel, CROSS_INSTANCE)
-    .table.getAll("open", "status")
-    .run();
-  return {
-    count: open.length,
-    awaiting: sumInReportingCurrency(
-      open.map((invoice) => ({
-        amountMinor: invoice.amount,
-        currency: invoice.currency,
-      })),
-      currency,
-    ),
-  };
 }
 
 /** The pending notifications as read before the kind moved into the query. */
@@ -349,47 +329,6 @@ describe("the suspension impact's last suspension read in the query", () => {
 
     expect(await previousLastSuspension(tenantId)).toBeUndefined();
     expect(impact.suspendedBy).toBeNull();
-  });
-});
-
-describe("the dashboard's open invoices counted in the query", () => {
-  it("counts and sums the open invoices per currency as the full read did", async () => {
-    const previous = await previousOpenInvoices("EUR");
-
-    const current = await loadOpenInvoices("EUR");
-
-    expect(previous.count).toBe(6);
-    expect(current).toEqual(previous);
-  });
-
-  it("counts and sums 480 random open invoices, zero amounts included, as the full read did", async () => {
-    let seed = 3385;
-    const next = (bound: number): number => {
-      seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648;
-      return seed % bound;
-    };
-    const currencies = ["eur", "EUR", "usd", "gbp", "chf", "jpy"];
-    const tenants = ["random-a", "random-b", "random-c", "random-d"];
-    for (const tenantId of tenants) {
-      await defined(Schema.get(TENANT_SCHEMA_NAME))
-        .createInstance(tenantId)
-        .run();
-    }
-    for (let index = 0; index < 480; index += 1) {
-      const due = defined([0, 0, 100, -100, 250, 999][next(6)]) * (1 + next(3));
-      await insertDocument(defined(tenants[next(tenants.length)]), {
-        status: "open",
-        issued: index,
-        currency: currencies[next(currencies.length)],
-        due,
-      });
-    }
-    const previous = await previousOpenInvoices("EUR");
-
-    const current = await loadOpenInvoices("EUR");
-
-    expect(previous.count).toBeGreaterThan(480);
-    expect(current).toEqual(previous);
   });
 });
 

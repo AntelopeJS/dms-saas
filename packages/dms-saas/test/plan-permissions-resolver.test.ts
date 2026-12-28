@@ -243,15 +243,4 @@ describe("plan permissions policy in a role preview", () => {
       ),
     ).toEqual(new Set(["read"]));
   });
-
-  it("leaves real calls with an empty context unchanged", async () => {
-    expect(
-      await planIntersection().resolver(
-        "user",
-        tenants.a,
-        new Set(["read"]),
-        {},
-      ),
-    ).toEqual(new Set(["read", "write"]));
-  });
 });

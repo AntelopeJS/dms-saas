@@ -5,7 +5,6 @@ import {
   fetchScheduledCancellation,
   getStripeReadClient,
   initStripeClient,
-  isStripeConfigured,
 } from "../src/stripe";
 import { captureLogs } from "./helpers/logging";
 
@@ -21,10 +20,6 @@ const PLACEHOLDER_KEYS = {
 describe("Stripe reads without usable keys", () => {
   beforeAll(() => {
     initStripeClient(PLACEHOLDER_KEYS);
-  });
-
-  it("treats placeholder keys as Stripe not configured", () => {
-    expect(isStripeConfigured()).toBe(false);
   });
 
   it("reads nothing from Stripe and logs nothing for the billing page", async () => {

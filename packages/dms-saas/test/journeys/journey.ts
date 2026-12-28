@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { test as base, expect, inject } from "vitest";
@@ -39,6 +39,7 @@ const MAIL_TIMEOUT_MS = 15_000;
 const MAIL_POLL_MS = 250;
 const UNIQUE_BYTES = 4;
 const PASSWORD_BYTES = 9;
+const OPTIONS_KEY_LENGTH = 8;
 
 function slug(text: string): string {
   return text
@@ -55,12 +56,16 @@ function slug(text: string): string {
  */
 export class Journey {
   readonly #startedAt = new Date().toISOString();
+  /** The variables the test's backend started under, before any `configure`. */
+  readonly moduleOptions: Readonly<Record<string, string>>;
   #steps = 0;
 
   constructor(
     readonly state: RunState,
     readonly name: string,
-  ) {}
+  ) {
+    this.moduleOptions = state.extraEnv;
+  }
 
   /** Calls the backend; `label` names the call in the run's evidence folder. */
   async api(label: string, call: ApiCall): Promise<Answer> {
@@ -138,24 +143,46 @@ export class Journey {
 }
 
 /**
+ * The suffix of the `index`th test's database. It names the module options,
+ * because the kit gives a test the backend it started ahead on the next
+ * suffix: one started under other options is on another database, so it is
+ * not taken.
+ */
+function databaseSuffix(options: Record<string, string>, index: number) {
+  const key = createHash("sha256")
+    .update(JSON.stringify(options))
+    .digest("hex")
+    .slice(0, OPTIONS_KEY_LENGTH);
+  return `${key}j${String(index).padStart(3, "0")}`;
+}
+
+/**
  * Vitest's `test` with a `journey`: before the test, the run moves onto an
  * empty database served by a backend of its own, and its administrator is
- * onboarded and signed in. The tests of the project share one run, so they
- * run one at a time.
+ * onboarded and signed in. That backend runs under `moduleOptions`, the
+ * `E2E_SAAS_*` variables a file sets with `test.extend`. The tests of the
+ * project share one run, so they run one at a time.
  */
-export const test = base.extend<{ journey: Journey }>({
-  journey: async ({ task }, use) => {
+export const test = base.extend<{
+  moduleOptions: Record<string, string>;
+  journey: Journey;
+}>({
+  moduleOptions: {},
+  journey: async ({ task, moduleOptions }, use) => {
     const state = loadRun(inject("dmsRun"));
+    const runOptions = state.extraEnv;
+    state.extraEnv = { ...runOptions, ...moduleOptions };
     const index = (state.journeyCount ?? 0) + 1;
     state.journeyCount = index;
     try {
-      await freshDatabase(state, `j${String(index).padStart(3, "0")}`);
+      await freshDatabase(state, databaseSuffix(state.extraEnv, index));
       const { register, login } = await onboard(state, {});
       expect(register.status, "the administrator registers").toBe(200);
       expect(login?.status, "the administrator signs in").toBe(200);
       saveRun(state);
       await use(new Journey(state, task.name));
     } finally {
+      state.extraEnv = runOptions;
       saveRun(state);
     }
   },

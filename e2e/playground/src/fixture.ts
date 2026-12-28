@@ -145,11 +145,6 @@ export function recordProvisioning(): void {
 
 /** The e2e playground's trusted backend calls, under `/e2e-fixture`. */
 export class E2eFixtureController extends Controller("/e2e-fixture") {
-  @Get("/ping")
-  ping() {
-    return { ok: true };
-  }
-
   /** The provisioning payloads the listener recorded. */
   @Get("/provisioned")
   listProvisioned() {

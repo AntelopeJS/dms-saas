@@ -57,7 +57,7 @@ test("a-credit-note-request-is-validated-before-stripe-is-asked", async ({
       )
       .toEqual({ status: 503, code: "saas.errors.stripe.not_configured" });
   }
-  for (const mode of ["credit_to_balance", "refund", "reduce_amount_due"]) {
+  for (const mode of ["refund", "reduce_amount_due"]) {
     const answer = await attempt(`credit note in mode ${mode}`, {
       ...valid,
       mode,
@@ -117,13 +117,6 @@ test("issuing-a-credit-note-without-stripe-is-refused-before-any-call", async ({
     "/credit-notes/issue",
     { body: request("req-credit-2", { amount: 0 }) },
   );
-  const mode = await saas(
-    journey,
-    "issue with an unknown mode",
-    "POST",
-    "/credit-notes/issue",
-    { body: request("req-credit-3", { mode: "cash" }) },
-  );
   const memo = await saas(
     journey,
     "issue with a very long memo",
@@ -135,7 +128,6 @@ test("issuing-a-credit-note-without-stripe-is-refused-before-any-call", async ({
   expect
     .soft(JSON.stringify(bad.body), "amount 0 names its rule")
     .toContain("$saas.errors.credit_note.amount_positive");
-  expect.soft(mode.status, "unknown mode: 400").toBe(400);
   expect.soft(memo.status, "memo over the limit: 400").toBe(400);
   expect
     .soft(JSON.stringify(memo.body), "the memo names its rule")

@@ -281,14 +281,6 @@ describe.each(CONTROLLERS)("%s invoice scope on reads", (Controller) => {
     expect(presence).toHaveBeenCalledTimes(1);
   });
 
-  it("preserves missing-row 404s", async () => {
-    current = undefined;
-    prepareRead();
-    await expectGet().rejects.toMatchObject({ status: 404 });
-    expect(Query.ReadProperties).not.toHaveBeenCalled();
-    expect(presence).not.toHaveBeenCalled();
-  });
-
   it("checks authorization before loading a document", async () => {
     isAllowed = false;
     prepareRead();

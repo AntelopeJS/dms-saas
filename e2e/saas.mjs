@@ -129,8 +129,8 @@ export async function register(ctx, name, options = {}) {
 }
 
 /**
- * Restarts the backend with module options set from `E2E_SAAS_*` variables (see `playground/antelope.config.ts`), runs
- * `body`, then restarts it again without them.
+ * Restarts the backend with module options set from `E2E_SAAS_*` variables (see `playground/antelope.config.ts`), then
+ * runs `body`. The next call and the next journey each start a backend of their own, without these variables.
  *
  * @param {Ctx} ctx The journey
  * @param {Record<string, string>} env The variables to set
@@ -145,7 +145,6 @@ export async function withConfig(ctx, env, body) {
     await body();
   } finally {
     ctx.state.extraEnv = previous;
-    await ctx.restartBackend();
   }
 }
 

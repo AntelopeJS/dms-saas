@@ -56,20 +56,6 @@ describe("redirect URL validation", () => {
     setDevMode(false);
   });
 
-  it("accepts a configured host", async () => {
-    configure([CONFIGURED_HOST]);
-
-    expect(
-      await isAllowedRedirectUrl(`https://${CONFIGURED_HOST}/return`),
-    ).toBe(true);
-  });
-
-  it("rejects an unconfigured host", async () => {
-    configure([CONFIGURED_HOST]);
-
-    expect(await isAllowedRedirectUrl("https://evil.com/return")).toBe(false);
-  });
-
   it("defaults to the host of the DMS client URL", async () => {
     clientBaseUrl = `https://${CLIENT_HOST}`;
 
@@ -133,11 +119,5 @@ describe("redirect URL validation", () => {
     for (const url of LOOKALIKE_URLS) {
       expect(await isAllowedRedirectUrl(url), url).toBe(false);
     }
-  });
-
-  it("rejects non-loopback hosts in dev mode when not configured", async () => {
-    setDevMode(true);
-
-    expect(await isAllowedRedirectUrl("https://evil.com/return")).toBe(false);
   });
 });

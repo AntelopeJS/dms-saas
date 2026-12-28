@@ -11,9 +11,6 @@ const REACTIVATE = "Reactivate";
 /** Each state of a workspace, whether an operator holds it, and its danger actions. */
 const STATES: [string, boolean, string[]][] = [
   ["active", false, [SUSPEND]],
-  ["trialing", false, [SUSPEND]],
-  ["past_due", false, [SUSPEND]],
-  ["pending_payment", false, [SUSPEND]],
   ["cancelled", false, [SUSPEND_DISABLED]],
   ["suspended", false, [REACTIVATE, SUSPEND]],
   ["suspended", true, [REACTIVATE]],

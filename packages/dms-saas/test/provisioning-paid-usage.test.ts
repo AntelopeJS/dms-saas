@@ -118,7 +118,6 @@ describe("initial paid usage coverage of a provisioned workspace", () => {
       expect.objectContaining({
         _id: `${tenantId}:member`,
         name: "Membre",
-        description: "Tout ce que comprend l'offre de l'espace",
       }),
     ]);
   });

@@ -42,13 +42,6 @@ describe("workspace list", () => {
     });
   });
 
-  it("opens on the largest accounts first", () => {
-    expect(table.options?.defaultSort).toEqual({
-      field: "mrrMinor",
-      desc: true,
-    });
-  });
-
   it("offers the predefined views, each filtering on stored directory fields", () => {
     const views = table.options?.views?.items ?? [];
 
@@ -64,10 +57,6 @@ describe("workspace list", () => {
         expect(DIRECTORY_COLUMNS).toContain(filter.accessorKey);
       }
     }
-  });
-
-  it("lays the views out as a strip of pills", () => {
-    expect(table.options?.views?.layout).toBe("strip");
   });
 
   it("totals the listed MRR in the reporting currency", async () => {

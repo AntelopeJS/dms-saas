@@ -261,6 +261,7 @@ describe("Stripe credit note mirror", () => {
     expect(await mirroredCreditNote()).toMatchObject({
       invoiceId: workspace.invoiceRowId,
       stripeCreditNoteId: workspace.creditNoteId,
+      amount: 3_600,
       pdfUrl: `https://invoice.stripe.test/${workspace.creditNoteId}.pdf`,
       refundId: "re_123",
       status: "issued",

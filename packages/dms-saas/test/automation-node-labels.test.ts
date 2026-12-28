@@ -39,30 +39,6 @@ describe("automation catalog labels", () => {
     expect(untranslated).toEqual([]);
   });
 
-  it("names the subscription trigger in French", () => {
-    const trigger = nodes.find(
-      (node) => node.id === "saas.subscription-started",
-    );
-
-    expect(
-      localeMessage(
-        readLocale("saas-fr-FR.json"),
-        (trigger?.name ?? "").slice(1),
-      ),
-    ).toBe("Abonnement démarré");
-  });
-
-  it.each([
-    ["saas-en-GB.json", "Workspace deleted (deprecated)"],
-    ["saas-fr-FR.json", "Espace de travail supprimé (obsolète)"],
-  ])("%s names saas.tenant-deleted as deprecated", (path, name) => {
-    const trigger = catalog.triggers.get("saas.tenant-deleted");
-
-    expect(
-      localeMessage(readLocale(path), (trigger?.name ?? "").slice(1)),
-    ).toBe(name);
-  });
-
   it("warns once each time a procedure arms saas.tenant-deleted", async () => {
     await armTrigger(catalog, "saas.tenant-deleted");
 

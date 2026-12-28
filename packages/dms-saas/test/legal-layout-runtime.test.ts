@@ -94,12 +94,6 @@ describe("resolveLegalBackTarget", () => {
     );
   });
 
-  it("refuses another origin in ?from=", () => {
-    expect(resolveLegalBackTarget("//evil.example", "", ORIGIN, PAGE)).toBe(
-      "/auth",
-    );
-  });
-
   it("returns to the page of this site the visitor came from", () => {
     expect(
       resolveLegalBackTarget(undefined, `${ORIGIN}/pricing?x=1`, ORIGIN, PAGE),

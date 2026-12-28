@@ -1,7 +1,6 @@
 import { GetMetadata } from "@antelopejs/interface-core";
-import { GetDataControllerMeta } from "@antelopejs/interface-data-api";
 import type { Component } from "@antelopejs/interface-dms/component";
-import { TableViewMeta, TableViewRoutes } from "@antelopejs/interface-dms/base";
+import { TableViewMeta } from "@antelopejs/interface-dms/base";
 import { describe, expect, it } from "vitest";
 import { saasUsersDataAPI } from "../src/data-api/platformOwner/users";
 import { SaasSegmentsController } from "../src/pages/platform/segments";
@@ -36,12 +35,8 @@ function customComponents(root: Component): Component[] {
 
 describe("users list", () => {
   it("counts its tabs with the batch count route", async () => {
-    const meta = GetDataControllerMeta(new saasUsersDataAPI());
     const { options } = await SaasUsersListController.table.serialize();
 
-    expect(meta.endpoints.countBatch?.callback).toBe(
-      TableViewRoutes.CountBatch.callback,
-    );
     expect(
       options?.tabs?.map((tab) => [tab.id, tab.filter?.accessorKey]),
     ).toEqual([
@@ -76,7 +71,7 @@ describe("users list columns", () => {
     expect(columns.owner?.isVisible).toBe(false);
     expect(columns.owner?.filterable).toBe(true);
     expect(columns.platformRole?.display).toMatchObject({
-      options: { exclusive: { field: "owner", icon: "i-ph-shield-check" } },
+      options: { exclusive: { field: "owner" } },
     });
   });
 

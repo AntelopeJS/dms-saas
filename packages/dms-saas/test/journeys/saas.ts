@@ -101,23 +101,15 @@ function stripeSignature(
 
 /**
  * Restarts the backend with module options set from `E2E_SAAS_*`
- * variables (see the playground's `antelope.config.ts`), runs `body`, then
- * restarts it again without them.
+ * variables (see the playground's `antelope.config.ts`), over the test's
+ * `moduleOptions`. They hold until the next call or the end of the test.
  */
-export async function withConfig(
+export async function configure(
   journey: Journey,
   env: Record<string, string>,
-  body: () => Promise<void>,
 ): Promise<void> {
-  const previous = { ...journey.state.extraEnv };
-  journey.state.extraEnv = { ...previous, ...env };
-  try {
-    await journey.restartBackend();
-    await body();
-  } finally {
-    journey.state.extraEnv = previous;
-    await journey.restartBackend();
-  }
+  journey.state.extraEnv = { ...journey.moduleOptions, ...env };
+  await journey.restartBackend();
 }
 
 /** Tries to start the backend under options the module may refuse at start, then puts it back. */

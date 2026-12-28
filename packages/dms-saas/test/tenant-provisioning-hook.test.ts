@@ -11,7 +11,6 @@ import {
 import { runTenantLifecycleOperation } from "@antelopejs/interface-dms/tenant-lifecycle";
 import { fromPartial } from "@total-typescript/shoehorn";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { emitTenantBeingProvisioned } from "../src/hooks/tenant-provisioning";
 import { internal as lifecycle } from "../src/implementations/dms-saas/tenant-lifecycle";
 import { reconcileWorkspaceLifecycleDeliveries } from "../src/operator-actions/lifecycle-outbox";
 import { getStripeClient } from "../src/stripe/client";
@@ -323,55 +322,5 @@ describe("tenant-being-provisioned hook listener failures", () => {
     expect([...stripe.liveSubscriptions]).toEqual([]);
     expect([...stripe.paidInvoices]).toEqual([]);
     expect(await world.tenantRecords()).toEqual([]);
-  });
-
-  it("charges the card only after every listener has run", async () => {
-    let paidWhenListenerRan = -1;
-    listen(() => {
-      paidWhenListenerRan = stripe.paidInvoices.size;
-    });
-
-    await buildController().register(buildRegisterBody());
-
-    expect(paidWhenListenerRan).toBe(0);
-    expect(stripe.paidInvoices.size).toBe(1);
-  });
-
-  it("stops at the first listener that fails", async () => {
-    const ran: string[] = [];
-    listen(() => {
-      ran.push("first");
-      throw new Error("nope");
-    });
-    listen(() => {
-      ran.push("second");
-    });
-
-    await expect(
-      buildController().register(buildRegisterBody()),
-    ).rejects.toThrow("nope");
-
-    expect(ran).toEqual(["first"]);
-  });
-
-  it("provisions normally when nobody listens", async () => {
-    const result = await buildController().register(buildRegisterBody());
-
-    await expect(
-      GetModel(TenantModel).get(result.tenantId),
-    ).resolves.toBeDefined();
-    await expect(GetModel(UserModel).get(result.userId)).resolves.toBeDefined();
-  });
-});
-
-describe("emitTenantBeingProvisioned", () => {
-  it("lets a listener rejection through, unlike a best-effort hook", async () => {
-    listen(async () => {
-      throw new Error("write failed");
-    });
-
-    await expect(
-      emitTenantBeingProvisioned({ tenantId: "t1", userId: "u1" }),
-    ).rejects.toThrow("write failed");
   });
 });

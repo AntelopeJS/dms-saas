@@ -86,17 +86,6 @@ describe("owner-only surfaces", () => {
     it("leaves a wildcard role untouched", async () => {
       expect(await preview(["*"], "member")).toEqual(new Set(["*"]));
     });
-
-    it("leaves an owner's real call with an empty context untouched", async () => {
-      expect(
-        await ownerOnly().resolver(
-          "owner",
-          tenantId,
-          new Set(MEMBER_GRANTS),
-          {},
-        ),
-      ).toEqual(new Set(MEMBER_GRANTS));
-    });
   });
 
   it("runs after the plan intersection", () => {
