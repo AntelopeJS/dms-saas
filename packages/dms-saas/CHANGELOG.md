@@ -1,5 +1,70 @@
 # Changelog
 
+## v0.23.0
+
+[compare changes](https://github.com/AntelopeJS/dms-saas/compare/v0.22.0...v0.23.0)
+
+### 🚀 Enhancements
+
+- Move to dms 0.34, with the corrections of the review ([#498](https://github.com/AntelopeJS/dms-saas/pull/498))
+
+### 🔥 Performance
+
+- **tooling:** Keep .dms-types while its inputs are unchanged ([#463](https://github.com/AntelopeJS/dms-saas/pull/463))
+- **dms-saas:** Search invoices without joining every one to its workspace ([#474](https://github.com/AntelopeJS/dms-saas/pull/474))
+- **dms-saas:** Read a plan migration's workspaces in bulk ([#477](https://github.com/AntelopeJS/dms-saas/pull/477))
+- **segments:** Read only the user fields a segment tests ([#480](https://github.com/AntelopeJS/dms-saas/pull/480))
+- **dms-saas:** Read a user's invoices through the workspaces they own ([#472](https://github.com/AntelopeJS/dms-saas/pull/472))
+- **dms-saas:** Recompute every workspace's billing state in bulk ([#473](https://github.com/AntelopeJS/dms-saas/pull/473))
+- **dms-saas:** List a user's workspaces in a fixed number of queries ([#475](https://github.com/AntelopeJS/dms-saas/pull/475))
+- **dms-saas:** Read the dashboard's activity through the payment date ([#476](https://github.com/AntelopeJS/dms-saas/pull/476))
+- **interface-dms-saas:** Keep a segment's members when they did not change ([#481](https://github.com/AntelopeJS/dms-saas/pull/481))
+- **back-office:** Read the credit notes of an invoice page in one query ([#483](https://github.com/AntelopeJS/dms-saas/pull/483))
+- **workspaces:** Skip covered workspaces when the default plan changes ([#485](https://github.com/AntelopeJS/dms-saas/pull/485))
+- **billing:** Price a plan change once when the upgrade modal opens ([#486](https://github.com/AntelopeJS/dms-saas/pull/486))
+- **billing:** Stop reading the next invoice twice on a page refresh ([#487](https://github.com/AntelopeJS/dms-saas/pull/487))
+- **crons:** Stop loading subscriptions that lack the field a job looks for ([#482](https://github.com/AntelopeJS/dms-saas/pull/482))
+- **back-office:** Read the invoices of a credit note page in one query ([#484](https://github.com/AntelopeJS/dms-saas/pull/484))
+
+### 🩹 Fixes
+
+- Correct the defects found in the code review ([#462](https://github.com/AntelopeJS/dms-saas/pull/462))
+- Correct the billing, sign-up and permission defects of the code review ([#468](https://github.com/AntelopeJS/dms-saas/pull/468))
+- **billing:** Take Stripe events again after our own change, and refuse unpaid plan retirements ([#469](https://github.com/AntelopeJS/dms-saas/pull/469))
+- **screens:** Keep typed values, count permissions right, show whole letters and local dates ([#494](https://github.com/AntelopeJS/dms-saas/pull/494))
+- **texts:** Correct six sentences and two links, publish the interface's TSDoc ([#495](https://github.com/AntelopeJS/dms-saas/pull/495))
+- **plan-changes:** Stop a failed upgrade from locking the workspace ([#489](https://github.com/AntelopeJS/dms-saas/pull/489))
+- **money:** Count amounts in the minor units Stripe charges ([#491](https://github.com/AntelopeJS/dms-saas/pull/491))
+- **back-office:** Read old rows, fill the exports, report a failed evaluation ([#493](https://github.com/AntelopeJS/dms-saas/pull/493))
+- **back-office:** Correct the credit, upgrade, retire and revenue figures ([#496](https://github.com/AntelopeJS/dms-saas/pull/496))
+- **checkout:** Keep the saved billing identity and the trial of a first checkout ([#490](https://github.com/AntelopeJS/dms-saas/pull/490))
+- **billing:** Refund the unused time of every invoice at cancellation ([#492](https://github.com/AntelopeJS/dms-saas/pull/492))
+
+### 🏡 Chore
+
+- Remove the playground lockfiles committed by mistake ([#467](https://github.com/AntelopeJS/dms-saas/pull/467))
+- **deps:** Update non-major dependencies ([#470](https://github.com/AntelopeJS/dms-saas/pull/470))
+- **deps:** Update pnpm to v10.34.10 ([#471](https://github.com/AntelopeJS/dms-saas/pull/471))
+
+### ✅ Tests
+
+- **journeys:** Let journey tests drive a run that is held between commands ([#478](https://github.com/AntelopeJS/dms-saas/pull/478))
+
+#### ⚠️ Breaking Changes
+
+- Move to dms 0.34, with the corrections of the review ([#498](https://github.com/AntelopeJS/dms-saas/pull/498))
+
+  - **Update this module together with `@antelopejs/dms` 0.34**,
+  `@antelopejs/interface-dms` 0.24 and `@antelopejs/core` 1.27.2.
+  - **Set `auth.trustedProxies` or `auth.clientIpHeader` before you update
+  a project behind a proxy.** The card form now allows 20 requests a
+  minute for each address. Without that setting every visitor shares the
+  proxy's address, and so the same 20.
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.22.0
 
 [compare changes](https://github.com/AntelopeJS/dms-saas/compare/v0.21.0...v0.22.0)
