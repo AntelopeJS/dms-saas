@@ -385,6 +385,83 @@ describe("complete segment generations on Mongo", () => {
   });
 });
 
+describe("unchanged segment recomputes on Mongo", () => {
+  const links = () => GetModel(UserSegmentModel);
+  const rowIds = async () =>
+    (await links().getAll()).map((row) => row._id).sort();
+  const members = async (segmentId: string) =>
+    (await links().listBySegment(segmentId)).map((row) => row.userId).sort();
+
+  async function publishedFixture(userIds: string[]) {
+    const segment = await segmentFixture();
+    await links().replaceForSegment(segment, userIds, BEFORE);
+    return defined(await GetModel(SegmentModel).get(segment._id));
+  }
+
+  it("keeps the rows of unchanged members and publishes the new evaluation", async () => {
+    const current = await publishedFixture(["a", "b"]);
+    const before = await rowIds();
+    await links().replaceForSegment(current, ["b", "a"], CUTOFF, {
+      durationMs: 7,
+    });
+    expect(await rowIds()).toEqual(before);
+    expect(await GetModel(SegmentModel).get(current._id)).toMatchObject({
+      membershipGeneration: current.membershipGeneration,
+      estimatedCount: 2,
+      lastEvaluatedAt: CUTOFF,
+      lastEvaluationMs: 7,
+    });
+    expect((await links().listByUser("a"))[0]?.evaluatedAt).toEqual(CUTOFF);
+  });
+
+  it.each([false, true])(
+    "writes a new generation when another member matches at the same count (one erased: %s)",
+    async (erased) => {
+      const current = await publishedFixture(["a", "b"]);
+      if (erased) await links().table.getAll("b", "userId").delete().run();
+      await links().replaceForSegment(current, ["a", "c"], CUTOFF);
+      expect(await members(current._id)).toEqual(["a", "c"]);
+      expect(await links().getAll()).toHaveLength(2);
+    },
+  );
+
+  it("lets an edit made during an unchanged recompute win", async () => {
+    const current = await publishedFixture(["a"]);
+    const segments = GetModel(SegmentModel);
+    const publish = segments.publishMemberships.bind(segments);
+    vi.spyOn(segments, "publishMemberships").mockImplementationOnce(
+      async (...args) => {
+        await segments.update(current._id, {
+          conditions: { logical: "or", conditions: [] },
+        });
+        return publish(...args);
+      },
+    );
+    await links().replaceForSegment(current, ["a"], CUTOFF);
+    expect(await segments.get(current._id)).toMatchObject({
+      conditions: { logical: "or" },
+      lastEvaluatedAt: BEFORE,
+    });
+    expect(await members(current._id)).toEqual(["a"]);
+  });
+
+  it("collects the rows of a crashed run when the members did not change", async () => {
+    const current = await publishedFixture(["a"]);
+    const before = await rowIds();
+    await links().insert({
+      _id: "crashed",
+      userId: "x",
+      segmentId: current._id,
+      evaluatedAt: BEFORE,
+      generation: "crashed",
+      revision: "crashed",
+      sourceRevision: current.revision,
+    });
+    await links().replaceForSegment(current, ["a"], CUTOFF);
+    expect(await rowIds()).toEqual(before);
+  });
+});
+
 describe("terminal-only webhook cleanup on Mongo", () => {
   it("does not delete a terminal candidate modified after its reread", async () => {
     const model = GetModel(StripeWebhookEventModel);
