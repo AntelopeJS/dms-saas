@@ -32,6 +32,13 @@ The module's typecheck and oxlint's type-aware rules resolve the interface throu
 
 The Vitest suite's first run downloads mongod 8.0.8 (about 200 MB) into `~/.cache/mongodb-binaries`.
 
+## Running journeys more than once
+
+A command that runs journeys, `pnpm e2e` or `vitest run --project journeys`, starts a run of its own first, over a minute before the first test. To repeat journeys, hold one run: keep `node e2e/hold.mjs` running in another terminal (in an Amp orb, `amp orb service start journeys --command 'node e2e/hold.mjs'`), and set the `DMS_E2E_RUN` it prints for each test command.
+
+- Run one test command at a time on a held run, and `pnpm e2e` with `--workers=1`.
+- After a change in a `src` folder, run `pnpm build`: the next test starts a backend on that build. After a change in `frontend-vue` or `e2e/playground`, restart `node e2e/hold.mjs`, which keeps the dashboard and the playground it built.
+
 <!-- antelopejs-guardrails:start -->
 <!-- Managed by @antelopejs/tooling-configs. `antelopejs-sync` rewrites everything between these markers; write repository-specific guidance outside them. -->
 
