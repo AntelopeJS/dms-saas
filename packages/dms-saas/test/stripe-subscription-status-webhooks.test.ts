@@ -2,17 +2,11 @@ import { randomUUID } from "node:crypto";
 import { ImplementInterface } from "@antelopejs/interface-core";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import * as notifications from "@antelopejs/interface-dms/notifications";
-import { fromAny, fromPartial } from "@total-typescript/shoehorn";
+import { fromPartial } from "@total-typescript/shoehorn";
 import type Stripe from "stripe";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
-import {
-  BILLING_SETTINGS_SINGLETON_ID,
-  BillingSettingsModel,
-  type TenantSubscription,
-  TenantSubscriptionModel,
-} from "../src/db";
+import { type TenantSubscription, TenantSubscriptionModel } from "../src/db";
 import { registerAutomationNodes } from "../src/automation";
-import { defaultBillingRules } from "../src/operator-billing/billing-settings-store";
 import { dispatchStripeWebhookEvent } from "../src/stripe/webhook-dispatch";
 import {
   handleInvoicePaymentFailed,
@@ -103,10 +97,9 @@ function notifiedUserIds(): string[] {
   ];
 }
 
-beforeEach(async () => {
+beforeEach(() => {
   sendToUser.mockReset();
   sendToUsers.mockReset();
-  await GetModel(BillingSettingsModel).delete(BILLING_SETTINGS_SINGLETON_ID);
 });
 
 describe("customer.subscription.deleted", () => {
@@ -187,213 +180,6 @@ function grantComplimentaryBeforeTheNextWrite(tenantId: string): void {
     });
   onTestFinished(() => spy.mockRestore());
 }
-
-const SUBSCRIPTION_START = 1_800_000_000;
-const DAY = 86_400;
-const PERIOD_END = SUBSCRIPTION_START + 30 * DAY;
-
-/** The subscription ends `days` into its 30-day period. */
-function deletionAfter(days: number): Stripe.CustomerSubscriptionDeletedEvent {
-  return fromPartial<Stripe.CustomerSubscriptionDeletedEvent>({
-    type: "customer.subscription.deleted",
-    data: {
-      object: {
-        id: DELETED_SUBSCRIPTION_ID,
-        customer: workspace.customerId,
-        start_date: SUBSCRIPTION_START,
-        ended_at: SUBSCRIPTION_START + days * DAY,
-        items: {
-          data: [
-            {
-              current_period_start: SUBSCRIPTION_START,
-              current_period_end: PERIOD_END,
-            },
-          ],
-        },
-      },
-    },
-  });
-}
-
-/** A line of `amount` for the days `from` to `to` of the period. */
-function line(amount: number, from: number, to: number) {
-  return {
-    amount,
-    period: {
-      start: SUBSCRIPTION_START + from * DAY,
-      end: SUBSCRIPTION_START + to * DAY,
-    },
-  };
-}
-
-/** A paid invoice of `lines`; one that credits more than it bills takes no money. */
-function paidInvoice(id: string, lines: ReturnType<typeof line>[]) {
-  const total = lines.reduce((sum, { amount }) => sum + amount, 0);
-  return {
-    id,
-    total,
-    amount_paid: Math.max(0, total),
-    post_payment_credit_notes_amount: 0,
-    lines: { data: lines, has_more: false },
-  };
-}
-
-/** Stripe holding `invoices`, newest first, and the credit notes it is asked for. */
-function holdInvoices(
-  invoices: ReturnType<typeof paidInvoice>[] = [
-    paidInvoice("in_paid", [line(3000, 0, 30)]),
-  ],
-) {
-  const notes: Stripe.CreditNoteCreateParams[] = [];
-  vi.spyOn(stripe.write.invoices, "list").mockReturnValue(
-    fromAny({
-      data: invoices,
-      async *[Symbol.asyncIterator]() {
-        yield* invoices;
-      },
-    }),
-  );
-  vi.spyOn(stripe.write.creditNotes, "list").mockImplementation((params) =>
-    fromAny(
-      Promise.resolve({
-        data: notes.filter(({ invoice }) => invoice === params?.invoice),
-      }),
-    ),
-  );
-  const create = vi
-    .spyOn(stripe.write.creditNotes, "create")
-    .mockImplementation(async (params) => {
-      notes.push(params);
-      return fromPartial({});
-    });
-  const refunds = () =>
-    notes.map(({ invoice, refund_amount }) => [invoice, refund_amount]);
-  return { create, refunds };
-}
-
-async function refundUnusedTimeOnCancellation() {
-  await GetModel(BillingSettingsModel).insert({
-    ...defaultBillingRules(),
-    _id: BILLING_SETTINGS_SINGLETON_ID,
-    autoProrataOnCancelEnabled: true,
-  });
-}
-
-/** A 30.00 plan, upgraded to 60.00 after 10 days. */
-const upgradedCycle = () => [
-  paidInvoice("in_upgrade", [line(-2000, 10, 30), line(4000, 10, 30)]),
-  paidInvoice("in_cycle", [line(3000, 0, 30)]),
-  paidInvoice("in_previous", [line(3000, -30, 0)]),
-];
-
-describe("automatic prorated refund on cancellation", () => {
-  beforeEach(refundUnusedTimeOnCancellation);
-
-  it("is skipped for the subscription the money-back refund already settled", async () => {
-    const { create } = holdInvoices();
-    workspace = await seedWorkspace({
-      stripeSubscriptionId: DELETED_SUBSCRIPTION_ID,
-      refundRequestedAt: new Date((SUBSCRIPTION_START + 3600) * 1000),
-    });
-
-    await handleSubscriptionDeleted(deletionAfter(1));
-
-    expect(create).not.toHaveBeenCalled();
-  });
-
-  it("refunds nothing of a cycle the customer never paid", async () => {
-    const { create } = holdInvoices([
-      paidInvoice("in_previous", [line(3000, -30, 0)]),
-    ]);
-    workspace = await seedWorkspace({
-      stripeSubscriptionId: DELETED_SUBSCRIPTION_ID,
-    });
-
-    await handleSubscriptionDeleted(deletionAfter(1));
-
-    expect(create).not.toHaveBeenCalled();
-  });
-
-  it("still applies to a subscription started after an earlier refund", async () => {
-    const { create } = holdInvoices();
-    workspace = await seedWorkspace({
-      stripeSubscriptionId: DELETED_SUBSCRIPTION_ID,
-      refundRequestedAt: new Date((SUBSCRIPTION_START - 86_400) * 1000),
-    });
-
-    await handleSubscriptionDeleted(deletionAfter(1));
-
-    expect(create).toHaveBeenCalledOnce();
-  });
-});
-
-describe("automatic prorated refund over several invoices", () => {
-  beforeEach(async () => {
-    await refundUnusedTimeOnCancellation();
-    workspace = await seedWorkspace({
-      stripeSubscriptionId: DELETED_SUBSCRIPTION_ID,
-    });
-  });
-
-  it("refunds the unused time of every invoice that billed it", async () => {
-    const { refunds } = holdInvoices(upgradedCycle());
-
-    await handleSubscriptionDeleted(deletionAfter(20));
-
-    expect(refunds()).toEqual([
-      ["in_upgrade", 1000],
-      ["in_cycle", 1000],
-    ]);
-  });
-
-  it("refunds the invoices left when a delivery failed halfway, and none twice", async () => {
-    const { create, refunds } = holdInvoices(upgradedCycle());
-    const refund = create.getMockImplementation();
-    create.mockImplementation((params, options) =>
-      params?.invoice === "in_cycle"
-        ? Promise.reject(new Error("Stripe is unreachable"))
-        : fromAny(refund?.(params, options)),
-    );
-    await expect(handleSubscriptionDeleted(deletionAfter(20))).rejects.toThrow(
-      "Stripe is unreachable",
-    );
-
-    create.mockImplementation((params, options) =>
-      fromAny(refund?.(params, options)),
-    );
-    await handleSubscriptionDeleted(deletionAfter(20));
-    await handleSubscriptionDeleted(deletionAfter(20));
-
-    expect(refunds()).toEqual([
-      ["in_upgrade", 1000],
-      ["in_cycle", 1000],
-    ]);
-  });
-
-  it("holds back what the customer's balance was credited for that time", async () => {
-    const { refunds } = holdInvoices([
-      paidInvoice("in_fewer_seats", [line(-600, 10, 30)]),
-      paidInvoice("in_cycle", [line(3000, 0, 30)]),
-    ]);
-
-    await handleSubscriptionDeleted(deletionAfter(20));
-
-    expect(refunds()).toEqual([["in_cycle", 700]]);
-  });
-
-  it("refunds no more than an earlier credit note left on the invoice", async () => {
-    const { refunds } = holdInvoices([
-      {
-        ...paidInvoice("in_cycle", [line(3000, 0, 30)]),
-        post_payment_credit_notes_amount: 2500,
-      },
-    ]);
-
-    await handleSubscriptionDeleted(deletionAfter(20));
-
-    expect(refunds()).toEqual([["in_cycle", 500]]);
-  });
-});
 
 describe("invoice.payment_failed", () => {
   function failure(

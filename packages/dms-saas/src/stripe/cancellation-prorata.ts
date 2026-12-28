@@ -26,6 +26,29 @@ function wasRefundedOnSubscription(
   return !startedAt || new Date(local.refundRequestedAt) >= startedAt;
 }
 
+interface PaidInvoice {
+  invoice: Stripe.Invoice;
+  lines: Stripe.InvoiceLineItem[];
+}
+
+interface SettledInvoice extends PaidInvoice {
+  /** What the invoice gives back, in cents. */
+  due: number;
+  /** The part of its price that the customer's money paid, from 0 to 1. */
+  paidShare: number;
+}
+
+function prorationOf({ parent }: Stripe.InvoiceLineItem) {
+  const details =
+    parent?.subscription_item_details ?? parent?.invoice_item_details;
+  return details?.proration ? details : undefined;
+}
+
+/** A negative line Stripe did not compute from the subscription is a gift. */
+function isGift(line: Stripe.InvoiceLineItem): boolean {
+  return line.amount < 0 && !prorationOf(line);
+}
+
 /** The part of a line's period that comes after `endedAt`, from 0 to 1. */
 function unusedShare(
   { period }: Stripe.InvoiceLineItem,
@@ -37,24 +60,89 @@ function unusedShare(
 }
 
 /**
- * What the customer paid on an invoice for the time after `endedAt`. Each line
- * counts for its own period: an upgrade in the middle of a cycle bills the rest
- * of it apart, and credits the plan it replaces. An invoice that credits more
- * than it bills went to the customer's balance, and counts below 0.
+ * How much of what an invoice credits the customer's money had paid. Stripe
+ * names the credited invoice when it can tell. Otherwise it is the last one
+ * that billed the same time. None means that nobody paid for it.
  */
-async function readUnusedCents(
-  invoice: Stripe.Invoice,
+function paidShareOfCredited(
+  lines: Stripe.InvoiceLineItem[],
+  earlier: SettledInvoice[],
+): number {
+  const credit = lines.find((line) => line.amount < 0 && !isGift(line));
+  if (!credit) return 0;
+  const named = prorationOf(credit)?.proration_details?.credited_items?.invoice;
+  const { start } = credit.period;
+  const credited = earlier.findLast(({ invoice, lines: billed }) =>
+    named
+      ? invoice.id === named
+      : billed.some(
+          ({ amount, period }) =>
+            amount > 0 && period.start <= start && period.end > start,
+        ),
+  );
+  return credited?.paidShare ?? 0;
+}
+
+/**
+ * What each invoice gives back for the time after `endedAt`, from the oldest
+ * invoice to the newest. Each line counts for its own period: an upgrade in the
+ * middle of a cycle bills the rest of it apart, and credits the plan it
+ * replaces.
+ *
+ * An invoice that credits more than it bills puts the rest on the customer's
+ * balance, so the invoices before it give that much less back. A later invoice
+ * paid from that credit gives its unused part back like money, up to what was
+ * charged on it, and the earlier invoices give back what is above. Gifts count
+ * for nothing, and neither does the credit of an amount a gift had paid.
+ */
+function settleInvoices(
+  invoices: PaidInvoice[],
   endedAt: number,
-): Promise<number> {
-  let billed = 0;
-  let unused = 0;
-  for (const line of await readInvoiceLineItems(invoice)) {
-    billed += line.amount;
-    unused += line.amount * unusedShare(line, endedAt);
+): SettledInvoice[] {
+  const settled: SettledInvoice[] = [];
+  let onBalance = 0;
+  let heldBack = 0;
+  for (const { invoice, lines } of invoices) {
+    let billed = 0;
+    let price = 0;
+    let unused = 0;
+    for (const line of lines) {
+      billed += line.amount;
+      if (isGift(line)) continue;
+      price += line.amount;
+      unused += line.amount * unusedShare(line, endedAt);
+    }
+    const taxAndDiscountRate = billed === 0 ? 0 : invoice.total / billed;
+    let paid = invoice.amount_paid;
+    let paidShare: number;
+    if (price > 0) {
+      const { starting_balance: before, ending_balance: after } = invoice;
+      const spent = Math.min(
+        onBalance,
+        Math.max(0, (after ?? before) - before),
+      );
+      onBalance -= spent;
+      paid += spent;
+      paidShare =
+        taxAndDiscountRate > 0
+          ? Math.min(1, paid / (price * taxAndDiscountRate))
+          : 0;
+    } else {
+      paidShare = paidShareOfCredited(lines, settled);
+      paid = price * taxAndDiscountRate * paidShare;
+      onBalance -= paid;
+    }
+    const cents = price === 0 ? 0 : Math.round((paid * unused) / price);
+    const due = Math.min(Math.max(0, cents), invoice.amount_paid);
+    heldBack += due - cents;
+    settled.push({ invoice, lines, due, paidShare });
   }
-  if (billed === 0) return 0;
-  const settled = invoice.total < 0 ? invoice.total : invoice.amount_paid;
-  return Math.round((settled * unused) / billed);
+  for (const entry of settled) {
+    const offset = Math.min(Math.max(0, heldBack), entry.due);
+    heldBack -= offset;
+    entry.due -= offset;
+  }
+  return settled;
 }
 
 /**
@@ -87,11 +175,10 @@ async function refundUnusedCents(
 }
 
 /**
- * Refunds the time after the cancellation on every invoice that billed it,
- * less what other invoices already credited to the customer's balance for that
- * time. The amounts are computed at the cancellation instant, not the
- * processing instant: a redelivery must compute the same ones, or the
- * idempotency keys would reject the replay as a changed request.
+ * Refunds the time after the cancellation on every invoice that billed it. The
+ * amounts are computed at the cancellation instant, not the processing instant:
+ * a redelivery must compute the same ones, or the idempotency keys would reject
+ * the replay as a changed request.
  */
 export async function applyAutoProrataIfEnabled(
   tenantId: string,
@@ -103,24 +190,18 @@ export async function applyAutoProrataIfEnabled(
   const localSubscription = await tenantSubscriptionModel.findOne();
   if (wasRefundedOnSubscription(localSubscription, subscription)) return;
   const endedAt = subscription.ended_at ?? nowInStripeSeconds();
-  const portions: { invoice: Stripe.Invoice; cents: number }[] = [];
+  const invoices: PaidInvoice[] = [];
   for await (const invoice of getStripeClient().invoices.list({
     subscription: subscription.id,
     status: "paid",
     limit: PAID_INVOICES_PAGE_SIZE,
   }))
-    portions.push({ invoice, cents: await readUnusedCents(invoice, endedAt) });
+    invoices.push({ invoice, lines: await readInvoiceLineItems(invoice) });
 
-  let credited = portions.reduce(
-    (total, { cents }) => total + Math.max(0, -cents),
-    0,
-  );
-  for (const { invoice, cents } of portions) {
-    if (cents <= 0) continue;
-    const offset = Math.min(credited, cents);
-    credited -= offset;
+  const settled = settleInvoices(invoices.toReversed(), endedAt);
+  for (const { invoice, due } of settled.toReversed()) {
     const amount = Math.min(
-      cents - offset,
+      due,
       invoice.amount_paid - invoice.post_payment_credit_notes_amount,
     );
     if (amount <= 0) continue;
