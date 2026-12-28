@@ -4,7 +4,7 @@
 (* plan change. GuardedPlanChangeState holds the variables and the drain,  *)
 (* and each other module holds one entry point of plan-changes/.           *)
 (***************************************************************************)
-EXTENDS GuardedPlanChangeSchedule, GuardedPlanChangeCancel, GuardedPlanChangeReconcile
+EXTENDS GuardedPlanChangeSchedule, GuardedPlanChangeCancel, GuardedPlanChangeReconcile, TLC
 
 (* ---- the environment ------------------------------------------------------- *)
 
@@ -151,6 +151,12 @@ Done == Quiescent /\ UNCHANGED vars
 Next == Busy \/ Done
 
 Spec == Init /\ [][Next]_vars
+
+(* No action or rule names one scheduler or one reconciler, so two states that
+   differ only by which of them did what are one state to the invariants, and TLC
+   visits one of them. It can hide a violation of the temporal form, so Live.cfg
+   leaves it out. *)
+Symmetry == Permutations(Schedulers) \cup Permutations(Reconcilers)
 
 (* ---- the rules ------------------------------------------------------------- *)
 

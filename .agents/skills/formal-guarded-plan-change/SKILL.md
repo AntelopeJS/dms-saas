@@ -30,9 +30,11 @@ Java 11 or later comes from `$JAVA`, else `java` on PATH, else the `eclipse-temu
 | Configuration | Schedulers, cancellers, reconcilers, writers, ordinary writes, closes, faults | States (healthy, faults, races) | Wall time |
 | --- | --- | --- | --- |
 | CI (`<config>.ci.cfg`) | Healthy 1, 1, 1, 1, 1, 1, 0; Faults 1, 1, 1, 1, 0, 0, 1; Races 2, 1, 0, 0, 0, 0, 1 | 720,481, 122,777, 79,176 | 23 s |
-| Full (`<config>.cfg`) | Healthy 2, 1, 1, 1, 1, 1, 0; Faults 1, 1, 2, 1, 1, 1, 2; Races 2, 1, 1, 0, 0, 0, 1 | 46,216,096, 18,414,856, 1,086,220 | 27 min |
+| Full (`<config>.cfg`) | Healthy 2, 1, 1, 1, 1, 1, 0; Faults 1, 1, 2, 1, 1, 1, 2; Races 2, 1, 1, 0, 0, 0, 1 | 23,118,345, 10,300,431, 543,411 | 15 min |
 
 Each configuration also has the last cron tick. Each time is one run, in Java 21 on a 4-core machine. The states count the run of the rules that hold.
+
+The full configurations declare `SYMMETRY Symmetry`: schedulers are interchangeable, and so are reconcilers, so TLC visits one of the states that differ only by which of them did what. Without it they hold 46,216,096, 18,414,856 and 1,086,220 states and take 29 min. The CI configurations and `Live.cfg` leave it out: symmetry can hide a violation of a temporal property.
 
 - Exit 0 means every rule that held still holds, and each finding still breaks with its recorded counterexample length.
 - Exit 1 means a rule changed. `BROKEN` names a rule that held and now breaks. `CHANGED` names a finding whose shortest counterexample changed length. `HOLDS` names a finding that no longer breaks. The script keeps TLC's output in a temporary folder and prints its path. The run stops at the first configuration that changed.
@@ -101,6 +103,7 @@ Assert only what a caller observes: the answer, the row's `guardedPlanChange`, `
 
 - For an intended code change, edit the action that maps to that code, keep the `file.ts:NN` comment on each condition and update its line, then run both configurations.
 - Never weaken or drop a rule to make the check pass. A fixed finding leaves `CONFIGS` in `check.mjs` once a replay confirms the fix. The two fix candidates in the last section show what `check.mjs` prints then. A new finding goes into `CONFIGS` with its counterexample length for each configuration, and into this file with its replay.
+- Keep `Symmetry` true to the model: when an action, a rule or `Init` names one scheduler or one reconciler, take that set out of it. Never add `LastTick`, which runs after every other call.
 - When you change the bounds of a `.ci.cfg`, rerun the scratch changes below on it. The CI configuration must still catch each one.
 - After you confirm that the model describes the code at a newer commit, move the sync commit forward. Do it only then.
 
