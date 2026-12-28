@@ -1,13 +1,22 @@
+import {
+  CROSS_INSTANCE,
+  type ValueProxy,
+} from "@antelopejs/interface-database";
 import { GetModel } from "@antelopejs/interface-database-decorators";
-import { TenantMemberModel } from "@antelopejs/interface-dms/db";
-import { UserModel } from "@antelopejs/interface-dms/auth/db";
+import {
+  TenantMemberModel,
+  type UserInvite,
+} from "@antelopejs/interface-dms/db";
+import { type User, UserModel } from "@antelopejs/interface-dms/auth/db";
 import {
   type BillingState,
+  type Invoice,
   InvoiceModel,
   type Plan,
   PlanModel,
   type TenantBillingState,
   type TenantSubscription,
+  TenantSubscriptionModel,
   type WorkspaceDirectoryFields,
   type WorkspaceOwnerStatus,
   type WorkspaceRenewalKind,
@@ -21,12 +30,15 @@ import {
 } from "../metrics/normalised-mrr";
 import {
   getSeatUsage,
-  type PlatformOwnerDirectory,
-  type SeatUsage,
+  loadSeatCounts,
+  type SeatCounts,
 } from "../plans/seat-capacity";
+import { getRowInstance, INSTANCE_FIELD } from "../utils/row-instance";
 import { MS_PER_DAY } from "../utils/time";
+import { newestByWorkspace } from "../utils/workspace-records";
 import {
   findPendingOwnerInvite,
+  findPendingOwnerInvites,
   type InvitationStatus,
   invitationStatusOf,
 } from "../workspaces/invitations";
@@ -64,7 +76,7 @@ export interface DirectoryInputs {
   billingState: BillingState;
   subscription: TenantSubscription | undefined;
   plan: Plan | null;
-  seats: SeatUsage;
+  seats: SeatCounts;
   owner: DirectoryOwner;
   policy: DirectoryPolicy;
   existing: TenantBillingState | undefined;
@@ -203,19 +215,35 @@ export function shouldLookUpPaidInvoice(
   return LOSS_STATES.has(billingState) && !existing;
 }
 
+/** Whether a paid document is an invoice for more than nothing. */
+function isChargedInvoice(invoice: ValueProxy<Invoice>): ValueProxy<boolean> {
+  return invoice
+    .key("documentType")
+    .eq(INVOICE_DOCUMENT_TYPE)
+    .and(invoice.key("total").gt(0));
+}
+
 /** Whether the workspace ever paid an invoice for more than nothing. */
 async function hasPaidInvoice(tenantId: string): Promise<boolean> {
   const rows = await GetModel(InvoiceModel, tenantId)
     .table.getAll(PAID_INVOICE_STATUS, "status")
-    .filter((invoice) =>
-      invoice
-        .key("documentType")
-        .eq(INVOICE_DOCUMENT_TYPE)
-        .and(invoice.key("total").gt(0)),
-    )
+    .filter(isChargedInvoice)
     .slice(0, 1)
     .run();
   return rows.length > 0;
+}
+
+/** The workspaces that ever paid an invoice for more than nothing. */
+export async function loadPaidWorkspaces(): Promise<Set<string>> {
+  const rows = await GetModel(InvoiceModel, CROSS_INSTANCE)
+    .table.getAll(PAID_INVOICE_STATUS, "status")
+    .filter(isChargedInvoice)
+    .group(INSTANCE_FIELD, (invoices, tenantId) => ({
+      tenantId: tenantId.cast<string>(),
+      count: invoices.count(),
+    }))
+    .run();
+  return new Set(rows.map(({ tenantId }) => tenantId));
 }
 
 function planFields(plan: Plan | null) {
@@ -285,6 +313,39 @@ async function loadJoinedOwner(
   };
 }
 
+/** The joined owner of every workspace that has one, in one read. */
+async function loadJoinedOwners(): Promise<Map<string, DirectoryOwner>> {
+  const rows = await GetModel(TenantMemberModel, CROSS_INSTANCE)
+    .table.filter((member) => member.key("isTenantOwner").eq(true))
+    .orderBy("joinedAt", "asc")
+    .lookup(
+      GetModel(UserModel).table.pluck("_id", "name", "email"),
+      "userId",
+      "_id",
+    )
+    .run();
+  const owners = new Map<string, DirectoryOwner>();
+  for (const row of rows) {
+    const tenantId = getRowInstance(row);
+    if (owners.has(tenantId)) continue;
+    const user: Pick<User, "name" | "email"> | undefined = row.userId;
+    owners.set(tenantId, {
+      status: "joined",
+      name: user?.name || null,
+      email: user?.email ?? null,
+    });
+  }
+  return owners;
+}
+
+function invitedOwner(invite: UserInvite, now: Date): DirectoryOwner {
+  return {
+    status: OWNER_STATUS_BY_INVITATION[invitationStatusOf(invite, now)],
+    name: null,
+    email: invite.email,
+  };
+}
+
 /**
  * The owner who joined, or else the invitee who will own the workspace once
  * they accept: a workspace created for a new account has no member yet.
@@ -298,11 +359,7 @@ export async function loadDirectoryOwner(
   if (joined) return joined;
   const invite = await findPendingOwnerInvite(tenantId);
   if (!invite || invite.email === departures.inviteeEmail) return NO_OWNER;
-  return {
-    status: OWNER_STATUS_BY_INVITATION[invitationStatusOf(invite, now)],
-    name: null,
-    email: invite.email,
-  };
+  return invitedOwner(invite, now);
 }
 
 /** The billing rules the directory dates its renewals with. */
@@ -321,7 +378,6 @@ export async function loadWorkspaceDirectoryFields(
   tenantId: string,
   billing: Pick<DirectoryInputs, "billingState" | "subscription" | "existing">,
   departures: DirectoryDepartures = {},
-  platformOwners?: PlatformOwnerDirectory,
 ): Promise<WorkspaceDirectoryFields> {
   const { billingState, subscription, existing } = billing;
   const now = new Date();
@@ -329,12 +385,7 @@ export async function loadWorkspaceDirectoryFields(
     subscription?.planId
       ? GetModel(PlanModel).get(subscription.planId)
       : undefined,
-    getSeatUsage(
-      tenantId,
-      departures.inviteeEmail,
-      departures.userIds,
-      platformOwners,
-    ),
+    getSeatUsage(tenantId, departures.inviteeEmail, departures.userIds),
     loadDirectoryOwner(tenantId, now, departures),
     loadDirectoryPolicy(),
     shouldLookUpPaidInvoice(billingState, existing)
@@ -351,4 +402,52 @@ export async function loadWorkspaceDirectoryFields(
     reportingCurrency: getReportingCurrency(),
     now,
   });
+}
+
+/** What the directory row of one workspace is derived from, beside its last publication. */
+type DirectorySources = Omit<
+  DirectoryInputs,
+  "billingState" | "existing" | "hasPaidInvoice"
+>;
+
+/**
+ * Reads what the directory rows of all workspaces are derived from, in a fixed
+ * number of queries: a function answering for one of them.
+ */
+export async function loadDirectorySources(): Promise<
+  (tenantId: string) => DirectorySources
+> {
+  const now = new Date();
+  const [subscriptionRows, plans, seatsOf, joined, invites, policy] =
+    await Promise.all([
+      GetModel(TenantSubscriptionModel, CROSS_INSTANCE).table.run(),
+      GetModel(PlanModel).getAll(),
+      loadSeatCounts(now),
+      loadJoinedOwners(),
+      findPendingOwnerInvites(),
+      loadDirectoryPolicy(),
+    ]);
+  const subscriptions = newestByWorkspace(subscriptionRows, (row) =>
+    TenantSubscriptionModel.fromDatabase(row),
+  );
+  const plansById = new Map(plans.map((plan) => [plan._id, plan]));
+  const reportingCurrency = getReportingCurrency();
+  const ownerOf = (tenantId: string): DirectoryOwner => {
+    const invite = invites.get(tenantId);
+    return (
+      joined.get(tenantId) ?? (invite ? invitedOwner(invite, now) : NO_OWNER)
+    );
+  };
+  return (tenantId) => {
+    const subscription = subscriptions.get(tenantId);
+    return {
+      subscription,
+      plan: plansById.get(subscription?.planId ?? "") ?? null,
+      seats: seatsOf(tenantId),
+      owner: ownerOf(tenantId),
+      policy,
+      reportingCurrency,
+      now,
+    };
+  };
 }

@@ -44,12 +44,7 @@ function inputs(overrides: Partial<DirectoryInputs> = {}): DirectoryInputs {
     billingState: "active",
     subscription: subscription(),
     plan: BUSINESS,
-    seats: {
-      members: 21,
-      pendingInvites: 2,
-      occupied: 23,
-      platformSupport: [],
-    },
+    seats: { members: 21, occupied: 23 },
     owner: { status: "joined", name: "Margaux Dubois", email: "m@n.eu" },
     policy: { autoSuspendDelayDays: 14, retentionDays: 30 },
     existing: undefined,
