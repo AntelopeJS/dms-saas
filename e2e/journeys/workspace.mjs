@@ -98,7 +98,7 @@ export const journeys = guarded([
       const trigger = tab.page.locator('button[aria-label="Switch workspace"] img');
       /** @type {(button: RegExp, name: string, rgb: [number, number, number]) => Promise<void>} */
       const chooseLogo = async (button, name, rgb) => {
-        const [chooser] = await Promise.all([tab.page.waitForEvent("filechooser", { timeout: 30_000 }), tab.page.getByRole("button", { name: button }).click()]);
+        const [chooser] = await Promise.all([tab.page.waitForEvent("filechooser", { timeout: 30_000 }), tab.page.getByRole("button", { name: button }).last().click()]);
         await chooser.setFiles({ name, mimeType: "image/png", buffer: solidPng(rgb) });
       };
       /** @type {(label: string) => Promise<void>} */
@@ -130,7 +130,7 @@ export const journeys = guarded([
         check("the replaced file answers 404", (await fileStatus(firstUrl)) === 404, firstUrl),
       ]);
 
-      await tab.click({ role: "button", name: "Delete", exact: true });
+      await tab.page.getByRole("button", { name: "Delete", exact: true }).last().click();
       await save("the removal");
       const removed = await saas(ctx, "the workspace after the removal", "GET", "/workspaces/current", { as: "brander" });
       const after = await switcherLogo();
