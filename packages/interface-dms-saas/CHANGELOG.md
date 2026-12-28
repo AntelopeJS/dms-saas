@@ -1,5 +1,45 @@
 # Changelog
 
+## v0.19.0
+
+[compare changes](https://github.com/AntelopeJS/dms-saas/compare/interface-v0.18.0...interface-v0.19.0)
+
+### 🚀 Enhancements
+
+- Move to dms 0.34, with the corrections of the review ([#498](https://github.com/AntelopeJS/dms-saas/pull/498))
+
+### 🔥 Performance
+
+- **dms-saas:** Read the dashboard's activity through the payment date ([#476](https://github.com/AntelopeJS/dms-saas/pull/476))
+- **interface-dms-saas:** Keep a segment's members when they did not change ([#481](https://github.com/AntelopeJS/dms-saas/pull/481))
+- **crons:** Stop loading subscriptions that lack the field a job looks for ([#482](https://github.com/AntelopeJS/dms-saas/pull/482))
+
+### 🩹 Fixes
+
+- Correct the billing, sign-up and permission defects of the code review ([#468](https://github.com/AntelopeJS/dms-saas/pull/468))
+- **billing:** Take Stripe events again after our own change, and refuse unpaid plan retirements ([#469](https://github.com/AntelopeJS/dms-saas/pull/469))
+- **texts:** Correct six sentences and two links, publish the interface's TSDoc ([#495](https://github.com/AntelopeJS/dms-saas/pull/495))
+- **back-office:** Read old rows, fill the exports, report a failed evaluation ([#493](https://github.com/AntelopeJS/dms-saas/pull/493))
+
+### 🏡 Chore
+
+- **deps:** Update pnpm to v10.34.10 ([#471](https://github.com/AntelopeJS/dms-saas/pull/471))
+
+#### ⚠️ Breaking Changes
+
+- Move to dms 0.34, with the corrections of the review ([#498](https://github.com/AntelopeJS/dms-saas/pull/498))
+
+  - **Update this module together with `@antelopejs/dms` 0.34**,
+  `@antelopejs/interface-dms` 0.24 and `@antelopejs/core` 1.27.2.
+  - **Set `auth.trustedProxies` or `auth.clientIpHeader` before you update
+  a project behind a proxy.** The card form now allows 20 requests a
+  minute for each address. Without that setting every visitor shares the
+  proxy's address, and so the same 20.
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.18.0
 
 [compare changes](https://github.com/AntelopeJS/dms-saas/compare/interface-v0.17.0...interface-v0.18.0)
