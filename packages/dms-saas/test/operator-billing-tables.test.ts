@@ -11,7 +11,7 @@ import {
   SaasInvoicesController,
 } from "../src/pages/platform/invoices";
 import { SaasSettingsController } from "../src/pages/platform/settings";
-import { AUTO_PRORATA_METADATA_KEY } from "../src/stripe/cancellation-prorata";
+import { AUTO_PRORATA_METADATA_KEY } from "../src/stripe/unused-time-refunds";
 import { isFieldGroupSerialized } from "@antelopejs/interface-dms/base";
 import { isOptionRecord } from "./helpers/serialized";
 

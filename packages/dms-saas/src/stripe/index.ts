@@ -9,6 +9,7 @@ export * from "./plan-schedule";
 export * from "./proration";
 export * from "./subscription-cancellation";
 export * from "./sync-plan";
+export * from "./unused-time-refunds";
 export * from "./webhook-dispatch";
 export * from "./webhook-checkout";
 export * from "./webhook-credit-notes";

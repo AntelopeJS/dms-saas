@@ -22,12 +22,7 @@ import { getRequestTenantId } from "@antelopejs/interface-dms/request-tenant";
 import { AuthRawUser } from "@antelopejs/interface-dms/auth";
 import { type User } from "@antelopejs/interface-dms/auth/db";
 import type { StatGroupItem } from "@antelopejs/interface-dms/base";
-import {
-  assertStripeConfigured,
-  type CardSetupIntent,
-  createCardSetupIntent,
-  withStripeAvailability,
-} from "../../stripe";
+import { withStripeAvailability } from "../../stripe";
 import { assertAdmissionOpen } from "../../config";
 import {
   CONTENT_LANGUAGE_HEADER,
@@ -219,13 +214,6 @@ export class SaasWorkspacesController extends Controller(
       requestLocale(language),
       getRequestTenantId(ctx),
     );
-  }
-
-  @Get("/setup-intent")
-  async setupIntent(@AuthRawUser() user: User): Promise<CardSetupIntent> {
-    assertAdmissionOpen(user.owner);
-    assertStripeConfigured();
-    return withStripeAvailability(createCardSetupIntent);
   }
 
   /**

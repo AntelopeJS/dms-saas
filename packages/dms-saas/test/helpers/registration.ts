@@ -253,7 +253,7 @@ export function buildController() {
     userModel: GetModel(UserModel),
     sessionModel: GetModel(SessionModel),
     userAgent: "vitest",
-    forwardedFor: "",
+    clientAddress: "198.51.100.200",
   });
 }
 

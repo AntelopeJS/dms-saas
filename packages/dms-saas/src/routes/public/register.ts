@@ -87,15 +87,18 @@ import type { TenantBeingProvisionedPayload } from "@antelopejs/interface-dms-sa
 const HTTP_BAD_REQUEST = 400;
 const HTTP_CONFLICT = 409;
 /**
- * Password registrations one client address may start per window. Each one
- * hashes the password synchronously, so the cap bounds how long one client
- * can hold the event loop; a person signing up, retries included, stays far
- * below it.
+ * Password registrations, and apart from them SetupIntents, one client
+ * address may start per window. The first hash the password synchronously,
+ * the second create a Stripe object; a person signing up, retries included,
+ * stays far below it.
  */
-const REGISTRATIONS_PER_WINDOW = 20;
+const CALLS_PER_WINDOW = 20;
 const REGISTRATION_WINDOW_MS = 60_000;
 /** The client address of each request being served, for {@link RateLimit}. */
 const clientAddresses = new WeakMap<RequestContext, string>();
+const perClient = {
+  key: (context: RequestContext) => clientAddresses.get(context),
+};
 /** A registration starts as an individual; the upgrade flow collects a business. */
 const REGISTRATION_CUSTOMER_TYPE: WorkspaceCustomerType = "individual";
 const AUTH_KEY_BYTES = 32;
@@ -357,9 +360,6 @@ export class SaasRegisterApiController extends Controller(
   @Parameter("user-agent", "header")
   declare userAgent: string;
 
-  @Parameter("x-forwarded-for", "header")
-  declare forwardedFor: string;
-
   @Parameter(CONTENT_LANGUAGE_HEADER, "header")
   declare contentLanguage: RequestHeaderValue;
 
@@ -401,7 +401,7 @@ export class SaasRegisterApiController extends Controller(
       this.sessionModel,
       user._id,
       this.userAgent || "",
-      this.forwardedFor || "",
+      this.clientAddress,
     );
     const accessTokenData = await generateAccessToken(
       tenantId,
@@ -471,6 +471,7 @@ export class SaasRegisterApiController extends Controller(
    * the key or cannot be reached.
    */
   @Get("/setup-intent")
+  @RateLimit(CALLS_PER_WINDOW, REGISTRATION_WINDOW_MS, perClient)
   async createSetupIntent(): Promise<SetupIntentResponse> {
     assertAdmissionOpen();
     assertRegistrationCardAccepted();
@@ -479,9 +480,7 @@ export class SaasRegisterApiController extends Controller(
   }
 
   @Post("/")
-  @RateLimit(REGISTRATIONS_PER_WINDOW, REGISTRATION_WINDOW_MS, {
-    key: (context) => clientAddresses.get(context),
-  })
+  @RateLimit(CALLS_PER_WINDOW, REGISTRATION_WINDOW_MS, perClient)
   async register(@JSONBody() submitted: RegisterBody): Promise<RegisterResult> {
     assertAdmissionOpen();
     assertRegistrationPassword(submitted.password);

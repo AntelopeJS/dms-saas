@@ -15,3 +15,4 @@ export * from "./tenant-seats";
 export * from "./tenant-upcoming-invoice";
 export * from "./workspaces";
 export * from "./workspace-access";
+export * from "./workspace-setup-intent";

@@ -14,10 +14,13 @@ import type Stripe from "stripe";
 import type { BillingSettings, TenantSubscription } from "../../db";
 import { BillingSettingsModel, TenantSubscriptionModel } from "../../db";
 import {
-  computeUnusedPortionCents,
   getStripeClient,
+  MONEY_BACK_REASON,
   nowInStripeSeconds,
+  readInvoiceLineItems,
+  readUnusedTimeRefunded,
   requireInvoiceId,
+  withRefundLock,
 } from "../../stripe";
 import {
   isTenantSubscriptionBlocked,
@@ -25,10 +28,13 @@ import {
 } from "../../auth/subscription-access-gate";
 import { liveStripeSubscriptionId } from "../../workspaces/first-payment";
 import { CREDIT_NOTE_METADATA } from "../../operator-billing/credit-note-request";
+import {
+  type PaidInvoice,
+  settleInvoices,
+} from "../../stripe/cancellation-prorata";
 import { MS_PER_DAY } from "../../utils/time";
 import { loadBillingSettings } from "../../operator-billing/billing-settings-store";
 
-const MONEY_BACK_REASON = "money_back_guarantee";
 const HTTP_FORBIDDEN = 403;
 const HTTP_BAD_REQUEST = 400;
 const HTTP_NOT_FOUND = 404;
@@ -80,9 +86,9 @@ interface EligibleInvoice {
   amountPaid: number;
   /** What is left to refund: the amount paid less the credit notes on it. */
   refundable: number;
+  /** What was already given back for its unused time, when something was. */
+  unusedTimeRefunded?: number;
   created: number;
-  periodStart: number | null;
-  periodEnd: number | null;
   currency: string | null;
 }
 
@@ -98,6 +104,13 @@ export interface RefundEligibility {
    * first one included. Empty once the window is over.
    */
   payments: EligibleInvoice[];
+  /** Every paid invoice of the customer, oldest first. Empty while not eligible. */
+  history: PaidInvoice[];
+  /**
+   * When the subscription ended, in Stripe seconds: no time counts as used
+   * after it. Unset while it runs.
+   */
+  endedAt?: number | null;
 }
 
 /** What the money-back guarantee card shows, eligible or not. */
@@ -200,7 +213,6 @@ async function listPaidInvoices(
 }
 
 function toEligibleInvoice(invoice: Stripe.Invoice): EligibleInvoice {
-  const line = invoice.lines?.data?.[0];
   return {
     id: requireInvoiceId(invoice),
     amountPaid: invoice.amount_paid,
@@ -209,8 +221,6 @@ function toEligibleInvoice(invoice: Stripe.Invoice): EligibleInvoice {
       invoice.amount_paid - (invoice.post_payment_credit_notes_amount ?? 0),
     ),
     created: createdAt(invoice),
-    periodStart: line?.period?.start ?? null,
-    periodEnd: line?.period?.end ?? null,
     currency: invoice.currency ?? null,
   };
 }
@@ -223,28 +233,25 @@ function isWithinWindow(invoiceCreated: number, windowDays: number): boolean {
   return windowEndOf(invoiceCreated, windowDays).getTime() >= Date.now();
 }
 
-/**
- * What one payment gives back. Prorated, each invoice returns the unused
- * part of the period it paid for: an upgrade invoice already nets the old
- * plan's unused time, so the sum is the unused time at the current price.
- */
-function computeInvoiceRefund(invoice: EligibleInvoice, mode: string): number {
-  if (mode === FULL_REFUND_MODE) return invoice.refundable;
-  const unused = computeUnusedPortionCents(
-    invoice.amountPaid,
-    invoice.periodStart,
-    invoice.periodEnd,
-    nowInStripeSeconds(),
-  );
-  return Math.min(unused, invoice.refundable);
+/** When the time given back starts; null when the time used is given back too. */
+function refundStart({ mode, endedAt }: RefundEligibility): number | null {
+  if ((mode ?? FULL_REFUND_MODE) === FULL_REFUND_MODE) return null;
+  return endedAt ?? nowInStripeSeconds();
 }
 
+/** What each payment gives back: what is due on it, less what was given back. */
 function planRefunds(eligibility: RefundEligibility): InvoiceRefund[] {
-  const mode = eligibility.mode ?? FULL_REFUND_MODE;
+  const settled = settleInvoices(eligibility.history, refundStart(eligibility));
+  const dueByInvoice = new Map(
+    settled.map(({ invoice, due }) => [invoice.id, due]),
+  );
   return eligibility.payments
-    .map((payment) => ({
-      invoiceId: payment.id,
-      amount: computeInvoiceRefund(payment, mode),
+    .map(({ id, refundable, unusedTimeRefunded = 0 }) => ({
+      invoiceId: id,
+      amount: Math.min(
+        (dueByInvoice.get(id) ?? 0) - unusedTimeRefunded,
+        refundable,
+      ),
     }))
     .filter((refund) => refund.amount > 0);
 }
@@ -253,13 +260,34 @@ function totalOf(refunds: InvoiceRefund[]): number {
   return refunds.reduce((total, refund) => total + refund.amount, 0);
 }
 
+/** The payment with what was already given back for its unused time. */
+async function withUnusedTimeRefunded(
+  payment: EligibleInvoice,
+): Promise<EligibleInvoice> {
+  if (payment.refundable === payment.amountPaid) return payment;
+  const unusedTimeRefunded = await readUnusedTimeRefunded(payment.id);
+  return { ...payment, unusedTimeRefunded };
+}
+
+/** When Stripe ended the workspace's subscription; null while it runs. */
+async function readEndedAt(
+  subscription: TenantSubscription,
+): Promise<number | null> {
+  const { stripeSubscriptionId } = subscription;
+  if (!stripeSubscriptionId || liveStripeSubscriptionId(subscription))
+    return null;
+  const ended =
+    await getStripeClient().subscriptions.retrieve(stripeSubscriptionId);
+  return ended.ended_at;
+}
+
 async function resolveRefundEligibility(
   settings: BillingSettings,
   subscription: TenantSubscription | undefined,
 ): Promise<RefundEligibility> {
   const windowDays = settings.moneyBackGuaranteeWindowDays;
   const mode = settings.moneyBackGuaranteeMode;
-  const base = { windowDays, mode, invoice: null, payments: [] };
+  const base = { windowDays, mode, invoice: null, payments: [], history: [] };
   if (!settings.moneyBackGuaranteeEnabled) {
     return { eligible: false, reason: REASON_NOT_ENABLED, ...base };
   }
@@ -281,7 +309,21 @@ async function resolveRefundEligibility(
   const payments = chargedInvoicesInWindow(paidInvoices, windowDays).map(
     toEligibleInvoice,
   );
-  return { ...base, eligible: true, reason: null, invoice, payments };
+  const history = await Promise.all(
+    paidInvoices.toReversed().map(async (paidInvoice) => ({
+      invoice: paidInvoice,
+      lines: await readInvoiceLineItems(paidInvoice),
+    })),
+  );
+  return {
+    ...base,
+    eligible: true,
+    reason: null,
+    invoice,
+    payments: await Promise.all(payments.map(withUnusedTimeRefunded)),
+    history,
+    endedAt: mode === FULL_REFUND_MODE ? null : await readEndedAt(subscription),
+  };
 }
 
 /**
@@ -313,20 +355,29 @@ export function toEligibilityResponse(
  * irreversible action (returning money) happens last: if the cancel fails, no
  * money has left yet, and the caller releases the refund claim so the request
  * can be retried. Once the cancellation landed, a retry only refunds: Stripe
- * refuses to cancel an ended subscription. Every call uses a deterministic
- * idempotency key, so a retry never double-cancels or double-refunds.
+ * refuses to cancel an ended subscription. A retry counts the unused time up
+ * to that same cancellation and leaves out what the credit notes already gave
+ * back. The keys cover a credit note Stripe is still issuing: they are named by
+ * amount, since what is left to refund may have changed.
+ *
+ * @returns What was refunded, in minor units
  */
 async function issueRefundAndCancel(
   subscriptionId: string,
   liveSubscriptionId: string | null,
-  refunds: InvoiceRefund[],
-): Promise<void> {
+  eligibility: RefundEligibility,
+): Promise<number> {
   const stripe = getStripeClient();
+  let { endedAt } = eligibility;
   if (liveSubscriptionId) {
-    await stripe.subscriptions.cancel(liveSubscriptionId, undefined, {
-      idempotencyKey: `cancel-self-refund:${subscriptionId}`,
-    });
+    const cancelled = await stripe.subscriptions.cancel(
+      liveSubscriptionId,
+      undefined,
+      { idempotencyKey: `cancel-self-refund:${subscriptionId}` },
+    );
+    endedAt = cancelled.ended_at;
   }
+  const refunds = planRefunds({ ...eligibility, endedAt });
   for (const refund of refunds) {
     await stripe.creditNotes.create(
       {
@@ -337,9 +388,12 @@ async function issueRefundAndCancel(
         reason: "order_change",
         metadata: { [CREDIT_NOTE_METADATA.reason]: MONEY_BACK_REASON },
       },
-      { idempotencyKey: `refund-self:${subscriptionId}:${refund.invoiceId}` },
+      {
+        idempotencyKey: `refund-self:${subscriptionId}:${refund.invoiceId}:${refund.amount}`,
+      },
     );
   }
+  return totalOf(refunds);
 }
 
 /**
@@ -384,9 +438,8 @@ export class SaasBillingSelfRefundController extends Controller(
   /**
    * Refunds the customer and cancels the subscription. The refund claim is
    * released when the issue fails, so a partial failure (e.g. cancel succeeded
-   * but a credit note call threw) can be retried; the deterministic
-   * idempotency keys make the retry safe against double-cancel and
-   * double-refund.
+   * but a credit note call threw) can be retried without cancelling or
+   * refunding twice: see {@link issueRefundAndCancel}.
    */
   @Post("/refund-self")
   async requestSelfRefund(
@@ -396,6 +449,16 @@ export class SaasBillingSelfRefundController extends Controller(
   ) {
     const tenantId = getRequestTenantId(ctx);
     await assertMayRefund(tenantId);
+    const refunded = await withRefundLock(tenantId, () =>
+      this.refundOnce(tenantId, billingSettingsModel),
+    );
+    return { refunded };
+  }
+
+  private async refundOnce(
+    tenantId: string,
+    billingSettingsModel: BillingSettingsModel,
+  ): Promise<number> {
     const tenantSubscriptionModel = GetModel(TenantSubscriptionModel, tenantId);
     const settings = await loadBillingSettings(billingSettingsModel);
     const subscription = await tenantSubscriptionModel.findOne();
@@ -419,12 +482,11 @@ export class SaasBillingSelfRefundController extends Controller(
     );
     assert(claimed, HTTP_CONFLICT, "saas.errors.refund.already_processed");
 
-    const refunds = planRefunds(eligibility);
     try {
-      await issueRefundAndCancel(
+      return await issueRefundAndCancel(
         subscription._id,
         liveStripeSubscriptionId(subscription),
-        refunds,
+        eligibility,
       );
     } catch (error) {
       await tenantSubscriptionModel
@@ -432,6 +494,5 @@ export class SaasBillingSelfRefundController extends Controller(
         .catch(() => {});
       throw error;
     }
-    return { refunded: totalOf(refunds) };
   }
 }

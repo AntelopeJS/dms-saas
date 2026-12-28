@@ -34,6 +34,7 @@ import * as permissionsResolver from "@antelopejs/interface-dms/permissions-reso
 import type { Invoice } from "../src/db";
 import { invoicesDataAPI } from "../src/data-api/platformOwner/invoices";
 import { implementWithDms } from "./helpers/dms";
+import { withLocalVariables } from "./helpers/query-stages";
 import { useMongoDatabase } from "./helpers/mongo";
 
 useMongoDatabase();
@@ -66,6 +67,7 @@ function isSingleFilter(
 function request(query = ""): RequestContext {
   return fromPartial<RequestContext>({
     url: new URL(`https://example.test/invoices?${query}`),
+    rawRequest: {},
   });
 }
 
@@ -210,7 +212,9 @@ describe.each(CONTROLLERS)("%s invoice scope", (Controller) => {
       },
       { stage: "filter" },
     ]);
-    expect(total.build().slice(0, -1)).toEqual(results.build());
+    expect(withLocalVariables(total.build().slice(0, -1))).toEqual(
+      withLocalVariables(results.build()),
+    );
   });
 
   it("uses a native equality predicate for the mandatory filter", () => {

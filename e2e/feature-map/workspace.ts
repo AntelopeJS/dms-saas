@@ -2,6 +2,7 @@
 export const covers = [
   "packages/dms-saas/src/routes/tenant/index.ts",
   "packages/dms-saas/src/routes/tenant/workspaces.ts",
+  "packages/dms-saas/src/routes/tenant/workspace-setup-intent.ts",
   "packages/dms-saas/src/routes/tenant/workspace-access.ts",
   "packages/dms-saas/src/routes/tenant/data-export.ts",
   "packages/dms-saas/src/routes/tenant/tenant-seats.ts",

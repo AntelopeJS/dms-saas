@@ -5,7 +5,7 @@ import {
   CREDIT_NOTE_METADATA,
   CREDIT_REASONS,
 } from "../../operator-billing/credit-note-request";
-import { AUTO_PRORATA_METADATA_KEY } from "../../stripe/cancellation-prorata";
+import { AUTO_PRORATA_METADATA_KEY } from "../../stripe/unused-time-refunds";
 import { isString } from "../../utils/primitive-guards";
 import { INSTANCE_FIELD } from "../../utils/row-instance";
 import { batchRead } from "../../utils/shared-read";
