@@ -268,7 +268,7 @@ export class invoicesDataAPI extends DataController(
   declare issuedAt: Date;
 
   @Listable(["_instance", "_id"])
-  @Exported()
+  @Exported(["_instance", "_id"])
   @Column({
     name: `${COLUMN}.credited`,
     type: new MoneyCentsType(),

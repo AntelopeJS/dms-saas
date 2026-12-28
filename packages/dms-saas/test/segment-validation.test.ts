@@ -5,6 +5,7 @@ import {
 } from "@antelopejs/interface-dms-saas/db";
 import { describe, expect, it } from "vitest";
 import {
+  segmentsDataAPI,
   weeklyChangeLine,
   weeklyCountChange,
 } from "../src/data-api/platformOwner/segments";
@@ -389,6 +390,16 @@ describe("segment count history", () => {
     expect(weeklyCountChange(history, 37, now)).toBe(4);
     expect(weeklyCountChange(history.slice(2), 37, now)).toBe(2);
     expect(weeklyCountChange([], 37, now)).toBe(0);
+  });
+
+  it("draws no trend for a segment stored before counts had a history", () => {
+    const old = { table: { estimatedCount: 3 } };
+    const { countTrend, weeklyChange } = Object.getOwnPropertyDescriptors(
+      segmentsDataAPI.prototype,
+    );
+
+    expect(countTrend.get?.call(old)).toEqual([]);
+    expect(weeklyChange.get?.call(old)).toEqual(weeklyChangeLine(0));
   });
 
   it("tones the weekly change line by its direction", () => {

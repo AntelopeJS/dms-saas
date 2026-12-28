@@ -161,6 +161,48 @@ async function insertWorkspace(fixture: WorkspaceFixture): Promise<string> {
   return tenantId;
 }
 
+describe("segments whose evaluation fails or starts from an old row", () => {
+  it("warns that a saved segment kept its members when the evaluation failed", async () => {
+    await insertUser();
+    const created = await createSegment({
+      name: "Verified",
+      description: "",
+      conditions: VERIFIED,
+    });
+    vi.spyOn(
+      UserSegmentModel.prototype,
+      "replaceForSegment",
+    ).mockRejectedValueOnce(new Error("database down"));
+
+    expect(created).not.toHaveProperty("warning");
+    expect(await saveSegment(created._id, { name: "Renamed" })).toMatchObject({
+      estimatedCount: 1,
+      warning: "$saas.segments.evaluation_failed",
+    });
+  });
+
+  it("evaluates a segment stored before counts had a history", async () => {
+    await insertUser();
+    const id = randomUUID();
+    await GetModel(SegmentModel).insert({
+      _id: id,
+      name: "Old",
+      description: "",
+      conditions: VERIFIED,
+      estimatedCount: 0,
+      lastEvaluatedAt: null,
+    });
+
+    expect(await evaluateSegment(id)).toMatchObject({
+      estimatedCount: 1,
+      evaluationFailed: false,
+    });
+    expect((await GetModel(SegmentModel).get(id))?.countHistory).toHaveLength(
+      1,
+    );
+  });
+});
+
 describe("segments saved from the editor", () => {
   it("evaluates a new segment and records its first count", async () => {
     await insertUser();

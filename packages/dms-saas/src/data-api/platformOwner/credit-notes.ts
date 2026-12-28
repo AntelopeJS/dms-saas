@@ -132,7 +132,7 @@ export class creditNotesDataAPI extends DataController(
   }
 
   @Listable(["_instance", "invoiceId"])
-  @Exported()
+  @Exported(["_instance", "invoiceId"])
   @Access(AccessMode.ReadOnly)
   get invoiceNumber(): PromiseLike<string | null> {
     const row = creditNoteRow(this);
@@ -215,7 +215,7 @@ export class creditNotesDataAPI extends DataController(
   declare reason: string;
 
   @Listable(["metadata", "reason"])
-  @Exported()
+  @Exported(["metadata", "reason"])
   @Column({
     name: `${COLUMN}.reason`,
     type: REASON_TYPE,
@@ -228,14 +228,14 @@ export class creditNotesDataAPI extends DataController(
   }
 
   @Listable(["metadata", "memo"])
-  @Exported()
+  @Exported(["metadata", "memo"])
   @Access(AccessMode.ReadOnly)
   get internalMemo(): string | null {
     return creditNoteMemo(creditNoteRow(this));
   }
 
   @Listable(["metadata"])
-  @Exported()
+  @Exported(["metadata"])
   @Column({
     name: `${COLUMN}.issued_by`,
     type: new DefaultDataTypes.StringType(),

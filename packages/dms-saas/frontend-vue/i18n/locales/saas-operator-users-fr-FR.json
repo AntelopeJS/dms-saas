@@ -178,6 +178,7 @@
 			"never_evaluated": "Pas encore évalué",
 			"deleted": "Segment supprimé | {count} segments supprimés",
 			"evaluated": "Segment réévalué",
+			"evaluation_failed": "Le segment est enregistré, mais ses membres n’ont pas pu être évalués. Il garde les précédents jusqu’au prochain passage, sous 15 minutes.",
 			"duplicated": "Segment dupliqué",
 			"unknown_plan": "Offre supprimée",
 			"unknown_field": "Champ inconnu",

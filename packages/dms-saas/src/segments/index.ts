@@ -19,6 +19,7 @@ import {
 const HTTP_NOT_FOUND = 404;
 const HTTP_CONFLICT = 409;
 const NOT_FOUND = "saas.errors.segments.not_found";
+const EVALUATION_FAILED = "$saas.segments.evaluation_failed";
 const DUPLICATE_SUFFIX = " (copy)";
 
 /** A segment as its editor loads it. */
@@ -40,6 +41,8 @@ export interface SegmentEvaluation {
   lastEvaluatedAt: Date | null;
   /** The evaluation failed: the segment keeps its previous members. */
   evaluationFailed: boolean;
+  /** What the back office says instead of a success, once it failed. */
+  warning?: string;
 }
 
 /** A draft's preview, timed. */
@@ -90,6 +93,7 @@ export async function evaluateSegment(id: string): Promise<SegmentEvaluation> {
     estimatedCount: segment.estimatedCount ?? 0,
     lastEvaluatedAt: segment.lastEvaluatedAt ?? null,
     evaluationFailed,
+    ...(evaluationFailed && { warning: EVALUATION_FAILED }),
   };
 }
 

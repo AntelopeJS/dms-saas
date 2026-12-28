@@ -178,6 +178,7 @@
 			"never_evaluated": "Not evaluated yet",
 			"deleted": "Segment deleted | {count} segments deleted",
 			"evaluated": "Segment re-evaluated",
+			"evaluation_failed": "The segment is saved, but its members could not be evaluated. It keeps the previous ones until the next run, within 15 minutes.",
 			"duplicated": "Segment duplicated",
 			"unknown_plan": "Deleted plan",
 			"unknown_field": "Unknown field",
