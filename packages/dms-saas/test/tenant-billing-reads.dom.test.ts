@@ -178,3 +178,12 @@ it.each([
     ).toEqual(statedRetention);
   },
 );
+
+it("the plan card leaves the next invoice to the page's block on a page refresh", async () => {
+  const useNextInvoice = vi.fn(() => answered(null));
+  vi.stubGlobal("useNextInvoice", useNextInvoice);
+  mount(TenantPlanCard, { global });
+  await flushPromises();
+
+  expect(useNextInvoice).toHaveBeenCalledWith({ refreshOnPageRefresh: false });
+});
