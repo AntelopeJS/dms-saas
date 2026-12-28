@@ -24,6 +24,8 @@ interface QueryHold {
 export interface QueryGate {
   /** How many queries have reached `table`, held or not. */
   reads(table: string): number;
+  /** The fields of the rows the queries on `table` returned. */
+  fieldsRead(table: string): ReadonlySet<string>;
   /** Holds every query on `table` from now on, until the returned hold decides. */
   hold(table: string): QueryHold;
 }
@@ -49,6 +51,7 @@ function tablesOf(stages: Parameters<typeof queries.RunQuery>[0]): string[] {
  */
 export function useQueryGate(): QueryGate {
   const reached = new Map<string, number>();
+  const fields = new Map<string, Set<string>>();
   const holds = new Map<string, Promise<void>>();
   const releases: (() => void)[] = [];
   beforeAll(() => {
@@ -60,6 +63,13 @@ export function useQueryGate(): QueryGate {
           await holds.get(table);
         }
         const result: unknown = await mongoQueries.RunQuery(stages);
+        const rows = Array.isArray(result) ? result.filter(isRecord) : [];
+        for (const table of tablesOf(stages)) {
+          const read = fields.get(table) ?? new Set<string>();
+          for (const row of rows)
+            for (const key of Object.keys(row)) read.add(key);
+          fields.set(table, read);
+        }
         return result;
       },
     });
@@ -68,9 +78,11 @@ export function useQueryGate(): QueryGate {
     for (const release of releases.splice(0)) release();
     holds.clear();
     reached.clear();
+    fields.clear();
   });
   return {
     reads: (table) => reached.get(table) ?? 0,
+    fieldsRead: (table) => fields.get(table) ?? new Set(),
     hold: (table) => {
       let release = (): void => undefined;
       let fail = (_error: Error): void => undefined;
