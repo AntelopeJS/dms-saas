@@ -161,13 +161,24 @@ describe.each(CONTROLLERS)("%s invoice scope", (Controller) => {
     expect(next).toEqual({ documentType: ["invoice", "eq"] });
   });
 
-  it("uses native DMS callbacks and keeps the select projection", () => {
+  it.each([
+    { route: "list", native: TableViewRoutes.List },
+    { route: "select", native: TableViewRoutes.Select.callback },
+    { route: "count", native: TableViewRoutes.Count },
+  ])("hands $route to its native DMS callback", async ({ route, native }) => {
+    const answer = {};
+    const run = vi.spyOn(native, "func").mockResolvedValue(answer);
+    const { callback } = meta.endpoints[route];
+    const context = request("filter_status=is:paid");
+    const params = { limit: 7 };
+
+    expect({ ...callback, func: native.func }).toEqual(native);
+    expect(await callback.func.call(controller, context, params)).toBe(answer);
+    expect(run).toHaveBeenCalledExactlyOnceWith(context, params);
+  });
+
+  it("keeps the native DMS get and the select projection", () => {
     expect(meta.endpoints.get.callback).toBe(TableViewRoutes.Get);
-    expect(meta.endpoints.list.callback).toBe(TableViewRoutes.List);
-    expect(meta.endpoints.select.callback).toBe(
-      TableViewRoutes.Select.callback,
-    );
-    expect(meta.endpoints.count.callback).toBe(TableViewRoutes.Count);
     expect(meta.endpoints.select.options?.pluckMode).toBe("select");
     expect(
       GetMetadata(Controller, TableViewMeta).controllerGuards?.get,
