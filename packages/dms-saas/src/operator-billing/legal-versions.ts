@@ -8,11 +8,9 @@ import {
 /** The texts of the legal documents, any of them. */
 export type LegalDocumentTexts = Partial<Record<LegalDocumentKey, string>>;
 
-/** A stored row, as far as versions are concerned. */
-export type VersionedLegalDocuments = Pick<
-  LegalDocuments,
-  LegalDocumentKey | "versions"
->;
+/** A stored row, as far as versions are concerned. A row older than them has none. */
+export type VersionedLegalDocuments = Pick<LegalDocuments, LegalDocumentKey> &
+  Partial<Pick<LegalDocuments, "versions" | "updatedAt">>;
 
 const NEVER_PUBLISHED: LegalDocumentVersion = {
   version: 0,
@@ -21,18 +19,23 @@ const NEVER_PUBLISHED: LegalDocumentVersion = {
 
 /**
  * The version and publication date of every document of a row; every
- * document is unpublished before the row exists.
+ * document is unpublished before the row exists. A row saved before documents
+ * had versions holds the first one of each text, out since its last save.
  *
  * @param row The stored legal documents, if any
  */
 export function readLegalDocumentVersions(
   row: VersionedLegalDocuments | null | undefined,
 ): LegalDocumentVersions {
-  if (row) return row.versions;
+  if (row?.versions) return row.versions;
+  const firstVersion = (key: LegalDocumentKey): LegalDocumentVersion =>
+    row?.[key]
+      ? { version: 1, publishedAt: row.updatedAt ?? null }
+      : NEVER_PUBLISHED;
   return {
-    termsOfUse: NEVER_PUBLISHED,
-    termsAndConditions: NEVER_PUBLISHED,
-    privacyPolicy: NEVER_PUBLISHED,
+    termsOfUse: firstVersion("termsOfUse"),
+    termsAndConditions: firstVersion("termsAndConditions"),
+    privacyPolicy: firstVersion("privacyPolicy"),
   };
 }
 

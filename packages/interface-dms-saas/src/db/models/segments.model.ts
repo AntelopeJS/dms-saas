@@ -27,14 +27,18 @@ export interface SegmentEvaluationStats {
  * The count history with the evaluation of `evaluatedAt` recorded: one point
  * per UTC day (the latest evaluation of a day wins), the last
  * {@link SEGMENT_COUNT_HISTORY_DAYS} days kept.
+ *
+ * @param history The stored history; a row older than the history has none
+ * @param count The members the evaluation found
+ * @param evaluatedAt When it ran
  */
 export function appendSegmentCountPoint(
-  history: readonly SegmentCountPoint[],
+  history: readonly SegmentCountPoint[] | undefined,
   count: number,
   evaluatedAt: Date,
 ): SegmentCountPoint[] {
   const day = evaluatedAt.toISOString().slice(0, ISO_DAY_LENGTH);
-  const kept = history.filter((point) => point.day !== day);
+  const kept = (history ?? []).filter((point) => point.day !== day);
   return [...kept, { day, count }]
     .sort((a, b) => a.day.localeCompare(b.day))
     .slice(-SEGMENT_COUNT_HISTORY_DAYS);

@@ -49,7 +49,7 @@ interface DeleteParams {
 }
 
 interface SegmentRowInstance {
-  table: Pick<Segment, "countHistory" | "estimatedCount">;
+  table: Partial<Pick<Segment, "countHistory" | "estimatedCount">>;
 }
 
 function rowOf(self: SegmentRowInstance): SegmentRowInstance["table"] {
@@ -57,7 +57,7 @@ function rowOf(self: SegmentRowInstance): SegmentRowInstance["table"] {
 }
 
 function historyOf(self: SegmentRowInstance): SegmentCountPoint[] {
-  return rowOf(self).countHistory;
+  return rowOf(self).countHistory ?? [];
 }
 
 function dayBefore(days: number, now: Date): string {

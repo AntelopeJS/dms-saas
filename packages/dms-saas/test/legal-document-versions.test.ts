@@ -75,6 +75,30 @@ describe("legal document versions", () => {
     ).toEqual({ version: 2, publishedAt: null });
   });
 
+  it("counts a text saved before documents had versions as the first one", async () => {
+    const store = memoryModel({
+      termsOfUse: "<p>v1</p>",
+      termsAndConditions: "",
+      privacyPolicy: "<p>p1</p>",
+      updatedAt: MARCH,
+    });
+
+    expect((await readLegalDocuments(store.model)).versions).toEqual({
+      termsOfUse: { version: 1, publishedAt: MARCH },
+      termsAndConditions: NEVER,
+      privacyPolicy: { version: 1, publishedAt: MARCH },
+    });
+
+    await saveLegalDocuments(store.model, { termsOfUse: "<p>v2</p>" }, NOW);
+
+    expect(store.current()).toMatchObject({
+      versions: {
+        termsOfUse: { version: 2, publishedAt: NOW },
+        privacyPolicy: { version: 1, publishedAt: MARCH },
+      },
+    });
+  });
+
   it("saves texts and versions together, and nothing when nothing changed", async () => {
     const store = memoryModel();
     await saveLegalDocuments(store.model, { termsOfUse: "<p>v1</p>" }, NOW);
