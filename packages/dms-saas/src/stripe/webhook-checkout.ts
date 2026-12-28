@@ -9,14 +9,17 @@ import type {
   TenantSubscriptionStatus,
 } from "../db";
 import { TenantSubscriptionModel, TrialConsumptionModel } from "../db";
-import { hashEmail, stripeSecondsToDate as optionalStripeDate } from "../utils";
+import { stripeSecondsToDate as optionalStripeDate } from "../utils";
 import { activatePaidUsage } from "../workspaces/complimentary";
 import { getStripeClient } from "./client";
 import { readSubscriptionPeriodDates } from "./payload-shapes";
 import { DELETION_REQUEST_CLEARED } from "../workspaces/deletion-request";
 import { pauseStripeCollection } from "../workspaces/suspension";
 import { ACTIVE_STATUS, asCustomerId, TRIALING_STATUS } from "./webhook-shared";
-import { releaseCheckoutTrialReservation } from "./workspace-checkout";
+import {
+  checkoutTrialEmailHash,
+  releaseCheckoutTrialReservation,
+} from "./workspace-checkout";
 import { isString } from "../utils/primitive-guards";
 
 /**
@@ -266,9 +269,8 @@ async function recordCheckoutTrialConsumption(
   createdBy: string | null,
   planId: string | null,
 ): Promise<boolean> {
-  const email = session.customer_details?.email;
-  if (!email || !createdBy || !planId) return false;
-  const emailHash = hashEmail(email);
+  const emailHash = checkoutTrialEmailHash(session);
+  if (!emailHash || !createdBy || !planId) return false;
   const trialConsumptionModel = GetModel(TrialConsumptionModel);
   if (await trialConsumptionModel.existsForIdentity(emailHash, null)) {
     return true;

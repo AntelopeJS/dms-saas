@@ -115,7 +115,7 @@ export function toTenantBillingAddress(
   };
 }
 
-function resolveCustomerName(
+export function resolveCustomerName(
   profile: CustomerBillingProfile,
 ): string | undefined {
   if (profile.customerType === "business") {
@@ -186,6 +186,18 @@ export async function fetchPrimaryTaxId(
   return { reachable: true, taxId: taxIds.data[0] ?? null };
 }
 
+/** The profile's VAT number as a Stripe tax ID, or null when none applies. */
+export function toStripeTaxId(
+  profile: Pick<
+    CustomerBillingProfile,
+    "customerType" | "vatNumber" | "address"
+  >,
+): Stripe.TaxIdCreateParams | null {
+  if (profile.customerType !== "business" || !profile.vatNumber) return null;
+  const type = resolveTaxIdType(profile.address?.country);
+  return type ? { type, value: profile.vatNumber } : null;
+}
+
 /**
  * Replays the customer's VAT number as a Stripe tax ID and returns the
  * verification Stripe ran against VIES, or null when no number applies.
@@ -206,12 +218,8 @@ export async function reconcileStripeTaxId(
   for (const taxId of existing.data) {
     await stripe.customers.deleteTaxId(customerId, taxId.id);
   }
-  if (profile.customerType !== "business" || !profile.vatNumber) return null;
-  const type = resolveTaxIdType(profile.address?.country);
-  if (!type) return null;
-  const created = await stripe.customers.createTaxId(customerId, {
-    type,
-    value: profile.vatNumber,
-  });
+  const taxId = toStripeTaxId(profile);
+  if (!taxId) return null;
+  const created = await stripe.customers.createTaxId(customerId, taxId);
   return toVatVerificationStatus(created);
 }

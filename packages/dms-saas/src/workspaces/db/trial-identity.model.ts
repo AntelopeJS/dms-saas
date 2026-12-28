@@ -47,7 +47,10 @@ export class TrialIdentityModel extends BasicDataModel(
     return outcome === "applied";
   }
 
-  /** Release only before a provider request or after a proven cancellation and executor quiescence. */
+  /**
+   * Release only before a provider request, after a proven cancellation and
+   * executor quiescence, or once no customer can reach what was requested.
+   */
   async releaseUnused(id: string, tenantId: string): Promise<void> {
     const current = await this.get(id);
     if (!current || current.tenantId !== tenantId) return;

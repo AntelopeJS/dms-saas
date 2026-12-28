@@ -8,12 +8,14 @@ import { recomputeTenantBillingState } from "../../billing-state";
 import { isAllowedRedirectUrl } from "../../config";
 import {
   type Plan,
+  TenantBillingInfoModel,
   type TenantSubscription,
   type TenantSubscriptionModel,
   TrialConsumptionModel,
 } from "../../db";
 import Stripe from "stripe";
 import { getStripeClient } from "../../stripe/client";
+import type { CustomerBillingProfile } from "../../stripe/customer-billing";
 import {
   createTenantCheckoutCustomer,
   createWorkspaceCheckoutSession,
@@ -197,6 +199,19 @@ async function attachCheckoutSession(
   });
 }
 
+/** Gives back the trial an attempt reserved and that no session can use. */
+async function releaseReservedTrial(attempt: CheckoutAttempt): Promise<void> {
+  if (!attempt.reservedTrialIdentityId) return;
+  await GetModel(TrialIdentityModel)
+    .releaseUnused(attempt.reservedTrialIdentityId, attempt.tenantId)
+    .catch((releaseError: unknown) =>
+      Logging.Warn(
+        `${LOG_PREFIX} failed to release the trial reserved by checkout ${attempt.operationId}`,
+        releaseError,
+      ),
+    );
+}
+
 /**
  * Undoes one attempt once Stripe provably holds nothing payable: the
  * admission, the trial it reserved and the customer it created all go, so the
@@ -212,16 +227,7 @@ async function rollbackCheckoutAttempt(
     attempt.operationId,
     {},
   );
-  if (attempt.reservedTrialIdentityId) {
-    await GetModel(TrialIdentityModel)
-      .releaseUnused(attempt.reservedTrialIdentityId, attempt.tenantId)
-      .catch((releaseError: unknown) =>
-        Logging.Warn(
-          `${LOG_PREFIX} failed to release the trial reserved by checkout ${attempt.operationId}`,
-          releaseError,
-        ),
-      );
-  }
+  await releaseReservedTrial(attempt);
   if (attempt.createdCustomerId) {
     await deleteStripeCustomerIfExists(attempt.createdCustomerId).catch(
       (cleanupError: unknown) =>
@@ -265,6 +271,25 @@ async function admitCheckout(
   };
 }
 
+/** The billing identity the workspace saved, as a Stripe customer carries it. */
+async function savedBillingProfile(
+  request: PlanChangeRequest,
+): Promise<CustomerBillingProfile | null> {
+  const info = await GetModel(
+    TenantBillingInfoModel,
+    request.tenantId,
+  ).findOne();
+  if (!info?.customerType) return null;
+  return {
+    customerType: info.customerType,
+    companyName: info.companyName,
+    fallbackName: request.user.name,
+    billingEmail: info.billingEmail,
+    vatNumber: info.vatNumber,
+    address: info.address ?? undefined,
+  };
+}
+
 /**
  * The customer is created here rather than inside the session call so a
  * refused session leaves no customer behind that nothing points to.
@@ -284,6 +309,7 @@ async function openCheckoutSession(
       tenantId: request.tenantId,
       ownerEmail: request.user.email,
       ownerLanguage: request.user.language,
+      billing: await savedBillingProfile(request),
     }));
   if (!existingCustomerId) attempt.createdCustomerId = customerId;
   return createWorkspaceCheckoutSession({
@@ -327,6 +353,7 @@ async function createAdmittedCheckout(
       error instanceof Stripe.errors.StripeError &&
       isDefinitiveStripeRejection(error);
     if (!isRejection && !isUnusableSession) {
+      await releaseReservedTrial(attempt);
       throw new HTTPResult(
         HTTP_SERVICE_UNAVAILABLE,
         "saas.errors.billing.checkout_unavailable",
@@ -363,7 +390,9 @@ async function createAdmittedCheckout(
  * Stripe call, and only the completion or expiry of the session it recorded
  * may clear it. Two paths clear it earlier, both only once Stripe provably
  * holds no session a customer could pay: a failure Stripe itself refused, and
- * an admission whose request never recorded its session. Expiry itself comes
+ * an admission whose request never recorded its session. When Stripe does not
+ * answer, a session may exist, but nobody ever got its link: the admission
+ * stays and the trial is given back. Expiry itself comes
  * from Stripe, from its webhook, or from the owner giving up on the session
  * (`tenant-plan-checkout-recovery.ts`).
  */
