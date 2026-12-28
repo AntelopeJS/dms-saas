@@ -50,6 +50,7 @@ import {
   assertLegalAccepted,
   buildWorkspaceCreateOptions,
   buildWorkspaceOverview,
+  buildWorkspaceSummary,
   cardRequirementOf,
   ensurePlanIsAvailableForCustomer,
   listMyWorkspaces,
@@ -277,7 +278,7 @@ export class SaasWorkspacesController extends Controller(
     @Context() ctx: RequestContext,
     @Parameter(CONTENT_LANGUAGE_HEADER, "header") language?: RequestHeaderValue,
   ): Promise<WorkspaceGlance> {
-    const view = await buildWorkspaceOverview(
+    const view = await buildWorkspaceSummary(
       getRequestTenantId(ctx),
       user._id,
       requestLocale(language),

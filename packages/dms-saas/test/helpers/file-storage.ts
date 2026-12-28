@@ -21,8 +21,11 @@ interface StoredFile {
  * Implements `@antelopejs/interface-file-storage` with files kept in memory,
  * behind a local HTTP server that its presigned URLs point at: an upload URL
  * takes a `PUT` of the file, a read URL answers a `GET` with it.
+ *
+ * @returns The keys whose read URL the storage refuses, none until a test adds one
  */
-export function useMemoryFileStorage(): void {
+export function useMemoryFileStorage(): Set<string> {
+  const refusedKeys = new Set<string>();
   const files = new Map<string, StoredFile>();
   const pendingUploads = new Map<string, fileStorage.UploadRequest>();
   const server = createServer((request, response) => {
@@ -93,7 +96,11 @@ export function useMemoryFileStorage(): void {
         store(resourceKey, request, body);
         return { resourceKey };
       },
-      createReadUrl: async (resourceKey) => ({ url: fileUrl(resourceKey) }),
+      createReadUrl: async (resourceKey) => {
+        if (refusedKeys.has(resourceKey))
+          throw new fileStorage.FileNotFoundError(resourceKey);
+        return { url: fileUrl(resourceKey) };
+      },
       readFile: async (resourceKey) => {
         const { body, mimetype } = stored(resourceKey);
         return { body: Readable.from([body]), size: body.length, mimetype };
@@ -124,4 +131,5 @@ export function useMemoryFileStorage(): void {
       },
     },
   });
+  return refusedKeys;
 }

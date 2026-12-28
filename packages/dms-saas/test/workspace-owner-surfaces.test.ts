@@ -1,24 +1,33 @@
 import { randomUUID } from "node:crypto";
 import { GetModel } from "@antelopejs/interface-database-decorators";
-import type { User } from "@antelopejs/interface-dms/auth/db";
+import {
+  type User,
+  UserModel,
+  USERS_TABLE_NAME,
+} from "@antelopejs/interface-dms/auth/db";
 import {
   TenantMemberModel,
   TenantModel,
+  tenantMembersTableName,
+  tenantsTableName,
   UserInviteModel,
 } from "@antelopejs/interface-dms/db";
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   BILLING_SETTINGS_SINGLETON_ID,
   BillingSettingsModel,
   type Invoice,
   InvoiceModel,
   type Plan,
+  plansTableName,
   type TenantSubscription,
   TenantSubscriptionModel,
+  tenantSubscriptionsTableName,
   TrialConsumptionModel,
 } from "../src/db";
 import { defaultBillingRules } from "../src/operator-billing/billing-settings-store";
 import { hashEmail } from "../src/utils/email-hash";
+import { workspaceBrandingTableName } from "../src/workspaces/db/workspace-branding.table";
 import {
   assertCardMayBackFreeWorkspace,
   listFreeWorkspacesBackedByCard,
@@ -36,23 +45,36 @@ import {
   reinitSuiteStripe,
 } from "./helpers/suite-stripe-keys";
 import { insertPlan } from "./helpers/plans";
+import { useQueryGate } from "./helpers/query-gate";
 import { SUITE_STRIPE_KEYS, useSuiteStripe } from "./helpers/stripe";
 
 useMongoDatabase();
+const gate = useQueryGate();
 const stripe = useSuiteStripe();
 
 const NOW = new Date("2026-10-01T00:00:00.000Z");
 const DAY_MS = 86_400_000;
+const LATER = new Date(NOW.getTime() + DAY_MS);
+
+const SWITCHER_TABLES = [
+  tenantMembersTableName,
+  tenantsTableName,
+  tenantSubscriptionsTableName,
+  workspaceBrandingTableName,
+  plansTableName,
+  USERS_TABLE_NAME,
+];
 
 let FREE: Plan;
 let PRO: Plan;
 let camille: User;
 let ines: User;
 
-/** A member of a workspace, and whether it owns it. */
+/** A member of a workspace, whether it owns it, and when it joined, `NOW` by default. */
 interface Seat {
   user: User;
   isTenantOwner: boolean;
+  joinedAt?: Date;
 }
 
 beforeAll(async () => {
@@ -82,6 +104,16 @@ beforeAll(async () => {
   });
 });
 
+/** Runs `write` with the clock at `now`, the time its rows are stamped with. */
+async function atTime<T>(now: Date, write: () => Promise<T>): Promise<T> {
+  vi.useFakeTimers({ toFake: ["Date"], now });
+  try {
+    return await write();
+  } finally {
+    vi.useRealTimers();
+  }
+}
+
 /** Stores a workspace with its members and, when given, its subscription; returns its id. */
 async function addWorkspace(
   name: string,
@@ -95,16 +127,17 @@ async function addWorkspace(
     createdAt: NOW,
     updatedAt: NOW,
   });
-  await GetModel(TenantMemberModel, tenantId).insert(
-    seats.map(({ user, isTenantOwner }) => ({
-      _id: randomUUID(),
-      userId: user._id,
-      roleIds: [],
-      isTenantOwner,
-      joinedAt: NOW,
-      invitedBy: null,
-    })),
-  );
+  for (const { user, isTenantOwner, joinedAt = NOW } of seats)
+    await atTime(joinedAt, () =>
+      GetModel(TenantMemberModel, tenantId).insert({
+        _id: randomUUID(),
+        userId: user._id,
+        roleIds: [],
+        isTenantOwner,
+        joinedAt,
+        invitedBy: null,
+      }),
+    );
   if (sub) await subscribe(tenantId, sub);
   return tenantId;
 }
@@ -135,8 +168,15 @@ async function setMaxFreeWorkspacesPerCard(limit: number): Promise<void> {
   });
 }
 
-function owner(user: User): Seat {
-  return { user, isTenantOwner: true };
+/** How many queries `read` sends to each table the switcher reads. */
+async function countReads<T>(read: () => Promise<T>): Promise<number[]> {
+  const before = SWITCHER_TABLES.map((table) => gate.reads(table));
+  await read();
+  return SWITCHER_TABLES.map((table, at) => gate.reads(table) - before[at]);
+}
+
+function owner(user: User, joinedAt?: Date): Seat {
+  return { user, isTenantOwner: true, joinedAt };
 }
 
 function member(user: User): Seat {
@@ -295,6 +335,75 @@ describe("my workspaces", () => {
     expect(rows.map((row) => row._id)).toEqual([gone, acme]);
     expect(rows[0]).toMatchObject({ status: "cancelled", isCurrent: true });
   });
+
+  it("rejects a listing or an overview that queries once per workspace", async () => {
+    const acme = await addWorkspace("acme", [owner(camille)], {});
+    await addWorkspace("Beta", [owner(ines), member(camille)], {});
+    const listing = () => listMyWorkspaces(camille._id, acme, "en");
+    const overview = () => buildWorkspaceOverview(acme, camille._id, "en", NOW);
+    const reads = [await countReads(listing), await countReads(overview)];
+    for (const planId of [FREE._id, PRO._id, FREE._id, PRO._id])
+      await addWorkspace("More", [owner(ines), member(camille)], { planId });
+
+    expect(await listing()).toHaveLength(6);
+    expect([await countReads(listing), await countReads(overview)]).toEqual(
+      reads,
+    );
+  });
+
+  it("rejects a row read from a subscription another one replaced", async () => {
+    const replaced = await addWorkspace("acme", [owner(camille)]);
+    await atTime(LATER, () =>
+      subscribe(replaced, { _id: "b", planId: PRO._id }),
+    );
+    await atTime(NOW, () =>
+      subscribe(replaced, { _id: "a", status: "cancelled" }),
+    );
+    const tied = await addWorkspace("Beta", [owner(camille)]);
+    await atTime(NOW, () =>
+      subscribe(tied, { _id: "tied-b", status: "cancelled" }),
+    );
+    await atTime(NOW, () =>
+      subscribe(tied, { _id: "tied-a", planId: PRO._id }),
+    );
+
+    const rows = await listMyWorkspaces(camille._id, "elsewhere", "en");
+
+    expect(rows.map((row) => [row.name, row.planName])).toEqual([
+      ["acme", "Pro"],
+      ["Beta", "Pro"],
+    ]);
+  });
+
+  it("rejects an owner name other than the first owner's, their email, or null", async () => {
+    const nameless = await createUser({ name: "" });
+    const erased = await createUser();
+    await GetModel(UserModel).delete(erased._id);
+    const seats = {
+      Early: [owner(camille, LATER), owner(ines, NOW)],
+      Email: [owner(nameless, NOW), owner(camille, LATER)],
+      Erased: [owner(erased, NOW), owner(camille, LATER)],
+      Ownerless: [member(camille)],
+    } satisfies Record<string, Seat[]>;
+    for (const [name, seated] of Object.entries(seats))
+      await addWorkspace(name, seated, {});
+
+    const rows = await listMyWorkspaces(camille._id, "elsewhere", "en");
+
+    expect(
+      rows.map((row) => [
+        row.name,
+        row.ownerName,
+        row.isOwner,
+        row.membersCount,
+      ]),
+    ).toEqual([
+      ["Early", "Inès Roy", true, 2],
+      ["Email", nameless.email, true, 2],
+      ["Erased", null, true, 2],
+      ["Ownerless", null, false, 1],
+    ]);
+  });
 });
 
 describe("workspace overview", () => {
@@ -369,6 +478,17 @@ describe("workspace overview", () => {
 
     expect(overview.seats.maxMembers).toBeNull();
     expect(overview.nextWorkspace).toBeNull();
+  });
+
+  it("rejects a next workspace that is cancelled or not the switcher's first", async () => {
+    const acme = await addWorkspace("acme", [owner(camille)], {});
+    await addWorkspace("Beta", [owner(camille)], { status: "cancelled" });
+    await addWorkspace("Zeta", [owner(camille)], {});
+    const ecole = await addWorkspace("École", [member(camille)], {});
+
+    const overview = await buildWorkspaceOverview(acme, camille._id, "en", NOW);
+
+    expect(overview.nextWorkspace).toEqual({ _id: ecole, name: "École" });
   });
 
   it("refuses an unknown workspace", async () => {
