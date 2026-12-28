@@ -16,10 +16,8 @@ const props = defineProps<AccessTimelineProps>()
 const { t, locale } = useI18n()
 const { formatMinorUnits } = useMoneyFormat()
 
-function formatDate(value: string): string {
-	return new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium' }).format(
-		new Date(value),
-	)
+function formatDay(value: string): string {
+	return formatDate(value, locale.value, { dateStyle: 'medium' }) ?? ''
 }
 
 function stepTitle(entry: AccessTimelineEntry): string {
@@ -57,7 +55,7 @@ function stepNote(entry: AccessTimelineEntry): string | null {
 				size="sm"
 			/>
 			<div class="text-md min-w-0">
-				<p class="text-muted font-label text-xs">{{ formatDate(entry.at) }}</p>
+				<p class="text-muted font-label text-xs">{{ formatDay(entry.at) }}</p>
 				<p class="text-highlighted font-medium">{{ stepTitle(entry) }}</p>
 				<p v-if="stepNote(entry)" class="text-warning text-xs">
 					{{ stepNote(entry) }}

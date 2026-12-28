@@ -67,15 +67,18 @@ const savedLabel = computed(() =>
 /**
  * The fields are copies of the stored identity, edited in place: copied once
  * it is read (awaited, so the server renders them filled in), then each time
- * it is read or saved again.
+ * it is read or saved again. The page and the upgrade dialog read it again at
+ * any time, so a field with an unsaved edit keeps it.
  */
 function apply(info: BillingInfoResponse): void {
-	draft.value = toBillingIdentityDraft(info)
+	const edits = Object.fromEntries(
+		changedFields.value.map((field) => [field, draft.value[field]]),
+	)
 	saved.value = toBillingIdentityDraft(info)
+	draft.value = { ...saved.value, ...edits }
 	savedMissingFields.value = info.missingFields
 	vatVerificationStatus.value = info.vatVerificationStatus
 	savedAt.value = info.updatedAt ?? null
-	hasTriedSubmit.value = false
 }
 
 function load(): Promise<void> {
@@ -99,7 +102,9 @@ async function save(): Promise<void> {
 	}
 	isSaving.value = true
 	try {
-		info.data.value = await identity.save(draft.value)
+		const stored = await identity.save(draft.value)
+		discard()
+		info.data.value = stored
 		toast.add({
 			title: t(`${KEY_PREFIX}.saved`),
 			color: 'success',

@@ -120,7 +120,7 @@ export function workspaceInitials(name: string): string {
 	const words = name.trim().split(WORD_SEPARATOR).filter(Boolean)
 	const letters =
 		words.length >= INITIALS_LENGTH
-			? words.slice(0, INITIALS_LENGTH).map((word) => word[0])
+			? words.slice(0, INITIALS_LENGTH).map(([initial]) => initial)
 			: Array.from(words[0] ?? '').slice(0, INITIALS_LENGTH)
 	return letters.join('').toUpperCase()
 }

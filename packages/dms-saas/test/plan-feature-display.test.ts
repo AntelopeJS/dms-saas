@@ -133,6 +133,19 @@ describe("plan feature value formatting", () => {
     ).toBe("€20.00");
   });
 
+  it.each([
+    [150, "JP¥150 per seat"],
+    [0.5, "JP¥0.5 per seat"],
+  ])("reads a price of %d yen as %s", (value, expected) => {
+    expect(
+      formatPlanFeatureValue(
+        numeric("per seat"),
+        value,
+        context("en-GB", "JPY"),
+      ),
+    ).toBe(expected);
+  });
+
   it("falls back to a plain number when the plan has no currency", () => {
     expect(
       formatPlanFeatureValue(

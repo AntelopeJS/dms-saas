@@ -41,7 +41,13 @@ function isNumberMode(value: string | number): value is NumberMode {
 	return NUMBER_MODE_SET.has(value)
 }
 
-const mode = computed(() => modeOf(current.value))
+/** An emptied limit is no value, but the field stays open to be filled again. */
+const isLimitEmptied = ref(false)
+const mode = computed<NumberMode>(() =>
+	isLimitEmptied.value && current.value === null
+		? 'limit'
+		: modeOf(current.value),
+)
 const text = computed(() => (isFeatureText(current.value) ? current.value : ''))
 
 /**
@@ -94,13 +100,15 @@ const NUMBER_MODE_VALUES: Record<NumberMode, () => number> = {
 function setNumberMode(next: string | number | undefined): void {
 	const picked = next ?? 'off'
 	if (!isNumberMode(picked)) return
+	isLimitEmptied.value = false
 	if (picked === 'limit' && limit.value === null) limit.value = MIN_LIMIT
 	emit('update:modelValue', NUMBER_MODE_VALUES[picked]())
 }
 
 function setLimit(value: number | null | undefined): void {
 	limit.value = value ?? null
-	emit('update:modelValue', value ?? OFF)
+	isLimitEmptied.value = limit.value === null
+	emit('update:modelValue', limit.value)
 }
 
 function setBoolean(next: string | number | undefined): void {

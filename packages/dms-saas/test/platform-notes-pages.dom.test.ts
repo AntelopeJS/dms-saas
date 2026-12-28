@@ -18,7 +18,7 @@ const API_PAGE_CAP = 50;
 const NOTES = Array.from({ length: NOTE_COUNT }, (_, index) => ({
   _id: `note-${index}`,
   authorId: "op",
-  authorName: "Op",
+  authorName: "🚀 Op",
   authorEmail: null,
   content: `Note ${index}`,
   createdAt: "2026-12-01T00:00:00.000Z",
@@ -100,4 +100,5 @@ it("lists the oldest note once the older ones were all asked for", async () => {
 
   expect(listed).toEqual([2, 50, 100, 110]);
   expect(notes.findAll("li").at(-1)?.text()).toContain("Note 109");
+  expect(notes.get("u-avatar-stub").attributes("text")).toBe("🚀O");
 });
