@@ -132,6 +132,7 @@ export class Invoice extends Table {
   @Field("any")
   declare metadata: InvoiceMetadata;
 
+  @Index({ crossInstance: true })
   @Field("date")
   declare paidAt: Date | null;
 

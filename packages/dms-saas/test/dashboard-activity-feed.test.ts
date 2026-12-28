@@ -2,11 +2,12 @@ import { randomUUID } from "node:crypto";
 import { CROSS_INSTANCE } from "@antelopejs/interface-database";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import type { User } from "@antelopejs/interface-dms/auth/db";
+import { GetClient } from "@antelopejs/interface-mongodb";
 import { fromPartial } from "@total-typescript/shoehorn";
 import { beforeEach, describe, expect, it } from "vitest";
 import { type Invoice, InvoiceModel } from "../src/db";
 import { SaasDashboardController } from "../src/routes/platformOwner/dashboard";
-import { useMongoDatabase } from "./helpers/mongo";
+import { useMongoDatabase, workerDatabase } from "./helpers/mongo";
 import { insertTenant } from "./helpers/workspaces";
 
 useMongoDatabase();
@@ -39,6 +40,24 @@ async function insertDocument(
 async function billingFeed() {
   const feed = await new SaasDashboardController().activity(OWNER, "billing");
   return feed.items;
+}
+
+/** How many invoices and index keys MongoDB reads for the feed. */
+async function invoiceReadsOfFeed(): Promise<number> {
+  const db = (await GetClient()).db(workerDatabase());
+  await db.command({ profile: 2 });
+  await billingFeed().finally(async () => db.command({ profile: 0 }));
+  const profile = db.collection("system.profile");
+  const operations = await profile
+    .find({ ns: /invoices$/, "command.aggregate": { $exists: true } })
+    .toArray();
+  await profile.drop();
+  expect(operations).not.toHaveLength(0);
+  return operations.reduce(
+    (sum, { docsExamined, keysExamined }) =>
+      sum + Number(docsExamined) + Number(keysExamined),
+    0,
+  );
 }
 
 beforeEach(async () => {
@@ -80,5 +99,44 @@ describe("the dashboard's Billing activity", () => {
 
     expect(items[0]?.id).toBe("document-overdue");
     expect(items).toHaveLength(8);
+  });
+
+  it.each([5, 20])(
+    "merges %i payments with the unpaid invoices by date",
+    async (payments) => {
+      const paid = Array.from({ length: payments }, (_, at) => at * 2 + 1);
+      const unpaid = [2, 4, 6, 8, 10, 900];
+      for (const hour of paid)
+        await insertDocument(`${hour}`, 500, {
+          status: "paid",
+          paidAt: hoursAgo(hour),
+        });
+      for (const hour of unpaid)
+        await insertDocument(`${hour}`, hour, { status: "open" });
+
+      const items = await billingFeed();
+
+      expect(items.map((item) => item.id)).toEqual(
+        [1, 2, 3, 4, 5, 6, 7, 8].map((hour) => `document-${hour}`),
+      );
+    },
+  );
+
+  it("does not read every invoice of the platform", async () => {
+    await GetModel(InvoiceModel, TENANT).insert(
+      Array.from({ length: 300 }, (_, at) => ({
+        _id: `paid-${at}`,
+        documentType: "invoice" as const,
+        stripeInvoiceId: `in_${at}`,
+        currency: "eur",
+        amount: 1_000,
+        total: 1_000,
+        status: "paid" as const,
+        issuedAt: hoursAgo(at + 1),
+        paidAt: hoursAgo(at),
+      })),
+    );
+
+    expect(await invoiceReadsOfFeed()).toBeLessThan(100);
   });
 });
