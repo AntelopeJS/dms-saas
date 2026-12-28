@@ -28,7 +28,8 @@ const previewError = ref<string | null>(null)
 const isPreviewing = ref(false)
 const submitError = ref<string | null>(null)
 const isSubmitting = ref(false)
-const operationId = crypto.randomUUID()
+/** One per plan: the server refuses an operation sent again for another plan. */
+const operationIds = new Map<string, string>()
 
 const plans = computed(() => options.value?.eligibleUpgradePlans ?? [])
 const planItems = computed(() =>
@@ -103,14 +104,23 @@ async function loadPreview(): Promise<void> {
 	}
 }
 
+function operationIdOf(plan: string): string {
+	const operationId = operationIds.get(plan) ?? crypto.randomUUID()
+	operationIds.set(plan, operationId)
+	return operationId
+}
+
 async function submit(): Promise<void> {
-	if (!preview.value || isSubmitting.value) return
+	if (!planId.value || !preview.value || isSubmitting.value) return
 	isSubmitting.value = true
 	submitError.value = null
 	try {
 		await $authFetch(`/api/saas/workspaces/${props.tenantId}/upgrade`, {
 			method: 'POST',
-			body: { operationId, planId: planId.value },
+			body: {
+				operationId: operationIdOf(planId.value),
+				planId: planId.value,
+			},
 		})
 		toast.add({
 			title: t(`${D}.success`, { plan: preview.value.target.name }),

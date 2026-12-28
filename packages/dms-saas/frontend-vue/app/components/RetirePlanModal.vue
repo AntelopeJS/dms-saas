@@ -185,7 +185,7 @@ function isTypedRefusal(error: unknown): error is TypedRefusal {
 }
 
 async function retire(): Promise<void> {
-	if (!isTypedMatch.value || !targetPlanId.value) return
+	if (!isTypedMatch.value || !targetPlanId.value || isSubmitting.value) return
 	isSubmitting.value = true
 	submitError.value = null
 	typedError.value = null

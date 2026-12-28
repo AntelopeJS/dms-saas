@@ -82,7 +82,7 @@
 				"paid_plan_required": "Sélectionnez une offre payante synchronisée avec Stripe.",
 				"upgrade_only": "Seules les montées en gamme immédiates sont autorisées ici.",
 				"invalid_credit_amount": "Saisissez un montant positif.",
-				"invalid_credit_reason": "Saisissez un motif de 500 caractères maximum.",
+				"invalid_credit_reason": "Saisissez un motif de 350 caractères maximum.",
 				"target_plan_required": "Sélectionnez une offre cible.",
 				"reconciliation_required": "Le résultat du crédit Stripe d’origine est incertain et ne peut plus être réessayé en toute sécurité. Effectuez un rapprochement dans Stripe avant toute autre action.",
 				"credit_not_billed": "Cet espace n'est pas facturé : aucun abonnement à créditer.",

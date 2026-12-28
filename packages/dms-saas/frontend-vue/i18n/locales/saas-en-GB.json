@@ -82,7 +82,7 @@
 				"paid_plan_required": "Select a paid plan synchronized with Stripe.",
 				"upgrade_only": "Only immediate upgrades are allowed here.",
 				"invalid_credit_amount": "Enter a positive amount.",
-				"invalid_credit_reason": "Enter a reason of up to 500 characters.",
+				"invalid_credit_reason": "Enter a reason of up to 350 characters.",
 				"target_plan_required": "Select a target plan.",
 				"reconciliation_required": "The original Stripe credit result is uncertain and can no longer be retried safely. Reconcile it in Stripe before taking another action.",
 				"credit_not_billed": "This workspace is billed nothing: there is no subscription to credit.",

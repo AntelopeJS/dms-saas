@@ -348,6 +348,7 @@
 				"over_ceiling": "Above the most one grant may credit.",
 				"use_max": "Use max",
 				"balance": "Current balance {before} → {after}",
+				"balance_unknown": "Stripe did not return the current balance.",
 				"reason": "Reason",
 				"reason_placeholder": "Goodwill for the export outage (ticket #4812).",
 				"reason_help": "{count} / {max} · shown on the Stripe balance transaction",

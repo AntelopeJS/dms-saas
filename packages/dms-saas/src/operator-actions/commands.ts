@@ -44,7 +44,8 @@ import { isString } from "../utils/primitive-guards";
 const HTTP_BAD_REQUEST = 400;
 const HTTP_NOT_FOUND = 404;
 const HTTP_CONFLICT = 409;
-const CREDIT_REASON_MAX_LENGTH = 500;
+/** The most Stripe takes as the description of a balance transaction. */
+const CREDIT_REASON_MAX_LENGTH = 350;
 const CANCELLED_STATUS = "cancelled";
 
 export interface WorkspaceCommandInput {

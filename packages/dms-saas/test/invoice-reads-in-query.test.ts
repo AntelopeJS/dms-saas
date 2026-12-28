@@ -231,7 +231,7 @@ describe("invoice reads moved into the query", () => {
 });
 
 describe("the lifetime revenue fact of a workspace", () => {
-  it("sums the paid invoices of the first currency billed", async () => {
+  it("sums the paid invoices of each currency billed", async () => {
     const controller = new SaasWorkspaceDetailController();
     const lifetime = async (tenantId: string) =>
       (await controller.facts(OPERATOR, tenantId)).items.find(
@@ -257,12 +257,17 @@ describe("the lifetime revenue fact of a workspace", () => {
         "icon": "i-ph-chart-line-up",
         "id": "lifetime",
         "value": {
-          "key": "saas.text.value",
+          "key": "saas.text.sum_list",
           "params": {
-            "value": {
+            "first": {
               "currency": "EUR",
               "type": "money",
               "value": 3700,
+            },
+            "rest": {
+              "currency": "USD",
+              "type": "money",
+              "value": 2500,
             },
           },
         },

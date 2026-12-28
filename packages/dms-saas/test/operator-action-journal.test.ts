@@ -104,6 +104,20 @@ async function createDefinitiveFailedCredit(): Promise<void> {
 }
 
 describe("durable operator journal", () => {
+  it("takes a reason as long as Stripe does, and no longer", async () => {
+    await expect(
+      grantBalanceCreditCommand({ ...input, reason: "x".repeat(351) }),
+    ).rejects.toMatchObject({
+      status: 400,
+      body: "saas.errors.operator.invalid_credit_reason",
+    });
+    expect(ledger.attempts).toEqual([]);
+
+    await expect(
+      grantBalanceCreditCommand({ ...input, reason: "x".repeat(350) }),
+    ).resolves.toMatchObject({ status: "succeeded" });
+  });
+
   it("retries a definitive failure inside the safe window with the same Stripe key", async () => {
     await createDefinitiveFailedCredit();
     expect(ledger.journalStatusesSeen).toEqual(["running"]);
