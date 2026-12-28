@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { OfferedPlanView } from '../composables/useTenantPlan'
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { SENTENCE_DAY_FORMAT } from '../build/day-formats'
 import { checkoutHeadingCase } from '../build/plan-change-heading'
 import { canContinueToCheckout } from '../composables/usePlanChangeReview'
@@ -96,12 +96,17 @@ const dueToday = computed(() => {
 		: null
 })
 
+/**
+ * Waits for the country watcher before it clears `isLoading`: the country
+ * read here is priced by `startPricing`, not by the watcher.
+ */
 async function loadIdentity(): Promise<void> {
 	isLoading.value = true
 	loadFailed.value = false
 	hasTriedSubmit.value = false
 	try {
 		draft.value = toBillingIdentityDraft(await identity.load())
+		await nextTick()
 	} catch {
 		loadFailed.value = true
 	} finally {
@@ -214,7 +219,7 @@ async function confirm(): Promise<void> {
 				<USkeleton class="h-10 w-full" />
 			</div>
 
-			<DmsSaasLoadFailure v-else-if="loadFailed" @retry="loadIdentity" />
+			<DmsSaasLoadFailure v-else-if="loadFailed" @retry="startPricing(true)" />
 
 			<form
 				v-else-if="plan"
