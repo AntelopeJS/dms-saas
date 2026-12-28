@@ -14,6 +14,9 @@ import { featuresDataAPI } from "../src/data-api/platformOwner/features";
 import { invoicesDataAPI } from "../src/data-api/platformOwner/invoices";
 import { saasUsersDataAPI } from "../src/data-api/platformOwner/users";
 import {
+  CreditNoteModel,
+  type CreditNoteStatus,
+  creditNotesTableName,
   FeatureModel,
   InvoiceModel,
   plansTableName,
@@ -185,5 +188,44 @@ describe("the invoices listing", () => {
     expect(gate.reads(tenantBillingStateTableName) - workspaces).toBe(
       PLAN_NAME_GETTERS.length,
     );
+  });
+
+  it("reads the credit notes of every invoice at once, each workspace its own", async () => {
+    const controller = new invoicesDataAPI();
+    controller.model = GetModel(InvoiceModel, CROSS_INSTANCE);
+    const invoices = {
+      initech: ["initech-credited", "initech-voided"],
+      umbrella: ["umbrella-plain", "umbrella-credited"],
+    };
+    for (const [tenantId, ids] of Object.entries(invoices))
+      await GetModel(InvoiceModel, tenantId).insert(
+        ids.map((_id) => ({ _id, documentType: "invoice", status: "paid" })),
+      );
+    const note = (
+      invoiceId: string,
+      amount: number,
+      status: CreditNoteStatus,
+    ) => ({
+      _id: randomUUID(),
+      invoiceId,
+      amount,
+      status,
+    });
+    await GetModel(CreditNoteModel, "initech").insert([
+      note("initech-credited", 500, "issued"),
+      note("initech-credited", 250, "issued"),
+      note("initech-credited", 1000, "void"),
+      note("initech-voided", 400, "void"),
+    ]);
+    await GetModel(CreditNoteModel, "umbrella").insert([
+      note("initech-credited", 300, "issued"),
+      note("umbrella-credited", 100, "issued"),
+    ]);
+    const creditNotes = gate.reads(creditNotesTableName);
+
+    const rows = await listRows(controller, Object.values(invoices).flat());
+
+    expect(rows.map((row) => row.credited)).toEqual([-750, null, null, -100]);
+    expect(gate.reads(creditNotesTableName) - creditNotes).toBe(1);
   });
 });

@@ -1,5 +1,7 @@
+import { CROSS_INSTANCE, ValueProxy } from "@antelopejs/interface-database";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import {
+  type CreditNote,
   CreditNoteModel,
   type Invoice,
   type InvoiceLine,
@@ -8,6 +10,8 @@ import {
   TenantBillingStateModel,
 } from "../../db";
 import { sumIssuedCredits } from "../../operator-billing/credit-allowance";
+import { isString } from "../../utils/primitive-guards";
+import { getRowInstance } from "../../utils/row-instance";
 import { batchRead } from "../../utils/shared-read";
 
 interface InvoiceRowInstance {
@@ -60,6 +64,37 @@ export function invoiceSeats(
   return seats > 1 ? seats : null;
 }
 
+function creditNotesKey(tenantId: string, invoiceId: string): string {
+  return JSON.stringify([tenantId, invoiceId]);
+}
+
+function creditNotesKeyParts(key: string): [string, string] {
+  const parts: unknown = JSON.parse(key);
+  if (!Array.isArray(parts) || parts.length !== 2 || !parts.every(isString))
+    throw new Error(`Invalid credit notes key ${key}`);
+  return [parts[0], parts[1]];
+}
+
+const readCreditNotes = batchRead(async (keys) => {
+  const pairs = keys.map(creditNotesKeyParts);
+  const tenantIds = [...new Set(pairs.map(([tenantId]) => tenantId))];
+  const invoiceIds = [...new Set(pairs.map(([, invoiceId]) => invoiceId))];
+  const rows = await GetModel(CreditNoteModel, CROSS_INSTANCE)
+    .table.getAll(tenantIds, "_instance")
+    .filter((note) =>
+      ValueProxy.constant(invoiceIds).includes(note.key("invoiceId")),
+    )
+    .run();
+  const notes = new Map<string, CreditNote[]>();
+  for (const row of rows) {
+    const note = CreditNoteModel.fromDatabase(row);
+    if (!note) continue;
+    const key = creditNotesKey(getRowInstance(note), note.invoiceId);
+    notes.set(key, [...(notes.get(key) ?? []), note]);
+  }
+  return notes;
+});
+
 /**
  * What the credit notes issued against an invoice took off it, as a negative
  * amount; none when nothing was credited.
@@ -71,10 +106,9 @@ export async function invoiceCreditedAmount(
   tenantId: string,
   invoiceId: string,
 ): Promise<number | null> {
-  const notes = await GetModel(CreditNoteModel, tenantId).findByInvoice(
-    invoiceId,
+  const credited = sumIssuedCredits(
+    (await readCreditNotes(creditNotesKey(tenantId, invoiceId))) ?? [],
   );
-  const credited = sumIssuedCredits(notes);
   return credited > 0 ? -credited : null;
 }
 
