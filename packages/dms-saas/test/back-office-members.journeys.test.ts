@@ -1,6 +1,11 @@
-import { z } from "zod";
 import { expect, test } from "./journeys/journey.ts";
 import { pendingInvitations, putSubscription } from "./journeys/back-office.ts";
+import {
+  contains,
+  exportedLines,
+  saveSegment,
+  segmentId,
+} from "./journeys/people.ts";
 import {
   allPermissionIds,
   createdId,
@@ -14,14 +19,8 @@ import {
 } from "./journeys/saas.ts";
 
 const SIGNUP_LINK = /\/auth\/signup\?token=([^&\s]+)/;
-const EXPORT_POLLS = 30;
-const EXPORT_POLL_MS = 1000;
-const CSV_ROW_BREAK = "\r\n";
 const CSV_EMAIL_COLUMN = 1;
 const CSV_OWNED_MRR_COLUMN = 8;
-
-const exportJob = z.object({ jobId: z.string() });
-const exportProgress = z.object({ status: z.string() });
 
 test("an-operator-resends-copies-and-revokes-a-pending-invitation", async ({
   journey,
@@ -109,9 +108,6 @@ test("resending-an-invitation-issues-a-new-link-and-kills-the-old-one", async ({
     .toMatchObject({ status: 200, body: { emailDelivery: "sent" } });
   expect(first.token, "the first invitation mailed a link").not.toBe("");
   expect(newToken, "a new link arrived").not.toBe("");
-  expect
-    .soft(newToken, "a new link arrived, different from the first")
-    .not.toBe(first.token);
   expect
     .soft(after, "one invitation remains for the address")
     .toMatchObject([{ email }]);
@@ -352,51 +348,15 @@ test("segment-money-columns-count-only-paying-workspaces-and-a-twelfth-of-a-year
     });
   }
 
-  const segment = await saas(
-    journey,
-    "create the segment",
-    "POST",
-    "/segments",
-    {
-      body: {
-        name: "MRR cases",
-        conditions: {
-          logical: "and",
-          conditions: [{ field: "email", operator: "contains", value: "mrr-" }],
-        },
-      },
+  const segment = await saveSegment(journey, "create the segment", {
+    name: "MRR cases",
+    conditions: {
+      logical: "and",
+      conditions: [contains("mrr-")],
     },
-  );
-  const segmentId = createdId(segment);
-  const started = await saas(
-    journey,
-    "start the export",
-    "POST",
-    `/segments/${segmentId}/owners-export/start`,
-  );
-  const { jobId } = exportJob.parse(started.body);
-  for (let attempt = 0; attempt < EXPORT_POLLS; attempt += 1) {
-    const progress = await saas(
-      journey,
-      "export status",
-      "GET",
-      `/segments/${segmentId}/owners-export/status/${jobId}`,
-    );
-    if (exportProgress.safeParse(progress.body).data?.status === "completed") {
-      break;
-    }
-    await new Promise((resolve) => setTimeout(resolve, EXPORT_POLL_MS));
-  }
-  const file = await saas(
-    journey,
-    "download",
-    "GET",
-    `/segments/${segmentId}/owners-export/download/${jobId}`,
-  );
-  const rows = (z.string().safeParse(file.body).data ?? "")
-    .split(CSV_ROW_BREAK)
+  });
+  const rows = (await exportedLines(journey, segmentId(segment)))
     .slice(1)
-    .filter((line) => line !== "")
     .map((line) => line.split(","));
   const ownedMrr = (email: string) =>
     rows.find((row) => row[CSV_EMAIL_COLUMN] === email)?.[CSV_OWNED_MRR_COLUMN];

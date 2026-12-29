@@ -34,7 +34,7 @@ import {
   NO_INVOICE,
 } from "./workspace-records";
 import { evaluateSegmentGroup } from "./segment-evaluator";
-import { MS_PER_DAY } from "./time";
+import { latestDate, MS_PER_DAY } from "./time";
 
 const TRIALING_STATUS = "trialing";
 
@@ -45,12 +45,9 @@ export type WorkspaceProjection = {
   ageInDays: number;
   /** The workspace's status, as the rest of the module names it. */
   status: BillingState | TenantSubscription["status"] | null;
-  hasSubscription: boolean;
   hasStripeCustomer: boolean;
   isOnTrial: boolean;
-  isFreeAccess: boolean;
   planId: string | null;
-  planName: string | null;
   currency: string;
   /**
    * Normalised MRR in minor units, as segment rules store the amount they
@@ -130,13 +127,9 @@ export function buildWorkspaceProjection(
     createdAt: tenant.createdAt,
     ageInDays: diffInDays(new Date(tenant.createdAt), now),
     status: inputs.directory?.billingState ?? subscriptionStatus,
-    hasSubscription: !!subscription,
     hasStripeCustomer: !!subscription?.stripeCustomerId,
     isOnTrial: subscriptionStatus === TRIALING_STATUS,
-    isFreeAccess:
-      !!subscription?.freeUntil && new Date(subscription.freeUntil) > now,
     planId: subscription?.planId ?? null,
-    planName: plan?.name ?? null,
     currency: plan?.currency ?? "EUR",
     mrr,
     isPaying: mrr > 0,
@@ -287,31 +280,17 @@ const PROJECTED_USER_FIELDS = [
 type ProjectedUser = Pick<User, (typeof PROJECTED_USER_FIELDS)[number]>;
 
 /**
- * The latest of the user's own activity stamp and the activity of their
- * sessions: a session is deleted once inactive, the stamp stays.
- */
-function latestActivity(
-  user: Pick<User, "lastActiveAt">,
-  sessionActivity: Date | undefined,
-): Date | undefined {
-  const stamp = user.lastActiveAt ? new Date(user.lastActiveAt) : undefined;
-  if (!stamp) return sessionActivity;
-  if (!sessionActivity) return stamp;
-  return stamp > sessionActivity ? stamp : sessionActivity;
-}
-
-/**
  * The projection of one user, from their memberships and the projections of
  * the workspaces they belong to.
  */
 export function buildUserProjection(
   user: ProjectedUser,
   memberships: readonly UserMembership[],
-  sessionActivity: Date | undefined,
+  sessionActivity: Date | null | undefined,
   workspacesById: ReadonlyMap<string, WorkspaceProjection>,
   now: Date,
 ): UserProjection {
-  const lastActiveAt = latestActivity(user, sessionActivity);
+  const lastActiveAt = latestDate(user.lastActiveAt, sessionActivity);
   const workspaces = memberships
     .map((m) => {
       const projection = workspacesById.get(m.tenantId);

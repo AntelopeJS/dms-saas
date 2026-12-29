@@ -1,5 +1,5 @@
 import type { Tone } from "@antelopejs/interface-dms/base";
-import { type SEGMENT_OPERATORS, TENANT_CUSTOMER_TYPES } from "../db";
+import { type SegmentOperator, TENANT_CUSTOMER_TYPES } from "../db";
 import { STATUS_TONES, WORKSPACE_STATUS_ORDER } from "./status-vocabulary";
 
 /**
@@ -35,8 +35,6 @@ interface SegmentEnumOption {
   tone?: Tone;
 }
 
-type SegmentOperatorId = (typeof SEGMENT_OPERATORS)[number];
-
 export interface SegmentFieldDefinition {
   id: string;
   type: SegmentFieldType;
@@ -45,7 +43,7 @@ export interface SegmentFieldDefinition {
   labelKey: string;
   /** i18n key for the short description. */
   descriptionKey: string;
-  operators: readonly SegmentOperatorId[];
+  operators: readonly SegmentOperator[];
   /** Heading of the field in the picker. */
   group: SegmentFieldGroup;
   /** Icon of the field in the picker and in the rule. */
@@ -65,15 +63,13 @@ const ENUM_OPERATORS = ["in", "nin", "eq", "neq"] as const;
 const BOOLEAN_OPERATORS = ["eq"] as const;
 const DATE_OPERATORS = ["gt", "gte", "lt", "lte"] as const;
 
-const OPERATORS_BY_KIND: Record<
-  SegmentValueKind,
-  readonly SegmentOperatorId[]
-> = {
-  string: STRING_OPERATORS,
-  number: NUMBER_OPERATORS,
-  boolean: BOOLEAN_OPERATORS,
-  date: DATE_OPERATORS,
-};
+const OPERATORS_BY_KIND: Record<SegmentValueKind, readonly SegmentOperator[]> =
+  {
+    string: STRING_OPERATORS,
+    number: NUMBER_OPERATORS,
+    boolean: BOOLEAN_OPERATORS,
+    date: DATE_OPERATORS,
+  };
 
 const FIELD_KEY_PREFIX = "saas.segments.fields";
 

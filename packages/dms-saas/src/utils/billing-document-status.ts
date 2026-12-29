@@ -1,4 +1,3 @@
-import type { FormComponents } from "@antelopejs/interface-dms/base/form-schema";
 import type { BillingDocumentStatus } from "../db";
 import { INVOICE_STATUSES } from "../db";
 
@@ -7,19 +6,3 @@ export const BILLING_DOCUMENT_STATUSES: readonly BillingDocumentStatus[] = [
   ...INVOICE_STATUSES,
   "issued",
 ];
-
-function statusItems(
-  statuses: readonly string[],
-  namespace: string,
-): FormComponents.SelectOption[] {
-  return statuses.map((status) => ({
-    label: `$${namespace}.${status}`,
-    value: status,
-  }));
-}
-
-/** Translated labels of every status a row of the invoices table can hold. */
-export const BILLING_DOCUMENT_STATUS_ITEMS = statusItems(
-  BILLING_DOCUMENT_STATUSES,
-  "saas.invoices.status",
-);

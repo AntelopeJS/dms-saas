@@ -27,7 +27,7 @@ export interface ExportStreamOptions {
   signal?: AbortSignal;
 }
 
-export function batchIds(ids: string[], size: number): string[][] {
+function batchIds(ids: string[], size: number): string[][] {
   const batches: string[][] = [];
   for (let offset = 0; offset < ids.length; offset += size) {
     batches.push(ids.slice(offset, offset + size));
@@ -61,18 +61,6 @@ export async function* streamDatasetLines<T>(
   }
 }
 
-/**
- * Readable over {@link streamDatasetLines}, ready for a `TenantExportArchive`.
- * The archiver pulls it at its own pace, so a batch is fetched only once the
- * previous one has been consumed.
- */
-export function createDatasetStream<T>(
-  source: ExportDatasetSource<T>,
-  options: ExportStreamOptions = {},
-): Readable {
-  return Readable.from(streamDatasetLines(source, options));
-}
-
 export interface ExportDataset<T> {
   /** Entry name, below the contributor's own archive namespace. */
   entry: string;
@@ -93,7 +81,7 @@ export async function writeDatasetsToArchive<T>(
     options.signal?.throwIfAborted();
     await archive.addStream(
       `${dataset.entry}.${NDJSON_EXTENSION}`,
-      createDatasetStream(dataset.source, options),
+      Readable.from(streamDatasetLines(dataset.source, options)),
     );
   }
 }

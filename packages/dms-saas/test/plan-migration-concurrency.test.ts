@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { fromPartial } from "@total-typescript/shoehorn";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as billingState from "../src/billing-state";
 import {
   PlanMigrationModel,
@@ -51,8 +51,6 @@ function stubScheduledSubscription() {
     ),
   };
 }
-
-afterEach(() => vi.restoreAllMocks());
 
 async function createJob(): Promise<PlanMigration> {
   const model = GetModel(PlanMigrationModel);

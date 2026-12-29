@@ -8,3 +8,12 @@ export function stripeSecondsToDate(
 ): Date | null {
   return isNumber(seconds) ? new Date(seconds * MS_PER_SECOND) : null;
 }
+
+export function latestDate(
+  ...dates: readonly (Date | null | undefined)[]
+): Date | null {
+  const times = dates
+    .filter((date): date is Date => !!date)
+    .map((date) => new Date(date).getTime());
+  return times.length > 0 ? new Date(Math.max(...times)) : null;
+}

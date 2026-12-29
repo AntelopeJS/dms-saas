@@ -244,9 +244,7 @@ export function usePlanStripeSync(stripe: SuiteStripe): void {
     installStripeFake(stripe.write);
     plans = GetModel(PlanModel);
     planUpdate = vi.spyOn(plans, "update");
-    for (const { _id } of await GetModel(PlanModel).getAll()) {
-      await GetModel(PlanModel).delete(_id);
-    }
+    await GetModel(PlanModel).table.delete().run();
     await GetModel(BillingSettingsModel).delete(BILLING_SETTINGS_SINGLETON_ID);
   });
 }

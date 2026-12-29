@@ -11,8 +11,6 @@ export type RequestHeaderValue = IncomingHttpHeaders[string];
 /**
  * Locale to read localized content in: the request's, else the fallback one
  * localized fields are always written in.
- *
- * @param header Value of {@link CONTENT_LANGUAGE_HEADER}
  */
 export function requestLocale(header: RequestHeaderValue): string {
   return isString(header) && header.length > 0

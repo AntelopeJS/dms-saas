@@ -137,7 +137,6 @@ describe("invoice line recovery — chain with the MongoDB provider and a simula
         fakeInvoice(f.invoiceId).status = "open";
       },
       "finalized_before_suspension:open/auto_advance=true",
-      0,
     ],
     [
       "another customer",
@@ -145,11 +144,10 @@ describe("invoice line recovery — chain with the MongoDB provider and a simula
         fakeInvoice(f.invoiceId).customer = "cus_other";
       },
       "identity_mismatch:customer",
-      0,
     ],
   ])(
     "closes without lines, never finalizing a foreign draft, when the draft is unexpected before suspension (%s)",
-    async (_label, mutate, reason, finalizeEffects) => {
+    async (_label, mutate, reason) => {
       const f = await aCycleInvoice();
       const event = invoiceCreated(f);
       mutate(f);
@@ -163,7 +161,7 @@ describe("invoice line recovery — chain with the MongoDB provider and a simula
       expect(world.calls).toMatchObject({
         update: 0,
         itemCreates: 0,
-        finalizeEffects,
+        finalizeEffects: 0,
       });
     },
   );

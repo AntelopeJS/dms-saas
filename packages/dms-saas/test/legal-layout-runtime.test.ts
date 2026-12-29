@@ -54,15 +54,11 @@ describe("resolveLegalBackTarget", () => {
     ).toBe("/auth");
   });
 
-  it("keeps a query that holds another address", () => {
+  it("prefers ?from= over the referrer and keeps a query that holds another address", () => {
     const from = "/register?next=https://partner.example/#plans";
-    expect(resolveLegalBackTarget(from, "", ORIGIN, PAGE)).toBe(from);
-  });
-
-  it("prefers the page named by ?from=", () => {
-    expect(resolveLegalBackTarget("/register?plan=pro", "", ORIGIN, PAGE)).toBe(
-      "/register?plan=pro",
-    );
+    expect(
+      resolveLegalBackTarget(from, `${ORIGIN}/pricing`, ORIGIN, PAGE),
+    ).toBe(from);
   });
 
   it("returns to the page of this site the visitor came from", () => {

@@ -10,6 +10,7 @@ import {
   UserModel,
 } from "@antelopejs/interface-dms/auth/db";
 import { InvoiceModel, UserSegmentModel } from "../db";
+import { latestDate } from "../utils/time";
 
 const HTTP_NOT_FOUND = 404;
 const PAID_STATUS = "paid";
@@ -80,14 +81,7 @@ function newestSession(sessions: readonly Session[]): Session | undefined {
   )[0];
 }
 
-function latestDate(...dates: (Date | null | undefined)[]): Date | null {
-  const times = dates
-    .filter((date): date is Date => !!date)
-    .map((date) => new Date(date).getTime());
-  return times.length > 0 ? new Date(Math.max(...times)) : null;
-}
-
-async function loadWorkspaces(userId: string): Promise<UserWorkspace[]> {
+export async function loadWorkspaces(userId: string): Promise<UserWorkspace[]> {
   const rows = await GetModel(
     TenantMemberModel,
     CROSS_INSTANCE,
@@ -160,7 +154,7 @@ function securityOf(
   };
 }
 
-async function requireUser(userId: string): Promise<User> {
+export async function requireUser(userId: string): Promise<User> {
   const user = await GetModel(UserModel).get(userId);
   assert(user, HTTP_NOT_FOUND, "saas.errors.user.not_found");
   return user;

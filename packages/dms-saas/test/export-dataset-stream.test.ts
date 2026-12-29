@@ -3,8 +3,6 @@ import { buffer } from "node:stream/consumers";
 import { describe, expect, it } from "vitest";
 import { exportSaasTenantData } from "../src/hooks/tenant-export";
 import {
-  batchIds,
-  createDatasetStream,
   type ExportDatasetSource,
   streamDatasetLines,
   writeDatasetsToArchive,
@@ -15,24 +13,20 @@ interface Row {
   amount?: number;
 }
 
-interface RecordedFetch {
-  ids: string[];
-}
-
 function rowsById(ids: string[]): Row[] {
   return ids.map((id) => ({ _id: id, amount: Number(id) }));
 }
 
 function fakeSource(
   ids: string[],
-  fetches: RecordedFetch[] = [],
+  fetches: string[][] = [],
 ): ExportDatasetSource<Row> {
   return {
     async listIds() {
       return ids;
     },
     async fetchBatch(batch) {
-      fetches.push({ ids: batch });
+      fetches.push(batch);
       return rowsById(batch);
     },
   };
@@ -47,24 +41,6 @@ async function collect(lines: AsyncIterable<string>): Promise<string[]> {
 async function readStream(stream: Readable): Promise<string> {
   return (await buffer(stream)).toString("utf-8");
 }
-
-describe("batchIds", () => {
-  it("splits into batches of the requested size", () => {
-    expect(batchIds(["a", "b", "c", "d", "e"], 2)).toEqual([
-      ["a", "b"],
-      ["c", "d"],
-      ["e"],
-    ]);
-  });
-
-  it("yields nothing for an empty id list", () => {
-    expect(batchIds([], 2)).toEqual([]);
-  });
-
-  it("keeps a shorter-than-a-batch list in a single batch", () => {
-    expect(batchIds(["a"], 200)).toEqual([["a"]]);
-  });
-});
 
 describe("streamDatasetLines", () => {
   it("emits one NDJSON line per document", async () => {
@@ -85,7 +61,7 @@ describe("streamDatasetLines", () => {
   });
 
   it("never asks the database for more than one batch of ids at a time", async () => {
-    const fetches: RecordedFetch[] = [];
+    const fetches: string[][] = [];
 
     await collect(
       streamDatasetLines(fakeSource(["1", "2", "3", "4", "5"], fetches), {
@@ -93,15 +69,11 @@ describe("streamDatasetLines", () => {
       }),
     );
 
-    expect(fetches.map((fetch) => fetch.ids)).toEqual([
-      ["1", "2"],
-      ["3", "4"],
-      ["5"],
-    ]);
+    expect(fetches).toEqual([["1", "2"], ["3", "4"], ["5"]]);
   });
 
   it("holds the next batch back until the current one is consumed", async () => {
-    const fetches: RecordedFetch[] = [];
+    const fetches: string[][] = [];
     const lines = streamDatasetLines(
       fakeSource(["1", "2", "3", "4"], fetches),
       {
@@ -115,7 +87,7 @@ describe("streamDatasetLines", () => {
   });
 
   it("stops querying the collection an abort interrupted mid-way", async () => {
-    const fetches: RecordedFetch[] = [];
+    const fetches: string[][] = [];
     const controller = new AbortController();
     const lines = streamDatasetLines(
       fakeSource(["1", "2", "3", "4", "5", "6"], fetches),
@@ -130,7 +102,7 @@ describe("streamDatasetLines", () => {
   });
 
   it("never queries an already aborted export", async () => {
-    const fetches: RecordedFetch[] = [];
+    const fetches: string[][] = [];
     const controller = new AbortController();
     controller.abort(new Error("Export exceeded its budget"));
 
@@ -142,23 +114,6 @@ describe("streamDatasetLines", () => {
       ),
     ).rejects.toThrow("Export exceeded its budget");
     expect(fetches).toEqual([]);
-  });
-});
-
-describe("createDatasetStream", () => {
-  it("reads back as newline-delimited JSON", async () => {
-    const content = await readStream(
-      createDatasetStream(fakeSource(["1", "2"]), { batchSize: 10 }),
-    );
-
-    const parsed: unknown[] = [];
-    for (const line of content.trimEnd().split("\n")) {
-      parsed.push(JSON.parse(line));
-    }
-    expect(parsed).toEqual([
-      { _id: "1", amount: 1 },
-      { _id: "2", amount: 2 },
-    ]);
   });
 });
 

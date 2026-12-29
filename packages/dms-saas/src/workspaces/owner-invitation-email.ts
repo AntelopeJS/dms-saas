@@ -66,12 +66,10 @@ async function reportUndelivered(
 /**
  * E-mails a new workspace's owner invitation, journaled in the workspace's
  * activity, and tells the operator when it did not leave.
- *
- * @returns Whether the e-mail left
  */
 async function sendOwnerInvitationEmail(
   invitation: OwnerInvitationEmail,
-): Promise<InvitationEmailDelivery> {
+): Promise<void> {
   const delivery = await sendInvitationCommand({
     tenantId: invitation.tenantId,
     inviteId: invitation.inviteId,
@@ -80,7 +78,6 @@ async function sendOwnerInvitationEmail(
     send: () => deliver(invitation),
   });
   if (delivery === "failed") await reportUndelivered(invitation);
-  return delivery;
 }
 
 /**

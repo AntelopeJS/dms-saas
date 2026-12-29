@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { fromPartial } from "@total-typescript/shoehorn";
 import type Stripe from "stripe";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { registerAutomationNodes } from "../src/automation";
 import * as billingState from "../src/billing-state";
 import { type TenantSubscription, TenantSubscriptionModel } from "../src/db";
@@ -26,10 +26,6 @@ const WORKSPACE_DELETION_DELIVERY: unknown =
 const stripe = useSuiteStripe();
 const automation = implementAutomationCatalog();
 await registerAutomationNodes();
-
-afterEach(() => {
-  vi.restoreAllMocks();
-});
 
 interface DeletableWorkspace {
   tenantId: string;

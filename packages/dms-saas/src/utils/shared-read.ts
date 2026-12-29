@@ -5,8 +5,6 @@ import { setImmediate as nextTurn } from "node:timers/promises";
  * other. Shares one read between them: the calls made while it runs, or before
  * the event loop moves on from its result, get that result. The next request
  * reads again.
- *
- * @param read The read to share
  */
 export function shareRead<T>(read: () => Promise<T>): () => Promise<T> {
   let shared: Promise<T> | undefined;

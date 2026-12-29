@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { fromPartial } from "@total-typescript/shoehorn";
 import type Stripe from "stripe";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import {
   StripeWebhookEventModel,
   type TenantSubscription,
@@ -130,8 +130,6 @@ beforeEach(async () => {
     stripeSubscriptionId: SUBSCRIPTION_ID,
   });
 });
-
-afterEach(() => vi.restoreAllMocks());
 
 it("applies a failed payment on the delivery that follows our own change", async () => {
   const event = failedPayment();

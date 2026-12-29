@@ -263,14 +263,6 @@
 				"invoice": "Invoice",
 				"credit_note": "Credit note"
 			},
-			"status": {
-				"draft": "Draft",
-				"open": "Open",
-				"paid": "Paid",
-				"void": "Void",
-				"uncollectible": "Uncollectible",
-				"issued": "Issued"
-			},
 			"lines": {
 				"empty": "No line item."
 			}

@@ -7,7 +7,7 @@ import { TrialIdentityModel, trialIdentityId } from "./db/trial-identity.model";
 import type {
   WorkspaceProvisioningHandles,
   WorkspaceProvisioningInput,
-} from "./provisioning";
+} from "./provisioning-types";
 
 /** Persist recovery identity before any payment-provider mutation. */
 export async function beginProvisioningAttempt(

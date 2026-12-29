@@ -2,10 +2,7 @@ import { assert } from "@antelopejs/interface-api-util";
 import { Logging } from "@antelopejs/interface-core/logging";
 import { CROSS_INSTANCE } from "@antelopejs/interface-database";
 import { GetModel } from "@antelopejs/interface-database-decorators";
-import {
-  type AdminInviteEmailContext,
-  sendAdminInviteEmail,
-} from "@antelopejs/interface-dms/auth";
+import { sendAdminInviteEmail } from "@antelopejs/interface-dms/auth";
 import type { User } from "@antelopejs/interface-dms/auth/db";
 import { GetClientBaseUrl } from "@antelopejs/interface-dms/client-base-url";
 import {
@@ -91,17 +88,6 @@ export function inviterNameOf(user: Pick<User, "name">): string | undefined {
   return user.name?.trim() || undefined;
 }
 
-function invitationEmailContext(
-  invite: DeliverableInvitation,
-  sender: InvitationSender,
-): AdminInviteEmailContext {
-  return {
-    workspaceName: sender.workspaceName,
-    inviterName: sender.inviterName,
-    language: invite.language,
-  };
-}
-
 /**
  * Sends the invitation email and reports the outcome instead of throwing: the
  * invitation exists either way, and the caller tells the operator to hand the
@@ -117,7 +103,7 @@ export async function deliverInvitationEmail(
       invite.email,
       invite.token,
       inviteeDisplayName(invite.firstname, invite.lastname),
-      invitationEmailContext(invite, sender),
+      { ...sender, language: invite.language },
     );
     return "sent";
   } catch (error) {

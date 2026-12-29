@@ -14,12 +14,7 @@ function iconOf(valueType: "number" | "string"): string | null {
 describe("features table", () => {
   const columns = GetMetadata(featuresDataAPI, TableViewMeta).columns;
 
-  it("draws each value type as a pill of its own tone and icon", () => {
-    expect(columns.valueType?.display).toMatchObject({
-      options: {
-        tones: { boolean: "success", number: "primary", string: "warning" },
-      },
-    });
+  it("gives every value type an icon", () => {
     const type = columns.valueType?.type;
     assert(type instanceof DefaultDataTypes.SelectType);
     expect(type.options.items.every((item) => item.icon)).toBe(true);

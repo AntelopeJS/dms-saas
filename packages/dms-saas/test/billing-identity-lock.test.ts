@@ -1,24 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { TenantBillingInfo } from "../src/db";
 import { withBillingIdentityLock } from "../src/workspaces/billing-identity-lock";
-
-interface Deferred {
-  promise: Promise<void>;
-  resolve: () => void;
-}
-
-function deferred(): Deferred {
-  let resolve = () => {};
-  const promise = new Promise<void>((done) => {
-    resolve = done;
-  });
-  return { promise, resolve };
-}
+import { latch } from "./helpers/latch";
 
 describe("billing identity lock", () => {
   it("lets the Stripe echo read the row only once the save has written it", async () => {
     const row: Pick<TenantBillingInfo, "companyName"> = { companyName: null };
-    const stripeUpdated = deferred();
+    const stripeUpdated = latch();
     const save = withBillingIdentityLock("tenant-a", async () => {
       await stripeUpdated.promise;
       row.companyName = "Recette SAS";
@@ -45,7 +33,7 @@ describe("billing identity lock", () => {
   });
 
   it("does not hold one workspace behind another", async () => {
-    const blocked = deferred();
+    const blocked = latch();
     const slow = withBillingIdentityLock("tenant-c", () => blocked.promise);
 
     await expect(

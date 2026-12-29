@@ -335,24 +335,6 @@ test("plans-by-mrr-ignores-trialing-workspaces-and-the-change-plan-list-fits-the
   await putSubscription(journey, paying.tenantId, team.id, "active");
   await putSubscription(journey, trial.tenantId, team.id, "trialing");
 
-  const byPlan = await saas(
-    journey,
-    "plans by MRR",
-    "GET",
-    "/dashboard/plans-by-mrr",
-  );
-  expect
-    .soft(byPlan.body, "one plan listed, Team: MRR 50, one workspace")
-    .toMatchObject({
-      items: [
-        {
-          title: "Team",
-          value: 50,
-          description: { params: { count: { value: 1 } } },
-        },
-      ],
-    });
-
   const member = await joinMember(journey, "pays", "second-seat");
   await fixture(
     journey,

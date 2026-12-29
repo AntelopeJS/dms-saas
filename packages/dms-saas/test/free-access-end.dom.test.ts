@@ -71,8 +71,6 @@ it.each(Object.entries(DIALOGS))(
     const firstDay = defined(dialog.get(".day").attributes("min"));
 
     expect(firstDay).toBe("2026-12-28");
-    expect(parseFutureDate(firstDay, "past")).toEqual(
-      new Date("2026-12-28T00:00:00Z"),
-    );
+    expect(parseFutureDate(firstDay)).toEqual(new Date("2026-12-28T00:00:00Z"));
   },
 );

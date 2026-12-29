@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { fromAny, fromPartial } from "@total-typescript/shoehorn";
 import type Stripe from "stripe";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { registerAutomationNodes } from "../src/automation";
 import {
   type TenantSubscriptionStatus,
@@ -20,10 +20,6 @@ const stripe = useSuiteStripe();
 implementNotificationCore();
 const automation = implementAutomationCatalog();
 await registerAutomationNodes();
-
-afterEach(() => {
-  vi.restoreAllMocks();
-});
 
 interface BilledWorkspace {
   tenantId: string;

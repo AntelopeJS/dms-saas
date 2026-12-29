@@ -1,11 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { GetModel } from "@antelopejs/interface-database-decorators";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { PlanChangePolicy } from "@antelopejs/interface-dms-saas/plan-changes";
+import { describe, expect, it } from "vitest";
 import { TenantSubscriptionModel } from "../src/db";
-import * as tenantAccess from "@antelopejs/interface-dms/tenant-access";
-import { internal } from "../src/implementations/dms-saas/plan-changes";
-import { registerSubscriptionAccessGate } from "../src/auth/subscription-access-gate";
 import {
   prepareGuardedPlanChange,
   abortGuardedPreparation,
@@ -16,36 +12,12 @@ import {
   isGuardedPlanChangeBlocked,
   completeGuardedAbort,
 } from "../src/plan-changes/guarded-state";
-import { addTenantMember, createUser, implementWithDms } from "./helpers/dms";
-import { implementNotificationCore } from "./helpers/notification-core";
-import { useLifecycleConsumer } from "./helpers/lifecycle-consumer";
 import { useMongoDatabase } from "./helpers/mongo";
-import { useSuiteStripe } from "./helpers/stripe";
-import { insertTenant } from "./helpers/workspaces";
 
 useMongoDatabase();
-useSuiteStripe();
-implementNotificationCore();
-useLifecycleConsumer("guarded.suite", ["suspended", "reactivation_requested"]);
-implementWithDms(tenantAccess, "implementations/dms/tenant-access.js");
-registerSubscriptionAccessGate();
-
-const validate = vi.fn<PlanChangePolicy["validatePlanChange"]>();
-
-beforeEach(() => {
-  validate.mockReset();
-  validate.mockResolvedValue([]);
-  internal.RegisterPlanChangePolicy.register("cloud", {
-    name: "cloud",
-    validatePlanChange: validate,
-  });
-});
 
 async function fixture() {
   const tenantId = randomUUID();
-  await insertTenant(tenantId);
-  const owner = await createUser();
-  await addTenantMember(tenantId, owner, true);
   const model = GetModel(TenantSubscriptionModel, tenantId);
   const deadline = new Date(Math.floor(Date.now() / 1000) * 1000 + 60_000);
   await model.insert({

@@ -112,18 +112,15 @@ async function closeWorkspaceAccess(
   input: WorkspaceSuspensionEffectInput,
   sub: TenantSubscription,
 ): Promise<void> {
-  if (sub.operatorSuspendedAt) {
-    await recomputeTenantBillingState(input.tenantId);
-    return;
-  }
-  await GetModel(
-    TenantSubscriptionModel,
-    input.tenantId,
-  ).updateDuringTransition(sub._id, input.operationId, {
-    status: SUSPENDED_STATUS,
-    operatorSuspendedAt: input.requestedAt,
-    updatedAt: new Date(),
-  });
+  if (!sub.operatorSuspendedAt)
+    await GetModel(
+      TenantSubscriptionModel,
+      input.tenantId,
+    ).updateDuringTransition(sub._id, input.operationId, {
+      status: SUSPENDED_STATUS,
+      operatorSuspendedAt: input.requestedAt,
+      updatedAt: new Date(),
+    });
   await recomputeTenantBillingState(input.tenantId);
 }
 

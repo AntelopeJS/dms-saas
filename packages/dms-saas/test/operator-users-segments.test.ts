@@ -46,7 +46,6 @@ const sendToUser = vi.fn<typeof notifications.internal.SendToUser>();
 
 ImplementInterface(notifications, {
   internal: {
-    SupportsIdempotency: async () => true,
     RegisterNotificationCategory: {
       register: () => undefined,
       unregister: () => undefined,
