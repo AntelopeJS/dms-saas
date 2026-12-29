@@ -16,6 +16,7 @@ import {
 } from "../src/stripe/webhook-checkout";
 import { requestWorkspaceDeletion } from "../src/workspaces/deletion";
 import { scheduleDeferredPlanChange } from "../src/plan-changes/deferred";
+import { latch } from "./helpers/latch";
 import { useMongoDatabase } from "./helpers/mongo";
 import { lineUpInserts } from "./helpers/replicas";
 import { allowCheckoutRedirects } from "./helpers/workspaces";
@@ -191,25 +192,19 @@ describe("subscription effect admission with real Mongo mutations", () => {
     const completed = await completedSessionEvent(request);
     const model = request.tenantSubscriptionModel;
     const read = model.findOne.bind(model);
-    let release = () => {};
-    let entered = () => {};
-    const paused = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    const ready = new Promise<void>((resolve) => {
-      entered = resolve;
-    });
+    const paused = latch();
+    const ready = latch();
     vi.spyOn(model, "findOne").mockImplementationOnce(async () => {
       const old = await read();
-      entered();
-      await paused;
+      ready.resolve();
+      await paused.promise;
       return old;
     });
     const expiration = handleCheckoutSessionExpired(expired);
     const rejected = expect(expiration).rejects.toThrow("not-applied");
-    await ready;
+    await ready.promise;
     await handleCheckoutSessionCompleted(completed);
-    release();
+    paused.resolve();
     await rejected;
     expect(await read()).toMatchObject({
       completedCheckoutSessionId: expired.data.object.id,
@@ -269,21 +264,15 @@ describe("subscription effect admission with real Mongo mutations, provider effe
     const request = await checkoutRequest();
     await startPaidCheckout(request);
     const event = await completedSessionEvent(request);
-    let release = () => {};
-    let entered = () => {};
-    const paused = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    const ready = new Promise<void>((resolve) => {
-      entered = resolve;
-    });
+    const paused = latch();
+    const ready = latch();
     api.updateCustomer.mockImplementationOnce(async () => {
-      entered();
-      await paused;
+      ready.resolve();
+      await paused.promise;
       return fromPartial({});
     });
     const first = handleCheckoutSessionCompleted(event);
-    await ready;
+    await ready.promise;
     await expect(handleCheckoutSessionCompleted(event)).rejects.toThrow(
       "requires reconciliation",
     );
@@ -291,7 +280,7 @@ describe("subscription effect admission with real Mongo mutations, provider effe
     expect(
       (await request.tenantSubscriptionModel.findOne())?.domainTransition?.kind,
     ).toBe("change_plan");
-    release();
+    paused.resolve();
     await first;
     const completed = await request.tenantSubscriptionModel.findOne();
     expect(completed?.domainTransition).toBeNull();

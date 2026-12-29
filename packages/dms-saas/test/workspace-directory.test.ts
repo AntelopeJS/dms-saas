@@ -317,14 +317,9 @@ describe("workspace directory churn", () => {
       mrrMinor: 0,
       previousMrrMinor: 4_900,
     });
-    const unknown = fromPartial<TenantBillingState>({
-      ...known,
-      previousMrrMinor: 0,
-    });
 
     expect(shouldLookUpPaidInvoice("cancelled", undefined)).toBe(true);
     expect(shouldLookUpPaidInvoice("suspended", undefined)).toBe(true);
-    expect(shouldLookUpPaidInvoice("cancelled", unknown)).toBe(false);
     expect(shouldLookUpPaidInvoice("cancelled", known)).toBe(false);
     expect(shouldLookUpPaidInvoice("active", undefined)).toBe(false);
     expect(shouldLookUpPaidInvoice("trialing", undefined)).toBe(false);

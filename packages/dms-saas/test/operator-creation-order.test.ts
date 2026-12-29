@@ -43,6 +43,13 @@ useMemoryFileStorage();
 const logs = captureLogs();
 const consumeCreated = useLifecycleConsumer("operator.created", ["created"]);
 
+beforeAll(() => {
+  z.object({ registerTenantDeletedCleanup: z.function() })
+    .parse(dmsImplementation("hooks/tenant-deleted.js"))
+    .registerTenantDeletedCleanup();
+  registerSaasHookListeners();
+});
+
 /** What the workspace holds so far, in the order the creation writes it. */
 async function writtenSoFar(tenantId: string): Promise<string[]> {
   const [tenant, invites, roles, subscription, billing] = await Promise.all([
@@ -203,25 +210,7 @@ function complimentaryWorkspace(planId: string, ownerEmail: string) {
   };
 }
 
-const coreCleanup = z.object({ registerTenantDeletedCleanup: z.function() });
-
-let areDeletionListenersRegistered = false;
-
-/** Registers the DMS and SaaS tenant deletion cleanup once for the file, before the describe block that calls it. */
-function useDeletionCleanup(): void {
-  beforeAll(() => {
-    if (areDeletionListenersRegistered) return;
-    areDeletionListenersRegistered = true;
-    coreCleanup
-      .parse(dmsImplementation("hooks/tenant-deleted.js"))
-      .registerTenantDeletedCleanup();
-    registerSaasHookListeners();
-  });
-}
-
 describe("operator workspace provisioning", () => {
-  useDeletionCleanup();
-
   it("registers the workspace's tenant-schema instance", async () => {
     const operator = await createUser();
 
@@ -312,8 +301,6 @@ const STILL_LISTED =
   "saas.errors.workspace_create.provisioning_failed_still_listed";
 
 describe("an operator workspace a provisioning listener refuses", () => {
-  useDeletionCleanup();
-
   it("is unwound, its gate cancelled and no created delivered", async () => {
     const sendEmail = vi.fn(async () => undefined);
     ImplementInterface(auth, {

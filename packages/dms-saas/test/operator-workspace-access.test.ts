@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 import { GetModel } from "@antelopejs/interface-database-decorators";
-import { UserModel } from "@antelopejs/interface-dms/auth/db";
 import { fromPartial } from "@total-typescript/shoehorn";
 import { describe, expect, it, vi } from "vitest";
 import { setRuntimeConfig } from "../src/config";
@@ -97,14 +96,7 @@ describe("access model of a workspace created by an operator", () => {
 
 describe("owner e-mail lookup", () => {
   it("names an existing account and the workspaces it belongs to", async () => {
-    const email = `${randomUUID()}@example.test`;
-    await GetModel(UserModel).insert({
-      _id: randomUUID(),
-      email,
-      name: "Nina Sharp",
-      language: "en",
-      isValidated: true,
-    });
+    const { email } = await createUser({ name: "Nina Sharp" });
 
     await expect(
       adminController().lookUpOwnerEmail(operator, email.toUpperCase()),
@@ -257,22 +249,6 @@ describe("complimentary access to a cancelled workspace", () => {
 });
 
 describe("complimentary access to a workspace without a customer type", () => {
-  async function insertBusinessPlan(): Promise<string> {
-    const planId = randomUUID();
-    await GetModel(PlanModel).insert({
-      _id: planId,
-      name: "Team",
-      price: 49,
-      currency: "eur",
-      interval: "month",
-      billingMode: "flat",
-      audience: "business",
-      isActive: true,
-      isDeleted: false,
-    });
-    return planId;
-  }
-
   async function currentPlanIdOf(tenantId: string): Promise<string> {
     const subscription = await subscriptionOf(tenantId);
     if (!subscription?.planId) throw new Error("Expected a subscription");
@@ -281,7 +257,7 @@ describe("complimentary access to a workspace without a customer type", () => {
 
   it("offers every plan, the one it is on included", async () => {
     const { tenantId } = await createInvitedWorkspace();
-    const businessPlanId = await insertBusinessPlan();
+    const businessPlanId = await insertPlan({ audience: "business" });
 
     const impact = await adminController().getComplimentaryImpact(
       operator,
@@ -313,7 +289,7 @@ describe("complimentary access to a workspace without a customer type", () => {
 
   it("grants a plan sold to a single audience", async () => {
     const { tenantId } = await createInvitedWorkspace();
-    const planId = await insertBusinessPlan();
+    const planId = await insertPlan({ audience: "business" });
 
     await expect(
       adminController().grantFreeAccess(operator, tenantId, { planId }),

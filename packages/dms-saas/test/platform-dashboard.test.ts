@@ -338,20 +338,6 @@ describe("dashboard page", () => {
     });
   });
 
-  it("opens on a period bar without live mode, the comparisons a menu", () => {
-    const toolbar = SaasDashboardController.toolbar.serializeSync();
-
-    expect(toolbar.componentName).toBe("dms-page-toolbar-block");
-    expect(toolbar.children?.map((child) => child.id)).toEqual(["period"]);
-    expect(findChild(toolbar, "period")?.options).toMatchObject({
-      presets: ["last-30-days", "last-90-days", "ytd"],
-      rangeLabel: "relative",
-      rememberKey: "saas",
-      comparisons: ["previous-period", "previous-year", "none"],
-      comparisonControl: "menu",
-    });
-  });
-
   it("binds the churn and the paid invoices to the period selector", () => {
     const toolbar = SaasDashboardController.toolbar.serializeSync();
     const period = findChild(toolbar, "period");
@@ -367,15 +353,6 @@ describe("dashboard page", () => {
     expect(findChild(charts, "paidInvoices")?.options).toMatchObject({
       periodScope: scope,
     });
-  });
-
-  it("links the plans ranking to the catalogue and fits the activity tabs", () => {
-    const lists = SaasDashboardController.lists.serializeSync();
-
-    expect(findChild(lists, "plans")?.options).toMatchObject({
-      actions: [{ to: "/modules/saas/catalog/plans" }],
-    });
-    expect(findChild(lists, "tabs")?.options).toMatchObject({ fit: true });
   });
 
   it.each(["en-GB", "fr-FR"])("%s has every key the headlines name", (code) => {

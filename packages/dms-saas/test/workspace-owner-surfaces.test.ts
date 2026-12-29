@@ -6,7 +6,6 @@ import {
   USERS_TABLE_NAME,
 } from "@antelopejs/interface-dms/auth/db";
 import {
-  TenantMemberModel,
   TenantModel,
   tenantMembersTableName,
   tenantsTableName,
@@ -38,7 +37,7 @@ import {
   cardRequirementOf,
 } from "../src/workspaces/self-serve-creation";
 import { buildWorkspaceOverview } from "../src/workspaces/workspace-overview";
-import { createUser } from "./helpers/dms";
+import { addTenantMember, createUser } from "./helpers/dms";
 import { useMongoDatabase } from "./helpers/mongo";
 import {
   PLACEHOLDER_SECRET_KEY,
@@ -129,14 +128,7 @@ async function addWorkspace(
   });
   for (const { user, isTenantOwner, joinedAt = NOW } of seats)
     await atTime(joinedAt, () =>
-      GetModel(TenantMemberModel, tenantId).insert({
-        _id: randomUUID(),
-        userId: user._id,
-        roleIds: [],
-        isTenantOwner,
-        joinedAt,
-        invitedBy: null,
-      }),
+      addTenantMember(tenantId, user, isTenantOwner),
     );
   if (sub) await subscribe(tenantId, sub);
   return tenantId;

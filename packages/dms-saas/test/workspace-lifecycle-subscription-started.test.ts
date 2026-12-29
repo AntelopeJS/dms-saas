@@ -1,15 +1,10 @@
 import { ImplementInterface } from "@antelopejs/interface-core";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { TenantModel } from "@antelopejs/interface-dms/db";
-import type {
-  TenantLifecycleConsumer,
-  TenantLifecycleConsumerRegistration,
-  TenantLifecycleTransition,
-} from "@antelopejs/interface-dms-saas/tenant-lifecycle";
 import * as tenantLifecycleInterface from "@antelopejs/interface-dms-saas/tenant-lifecycle";
 import { RegisterTenantLifecycleConsumer } from "@antelopejs/interface-dms-saas/tenant-lifecycle";
 import { fromPartial } from "@total-typescript/shoehorn";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { registerAutomationNodes } from "../src/automation";
 import { TenantSubscriptionModel } from "../src/db";
 import * as tenantLifecycleImplementation from "../src/implementations/dms-saas/tenant-lifecycle";
@@ -24,6 +19,7 @@ import { armTrigger, implementAutomationCatalog } from "./helpers/automation";
 import { captureLogs } from "./helpers/logging";
 import { useMongoDatabase } from "./helpers/mongo";
 import { useSuiteStripe } from "./helpers/stripe";
+import { insertTenant } from "./helpers/workspaces";
 
 useMongoDatabase();
 const stripe = useSuiteStripe();
@@ -33,18 +29,7 @@ await registerAutomationNodes();
 
 ImplementInterface(tenantLifecycleInterface, tenantLifecycleImplementation);
 
-const registrations: TenantLifecycleConsumerRegistration[] = [];
 let invoiceStatus = "open";
-
-function registerConsumer(
-  name: string,
-  consume: TenantLifecycleConsumer["consume"],
-  transitions: readonly TenantLifecycleTransition[],
-): void {
-  registrations.push(
-    RegisterTenantLifecycleConsumer({ name, consume, transitions }),
-  );
-}
 
 /** Makes the next receipt write of the consumer's delivery fail, as a lost connection would. */
 function failNextReceiptOf(consumer: string): void {
@@ -63,20 +48,13 @@ function failNextReceiptOf(consumer: string): void {
 }
 
 beforeEach(async () => {
-  for (const registration of registrations.splice(0)) registration.unregister();
   invoiceStatus = "open";
   vi.spyOn(stripe.write.invoices, "retrieve").mockImplementation(async () =>
     fromPartial({ status: invoiceStatus }),
   );
   await GetModel(LifecycleDeliveryModel).table.delete().run();
-  const now = new Date();
   await GetModel(TenantModel).delete("tenant-123");
-  await GetModel(TenantModel).insert({
-    _id: "tenant-123",
-    name: "tenant-123",
-    createdAt: now,
-    updatedAt: now,
-  });
+  await insertTenant("tenant-123");
 });
 
 describe("subscription-started from a provisioned workspace", () => {
@@ -194,7 +172,12 @@ describe("subscription-started from a provisioned workspace", () => {
   it("delivers the creation once even when the event cannot be read", async () => {
     await seedSubscription("active", SUBSCRIPTION_ID);
     const created = vi.fn(async () => ({ receiptId: "created" }));
-    registerConsumer("created.consumer", created, ["created"]);
+    const registration = RegisterTenantLifecycleConsumer({
+      name: "created.consumer",
+      consume: created,
+      transitions: ["created"],
+    });
+    onTestFinished(() => registration.unregister());
     vi.spyOn(
       GetModel(TenantSubscriptionModel, "tenant-123"),
       "findOne",

@@ -1,8 +1,6 @@
 import { randomUUID } from "node:crypto";
-import type { RequestContext } from "@antelopejs/interface-api";
 import { CROSS_INSTANCE } from "@antelopejs/interface-database";
 import { GetModel } from "@antelopejs/interface-database-decorators";
-import type { User } from "@antelopejs/interface-dms/auth/db";
 import { TenantModel } from "@antelopejs/interface-dms/db";
 import { fromPartial } from "@total-typescript/shoehorn";
 import type Stripe from "stripe";
@@ -37,6 +35,7 @@ import { insertPlan } from "./helpers/plans";
 import {
   allowCheckoutRedirects,
   createOwnedWorkspace,
+  type OwnedWorkspace,
 } from "./helpers/workspaces";
 import { callRoute } from "./helpers/routes";
 import { useSuiteStripe } from "./helpers/stripe";
@@ -121,10 +120,7 @@ beforeEach(async () => {
   await GetModel(BillingSettingsModel).delete(BILLING_SETTINGS_SINGLETON_ID);
 });
 
-interface Workspace {
-  tenantId: string;
-  owner: User;
-  request: RequestContext;
+interface Workspace extends OwnedWorkspace {
   model: TenantSubscriptionModel;
 }
 
@@ -203,23 +199,6 @@ async function completionEvent(
       },
     },
   });
-}
-
-/** The assertions on the refund eligibility the workspace's owner reads. */
-async function expectRefundEligibility(workspace: Workspace) {
-  await GetModel(BillingSettingsModel).insert({
-    _id: BILLING_SETTINGS_SINGLETON_ID,
-    moneyBackGuaranteeEnabled: true,
-    moneyBackGuaranteeWindowDays: 30,
-    moneyBackGuaranteeMode: "full",
-  });
-  return expect<unknown>(
-    await callRoute(
-      "GET",
-      "/api/saas/billing/refund-eligibility",
-      workspace.request,
-    ),
-  );
 }
 
 describe("resubscription eligibility", () => {
@@ -301,10 +280,20 @@ describe("a cancelled workspace choosing a plan again", () => {
     const workspace = await seedCancelledWorkspace();
     await choosePlan(paidPlan._id, workspace);
     await handleCheckoutSessionCompleted(await completionEvent(workspace));
+    await GetModel(BillingSettingsModel).insert({
+      _id: BILLING_SETTINGS_SINGLETON_ID,
+      moneyBackGuaranteeEnabled: true,
+      moneyBackGuaranteeWindowDays: 30,
+      moneyBackGuaranteeMode: "full",
+    });
 
-    const eligibility = await expectRefundEligibility(workspace);
-
-    eligibility.toMatchObject({
+    await expect(
+      callRoute(
+        "GET",
+        "/api/saas/billing/refund-eligibility",
+        workspace.request,
+      ),
+    ).resolves.toMatchObject({
       eligible: false,
       reason: "already_processed",
       refundedAt: REFUNDED_AT,

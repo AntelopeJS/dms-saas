@@ -17,9 +17,13 @@ import {
 } from "../src/workers/plan-migration";
 import { registerAutomationNodes } from "../src/automation";
 import { armTrigger, implementAutomationCatalog } from "./helpers/automation";
+import { latch } from "./helpers/latch";
 import { useMongoDatabase } from "./helpers/mongo";
+import {
+  createMigrationJob,
+  createMigrationSubscription,
+} from "./helpers/plan-migration";
 import { useSuiteStripe } from "./helpers/stripe";
-import { seatMembers } from "./helpers/workspaces";
 
 useMongoDatabase();
 const stripe = useSuiteStripe();
@@ -52,52 +56,11 @@ function stubScheduledSubscription() {
   };
 }
 
-async function createJob(): Promise<PlanMigration> {
-  const model = GetModel(PlanMigrationModel);
-  const fromPlanId = randomUUID();
-  const toPlanId = randomUUID();
-  await GetModel(PlanModel).insert(
-    [fromPlanId, toPlanId].map((_id) =>
-      planRow({
-        _id,
-        name: _id,
-        isActive: true,
-        isDeleted: false,
-        billingMode: "flat",
-        permissions: ["read"],
-        paymentProviderRefs: {},
-      }),
-    ),
-  );
-  const [id] = await model.insert({
-    fromPlanId,
-    toPlanId,
-    status: "pending",
-    notifyMembers: false,
-    totalWorkspaces: 0,
-    processedWorkspaces: 0,
-    processedTenantIds: [],
-    failedWorkspaces: [],
-  });
-  const job = await model.get(id);
-  if (!job) throw new Error("Missing migration fixture");
-  return job;
-}
-
-async function createSubscription(
+function createSubscription(
   planId: string,
   fields: Partial<TenantSubscription> = {},
 ): Promise<string> {
-  const tenantId = randomUUID();
-  await GetModel(TenantSubscriptionModel, tenantId).insert({
-    _id: randomUUID(),
-    planId,
-    status: "active",
-    stripeSubscriptionId: null,
-    ...fields,
-  });
-  await seatMembers(tenantId, SEATS);
-  return tenantId;
+  return createMigrationSubscription(planId, fields, SEATS);
 }
 
 /** A workspace on its own plan, scheduled to switch to the retired one. */
@@ -120,7 +83,7 @@ describe("retiring a plan scheduled changes switch to", () => {
   });
 
   it("redirects the scheduled change to the target plan", async () => {
-    const job = await createJob();
+    const job = await createMigrationJob();
     const tenantId = await createScheduledChange(job);
 
     await processPlanMigrationJob(job._id);
@@ -147,7 +110,7 @@ describe("retiring a plan scheduled changes switch to", () => {
   });
 
   it("drops a scheduled change that would land on the plan in force", async () => {
-    const job = await createJob();
+    const job = await createMigrationJob();
     const tenantId = await createScheduledChange(job, job.toPlanId);
 
     await processPlanMigrationJob(job._id);
@@ -165,7 +128,7 @@ describe("retiring a plan scheduled changes switch to", () => {
 
 describe("migration snapshots on the production Mongo provider", () => {
   it("does not execute after an admitted job loses its acknowledgement", async () => {
-    const job = await createJob();
+    const job = await createMigrationJob();
     const tenantId = await createSubscription(job.fromPlanId);
     const model = GetModel(PlanMigrationModel);
     const begin = model.beginJob.bind(model);
@@ -188,7 +151,7 @@ describe("migration snapshots on the production Mongo provider", () => {
   });
 
   it("keeps the source plan even after an empty snapshot completes", async () => {
-    const job = await createJob();
+    const job = await createMigrationJob();
     await processPlanMigrationJob(job._id);
     const persisted = await GetModel(PlanMigrationModel).get(job._id);
     expect(persisted?.status).toBe("completed");
@@ -202,7 +165,7 @@ describe("migration snapshots on the production Mongo provider", () => {
 
 describe("migration snapshots on the production Mongo provider, tenants and progress", () => {
   it("excludes tenants arriving after capture and retains the frozen target", async () => {
-    const job = await createJob();
+    const job = await createMigrationJob();
     const tenantId = await createSubscription(job.fromPlanId);
     const model = GetModel(PlanMigrationModel);
     const begin = model.beginJob.bind(model);
@@ -247,7 +210,7 @@ describe("migration snapshots on the production Mongo provider, tenants and prog
   });
 
   it("retains a tenant after planId changes but progress persistence crashes, without replay", async () => {
-    const job = await createJob();
+    const job = await createMigrationJob();
     const tenantId = await createSubscription(job.fromPlanId);
     const model = GetModel(PlanMigrationModel);
     const checkpoint = model.checkpoint.bind(model);
@@ -281,27 +244,21 @@ describe("migration snapshots on the production Mongo provider, tenants and prog
 
 describe("migration snapshots on the production Mongo provider, paused and live workers", () => {
   it("does not take over a paused worker beyond the former TTL", async () => {
-    const job = await createJob();
+    const job = await createMigrationJob();
     const tenantId = await createSubscription(job.fromPlanId);
     const model = GetModel(TenantSubscriptionModel, tenantId);
-    let release = () => {};
-    let admitted = () => {};
-    const paused = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    const ready = new Promise<void>((resolve) => {
-      admitted = resolve;
-    });
+    const paused = latch();
+    const ready = latch();
     const update = model.updateDuringTransition.bind(model);
     const write = vi
       .spyOn(model, "updateDuringTransition")
       .mockImplementationOnce(async (...args) => {
-        admitted();
-        await paused;
+        ready.resolve();
+        await paused.promise;
         await update(...args);
       });
     const execution = processPlanMigrationJob(job._id);
-    await ready;
+    await ready.promise;
     const now = Date.now();
     vi.spyOn(Date, "now").mockReturnValue(now + OLD_TTL_MS * 2);
     await processPlanMigrationJob(job._id);
@@ -316,37 +273,31 @@ describe("migration snapshots on the production Mongo provider, paused and live 
         requestedAt: new Date(),
       }),
     ).rejects.toThrow("different pending transition");
-    release();
+    paused.resolve();
     await execution;
   });
 
   it("leaves a live executor running when the resume pass is replayed", async () => {
-    const job = await createJob();
+    const job = await createMigrationJob();
     const tenantId = await createSubscription(job.fromPlanId);
     const model = GetModel(TenantSubscriptionModel, tenantId);
-    let release = () => {};
-    let admitted = () => {};
-    const paused = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    const ready = new Promise<void>((resolve) => {
-      admitted = resolve;
-    });
+    const paused = latch();
+    const ready = latch();
     const update = model.updateDuringTransition.bind(model);
     vi.spyOn(model, "updateDuringTransition").mockImplementationOnce(
       async (...args) => {
-        admitted();
-        await paused;
+        ready.resolve();
+        await paused.promise;
         await update(...args);
       },
     );
     const execution = processPlanMigrationJob(job._id);
-    await ready;
+    await ready.promise;
     await resumePendingPlanMigrations();
     await resumePendingPlanMigrations();
     const migrations = GetModel(PlanMigrationModel);
     expect((await migrations.get(job._id))?.status).toBe("running");
-    release();
+    paused.resolve();
     await execution;
     const persisted = await migrations.get(job._id);
     expect(persisted?.status).toBe("completed");
@@ -365,7 +316,7 @@ describe("migration snapshots on the production Mongo provider, paused and live 
 
 describe("the workspace directory after a migration", () => {
   it("publishes the target plan without waiting for the recompute cron", async () => {
-    const job = await createJob();
+    const job = await createMigrationJob();
     const tenantId = await createSubscription(job.fromPlanId);
 
     await processPlanMigrationJob(job._id);
@@ -376,7 +327,7 @@ describe("the workspace directory after a migration", () => {
   });
 
   it("still counts the workspace migrated when the publication fails", async () => {
-    const job = await createJob();
+    const job = await createMigrationJob();
     const tenantId = await createSubscription(job.fromPlanId);
     const recompute = vi
       .spyOn(billingState, "recomputeTenantBillingState")
@@ -393,7 +344,7 @@ describe("the workspace directory after a migration", () => {
 
 describe("saas.plan-changed after a migration", () => {
   it("fires once, as soon as the workspace is migrated", async () => {
-    const job = await createJob();
+    const job = await createMigrationJob();
     for (const planId of [job.fromPlanId, job.toPlanId])
       await GetModel(PlanModel).update(planId, {
         price: 10,

@@ -39,11 +39,6 @@ import { useMongoDatabase } from "./helpers/mongo";
 
 useMongoDatabase();
 
-/**
- * The user page's billing table lists credit notes too: only the invoices
- * table is scoped to invoices.
- */
-const CONTROLLERS = [invoicesDataAPI];
 const LIST_ROUTES = ["list", "select", "count"];
 const OWNER = { _id: "owner", name: "Owner", owner: true };
 const PRESENCE_ACQUIRE = "1";
@@ -127,8 +122,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe.each(CONTROLLERS)("%s invoice scope", (Controller) => {
-  const controller = new Controller();
+describe("invoicesDataAPI invoice scope", () => {
+  const controller = new invoicesDataAPI();
   const meta = GetDataControllerMeta(controller);
 
   it.each(LIST_ROUTES)("merges mandatory and user filters on %s", (route) => {
@@ -183,7 +178,7 @@ describe.each(CONTROLLERS)("%s invoice scope", (Controller) => {
     expect(meta.endpoints.get.callback).toBe(TableViewRoutes.Get);
     expect(meta.endpoints.select.options?.pluckMode).toBe("select");
     expect(
-      GetMetadata(Controller, TableViewMeta).controllerGuards?.get,
+      GetMetadata(invoicesDataAPI, TableViewMeta).controllerGuards?.get,
     ).toBeTypeOf("function");
   });
 
@@ -239,8 +234,8 @@ describe.each(CONTROLLERS)("%s invoice scope", (Controller) => {
   });
 });
 
-describe.each(CONTROLLERS)("%s invoice scope on reads", (Controller) => {
-  const controller = new Controller();
+describe("invoicesDataAPI invoice scope on reads", () => {
+  const controller = new invoicesDataAPI();
   const meta = GetDataControllerMeta(controller);
 
   function expectGet() {

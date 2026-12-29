@@ -1,10 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { ImplementInterface } from "@antelopejs/interface-core";
 import { GetModel } from "@antelopejs/interface-database-decorators";
-import * as notifications from "@antelopejs/interface-dms/notifications";
 import { fromPartial } from "@total-typescript/shoehorn";
 import type Stripe from "stripe";
-import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { type TenantSubscription, TenantSubscriptionModel } from "../src/db";
 import { registerAutomationNodes } from "../src/automation";
 import { dispatchStripeWebhookEvent } from "../src/stripe/webhook-dispatch";
@@ -16,6 +14,7 @@ import {
 import { armTrigger, implementAutomationCatalog } from "./helpers/automation";
 import { addTenantMember, createUser } from "./helpers/dms";
 import { useMongoDatabase } from "./helpers/mongo";
+import { implementNotificationCore } from "./helpers/notification-core";
 import { useSuiteStripe } from "./helpers/stripe";
 
 useMongoDatabase();
@@ -23,30 +22,8 @@ const stripe = useSuiteStripe();
 const automation = implementAutomationCatalog();
 await registerAutomationNodes();
 
-const sendToUser = vi.fn<typeof notifications.internal.SendToUser>();
-const sendToUsers = vi.fn<typeof notifications.internal.SendToUsers>();
+const { sendToUser, sendToUsers } = implementNotificationCore();
 const DELETED_SUBSCRIPTION_ID = "sub_deleted";
-
-ImplementInterface(notifications, {
-  internal: {
-    RegisterNotificationCategory: {
-      register: () => undefined,
-      unregister: () => undefined,
-    },
-    RegisterNotificationSubject: {
-      register: () => undefined,
-      unregister: () => undefined,
-    },
-    RegisterNotificationEmailChannel: {
-      register: () => undefined,
-      unregister: () => undefined,
-    },
-    SendToUser: sendToUser,
-    SendToUsers: sendToUsers,
-    SendToRoles: vi.fn(),
-    SendToAll: vi.fn(),
-  },
-});
 
 interface Workspace {
   tenantId: string;
@@ -96,10 +73,26 @@ function notifiedUserIds(): string[] {
   ];
 }
 
-beforeEach(() => {
-  sendToUser.mockReset();
-  sendToUsers.mockReset();
-});
+function failure(
+  billingReason = "subscription_cycle",
+): Stripe.InvoicePaymentFailedEvent {
+  return fromPartial<Stripe.InvoicePaymentFailedEvent>({
+    id: `evt_${randomUUID()}`,
+    type: "invoice.payment_failed",
+    data: {
+      object: {
+        id: workspace.invoiceId,
+        customer: workspace.customerId,
+        amount_due: 2900,
+        currency: "eur",
+        billing_reason: billingReason,
+        lines: { object: "list", data: [], has_more: false, url: "" },
+        status_transitions: {},
+        parent: { subscription_details: { subscription: "sub_live" } },
+      },
+    },
+  });
+}
 
 describe("customer.subscription.deleted", () => {
   function deletion(): Stripe.CustomerSubscriptionDeletedEvent {
@@ -181,26 +174,6 @@ function grantComplimentaryBeforeTheNextWrite(tenantId: string): void {
 }
 
 describe("invoice.payment_failed", () => {
-  function failure(
-    billingReason = "subscription_cycle",
-  ): Stripe.InvoicePaymentFailedEvent {
-    return fromPartial<Stripe.InvoicePaymentFailedEvent>({
-      type: "invoice.payment_failed",
-      data: {
-        object: {
-          id: workspace.invoiceId,
-          customer: workspace.customerId,
-          amount_due: 2900,
-          currency: "eur",
-          billing_reason: billingReason,
-          lines: { object: "list", data: [], has_more: false, url: "" },
-          status_transitions: {},
-          parent: { subscription_details: { subscription: "sub_live" } },
-        },
-      },
-    });
-  }
-
   function stubSubscription(subscription: Partial<Stripe.Subscription>) {
     return vi
       .spyOn(stripe.write.subscriptions, "retrieve")
@@ -270,28 +243,10 @@ describe("invoice.payment_failed", () => {
 });
 
 describe("automation delivery identity", () => {
-  function paymentFailure(): Stripe.InvoicePaymentFailedEvent {
-    return fromPartial<Stripe.InvoicePaymentFailedEvent>({
-      id: `evt_${randomUUID()}`,
-      type: "invoice.payment_failed",
-      data: {
-        object: {
-          id: workspace.invoiceId,
-          customer: workspace.customerId,
-          amount_due: 2900,
-          currency: "eur",
-          billing_reason: "subscription_cycle",
-          lines: { object: "list", data: [], has_more: false, url: "" },
-          status_transitions: {},
-        },
-      },
-    });
-  }
-
   it("hands payment-failed the Stripe event id and emits nothing on a redelivery", async () => {
     workspace = await seedWorkspace({ status: "active" });
     const payloads = await armTrigger(automation, "saas.payment-failed");
-    const event = paymentFailure();
+    const event = failure();
 
     await dispatchStripeWebhookEvent(event);
     await dispatchStripeWebhookEvent(event);

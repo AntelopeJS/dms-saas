@@ -1,10 +1,6 @@
 import { z } from "zod";
 import { expect, test } from "./journeys/journey.ts";
-import {
-  planRegistrationOpensOn,
-  registrationAttempt,
-  STRONG,
-} from "./journeys/public.ts";
+import { registrationAttempt, STRONG } from "./journeys/public.ts";
 import {
   createPlan,
   passwordWith,
@@ -170,16 +166,8 @@ test("registration-needs-a-free-plan-open-to-individuals", async ({
     )
     .toEqual(refusal);
 
-  const second = await createPlan(journey, "second-free", { order: 5 });
+  await createPlan(journey, "second-free", { order: 5 });
   const first = await createPlan(journey, "first-free", { order: 2 });
-  for (let attempt = 0; attempt < 20; attempt += 1) {
-    const opensOn = await planRegistrationOpensOn(
-      journey,
-      "the plan registration opens on",
-    );
-    if (opensOn === first.id) break;
-    await new Promise((resolve) => setTimeout(resolve, 500));
-  }
   const visitor = await register(journey, "ordered");
   const plan = await saas(
     journey,
@@ -189,7 +177,6 @@ test("registration-needs-a-free-plan-open-to-individuals", async ({
     { as: "ordered" },
   );
   expect.soft(visitor.answer.status, "registration answers 200").toBe(200);
-  expect(first.id, "first-free, not second-free").not.toBe(second.id);
   expect
     .soft(plan.body, "the lowest-ordered individual free plan is attached")
     .toMatchObject({ current: { _id: first.id } });

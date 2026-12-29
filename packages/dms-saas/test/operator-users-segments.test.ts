@@ -1,10 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { ImplementInterface } from "@antelopejs/interface-core";
 import { Schema } from "@antelopejs/interface-database";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { TENANT_SCHEMA_NAME } from "@antelopejs/interface-dms/constants";
 import { TenantMemberModel, TenantModel } from "@antelopejs/interface-dms/db";
-import * as notifications from "@antelopejs/interface-dms/notifications";
 import {
   SessionModel,
   type User,
@@ -36,34 +34,15 @@ import {
   sumPaidInvoices,
 } from "../src/users";
 import { defined } from "./helpers/defined";
+import { createUser } from "./helpers/dms";
 import { useMongoDatabase } from "./helpers/mongo";
+import { implementNotificationCore } from "./helpers/notification-core";
 import { insertPlan } from "./helpers/plans";
 import { useSuiteStripe } from "./helpers/stripe";
 import { EMPTY_DIRECTORY } from "./helpers/workspace-directory";
 
 const stripe = useSuiteStripe();
-const sendToUser = vi.fn<typeof notifications.internal.SendToUser>();
-
-ImplementInterface(notifications, {
-  internal: {
-    RegisterNotificationCategory: {
-      register: () => undefined,
-      unregister: () => undefined,
-    },
-    RegisterNotificationSubject: {
-      register: () => undefined,
-      unregister: () => undefined,
-    },
-    RegisterNotificationEmailChannel: {
-      register: () => undefined,
-      unregister: () => undefined,
-    },
-    SendToUser: sendToUser,
-    SendToUsers: vi.fn(),
-    SendToRoles: vi.fn(),
-    SendToAll: vi.fn(),
-  },
-});
+const { sendToUser } = implementNotificationCore();
 
 const VERIFIED: SegmentConditionGroup = {
   logical: "and",
@@ -96,7 +75,6 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
-  sendToUser.mockClear();
   await GetModel(UserModel).table.delete().run();
   await GetModel(TenantModel).table.delete().run();
   await GetModel(SessionModel).table.delete().run();
@@ -105,20 +83,6 @@ beforeEach(async () => {
   await GetModel(UserSegmentModel).table.delete().run();
   await GetModel(TenantBillingStateModel).table.delete().run();
 });
-
-async function insertUser(patch: Partial<User> = {}): Promise<User> {
-  const _id = randomUUID();
-  await GetModel(UserModel).insert({
-    _id,
-    email: `${_id}@example.test`,
-    name: `User ${_id.slice(0, 4)}`,
-    language: "en",
-    owner: false,
-    isValidated: true,
-    ...patch,
-  });
-  return defined(await GetModel(UserModel).get(_id));
-}
 
 interface WorkspaceFixture {
   name: string;
@@ -162,7 +126,7 @@ async function insertWorkspace(fixture: WorkspaceFixture): Promise<string> {
 
 describe("segments whose evaluation fails or starts from an old row", () => {
   it("warns that a saved segment kept its members when the evaluation failed", async () => {
-    await insertUser();
+    await createUser();
     const created = await createSegment({
       name: "Verified",
       description: "",
@@ -181,7 +145,7 @@ describe("segments whose evaluation fails or starts from an old row", () => {
   });
 
   it("evaluates a segment stored before counts had a history", async () => {
-    await insertUser();
+    await createUser();
     const id = randomUUID();
     await GetModel(SegmentModel).insert({
       _id: id,
@@ -204,8 +168,8 @@ describe("segments whose evaluation fails or starts from an old row", () => {
 
 describe("segments saved from the editor", () => {
   it("evaluates a new segment and records its first count", async () => {
-    await insertUser();
-    await insertUser({ isValidated: false });
+    await createUser();
+    await createUser({ isValidated: false });
 
     const created = await createSegment({
       name: "Verified",
@@ -224,13 +188,13 @@ describe("segments saved from the editor", () => {
   });
 
   it("saves only the fields an edit sends, then re-evaluates", async () => {
-    await insertUser();
+    await createUser();
     const created = await createSegment({
       name: "Verified",
       description: "Kept",
       conditions: VERIFIED,
     });
-    await insertUser();
+    await createUser();
 
     const saved = await saveSegment(created._id, { name: "Renamed" });
     const stored = await GetModel(SegmentModel).get(created._id);
@@ -249,7 +213,7 @@ describe("segments saved from the editor", () => {
       description: "",
       conditions: VERIFIED,
     });
-    await insertUser();
+    await createUser();
 
     expect((await evaluateSegment(created._id)).estimatedCount).toBe(1);
     const copy = await duplicateSegment(created._id);
@@ -271,8 +235,8 @@ describe("segments saved from the editor", () => {
   });
 
   it("previews draft rules against the saved members without saving", async () => {
-    const kept = await insertUser();
-    const unverified = await insertUser({ isValidated: false });
+    const kept = await createUser();
+    const unverified = await createUser({ isValidated: false });
     const created = await createSegment({
       name: "Verified",
       description: "",
@@ -310,7 +274,7 @@ describe("segments saved from the editor", () => {
 
 describe("the user page", () => {
   it("explains a user's segments with the workspaces meeting the rules", async () => {
-    const owner = await insertUser();
+    const owner = await createUser();
     await insertWorkspace({ name: "Initech", owner, billingState: "past_due" });
     await insertWorkspace({ name: "Hooli", owner });
     await createSegment({
@@ -331,13 +295,13 @@ describe("the user page", () => {
   });
 
   it("describes the user from what the DMS stores of them", async () => {
-    const owner = await insertUser({
+    const owner = await createUser({
       password: "hash",
       twoFactorMethods: ["totp"],
       twoFactorBackupCodes: ["a", "b"],
       twoFactorBackupCodesGeneratedAt: new Date(),
     });
-    const member = await insertUser();
+    const member = await createUser();
     await insertWorkspace({ name: "Initech", owner, members: [member] });
     await GetModel(UserExternalIdentityModel).insert({
       _id: `google:${owner._id}`,
@@ -363,7 +327,7 @@ describe("the user page", () => {
   });
 
   it("sums the paid invoices of owned workspaces per currency", async () => {
-    const owner = await insertUser();
+    const owner = await createUser();
     const tenantId = await insertWorkspace({ name: "Initech", owner });
     const invoices = GetModel(InvoiceModel, tenantId);
     const invoice = (
@@ -401,9 +365,9 @@ describe("platform role changes", () => {
   }
 
   it("words the promotion with what the role grants and the seats it frees", async () => {
-    const admin = await insertUser({ owner: true });
-    const owner = await insertUser();
-    const member = await insertUser({ name: "Margaux" });
+    const admin = await createUser({ owner: true });
+    const owner = await createUser();
+    const member = await createUser({ name: "Margaux" });
     await insertWorkspace({ name: "Initech", owner, members: [member] });
 
     const dialog = await controller().promoteConfirm(admin, member._id);
@@ -420,14 +384,14 @@ describe("platform role changes", () => {
   });
 
   it("explains instead of confirming a demotion of oneself or of the last admin", async () => {
-    const admin = await insertUser({ owner: true });
+    const admin = await createUser({ owner: true });
 
     expect(await controller().demoteConfirm(admin, admin._id)).toMatchObject({
       title: "$saas.users.platform_role.demote_blocked_self_title",
       blocked: true,
     });
-    const other = await insertUser();
-    const lone = await insertUser({ owner: true });
+    const other = await createUser();
+    const lone = await createUser({ owner: true });
     await GetModel(UserModel).update(admin._id, { owner: false });
     expect(await controller().demoteConfirm(other, lone._id)).toMatchObject({
       title: "$saas.users.platform_role.demote_blocked_last_title",
@@ -436,8 +400,8 @@ describe("platform role changes", () => {
   });
 
   it("refuses a self demotion on the server", async () => {
-    const admin = await insertUser({ owner: true });
-    await insertUser({ owner: true });
+    const admin = await createUser({ owner: true });
+    await createUser({ owner: true });
 
     await expect(controller().demote(admin, admin._id)).rejects.toMatchObject({
       body: "saas.errors.platform_owner.cannot_demote_self",
@@ -445,9 +409,9 @@ describe("platform role changes", () => {
   });
 
   it("syncs the billed seats of the workspaces the user supports", async () => {
-    const admin = await insertUser({ owner: true });
-    const owner = await insertUser();
-    const member = await insertUser();
+    const admin = await createUser({ owner: true });
+    const owner = await createUser();
+    const member = await createUser();
     const tenantId = await insertWorkspace({
       name: "Initech",
       owner,

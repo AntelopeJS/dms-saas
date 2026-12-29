@@ -21,7 +21,6 @@ import {
 import { loadActivitySources } from "../src/metrics/activity-sources";
 import { sumInReportingCurrency } from "../src/metrics/normalised-mrr";
 import { OperatorActionModel } from "../src/operator-actions/db/operator-action.model";
-import type { OperatorAction } from "../src/operator-actions/db/operator-action.table";
 import { loadSuspensionImpact } from "../src/operator-actions/previews";
 import type {
   OperatorActionStatus,
@@ -127,23 +126,6 @@ async function previousWorkspaceSources(
   };
 }
 
-/** The last suspension as read before the read moved into the query. */
-async function previousLastSuspension(
-  tenantId: string,
-): Promise<OperatorAction | undefined> {
-  const actions: OperatorAction[] = await GetModel(OperatorActionModel)
-    .table.getAll(tenantId, "tenantId")
-    .run();
-  return actions
-    .filter(
-      (action) =>
-        action.action === "workspace.suspend" && action.status === "succeeded",
-    )
-    .sort(
-      (left, right) => +new Date(right.createdAt) - +new Date(left.createdAt),
-    )[0];
-}
-
 /** The open invoices as read before the count and sum moved into the query. */
 async function previousOpenInvoices(currency: string) {
   const open: Invoice[] = await GetModel(InvoiceModel, CROSS_INSTANCE)
@@ -159,20 +141,6 @@ async function previousOpenInvoices(currency: string) {
       currency,
     ),
   };
-}
-
-/** The pending notifications as read before the kind moved into the query. */
-async function previousCronNotifications(
-  kind: "free_expired" | "suspended",
-): Promise<TenantSubscription[]> {
-  const rows = await GetModel(TenantSubscriptionModel, CROSS_INSTANCE)
-    .table.filter((row) => row.key("cronNotification").ne(null))
-    .run();
-  return rows
-    .map((row) => TenantSubscriptionModel.fromDatabase(row))
-    .filter(
-      (row): row is TenantSubscription => row?.cronNotification?.kind === kind,
-    );
 }
 
 beforeAll(async () => {
@@ -330,9 +298,7 @@ describe("the suspension impact's last suspension read in the query", () => {
 
     const impact = await loadSuspensionImpact(tenantId);
 
-    const previous = await previousLastSuspension(tenantId);
-    expect(previous?.actorEmail).toBe("last@ops.test");
-    expect(impact.suspendedBy).toBe(previous?.actorEmail);
+    expect(impact.suspendedBy).toBe("last@ops.test");
   });
 
   it("names nobody when no suspension succeeded, as the full read did", async () => {
@@ -347,7 +313,6 @@ describe("the suspension impact's last suspension read in the query", () => {
 
     const impact = await loadSuspensionImpact(tenantId);
 
-    expect(await previousLastSuspension(tenantId)).toBeUndefined();
     expect(impact.suspendedBy).toBeNull();
   });
 });
@@ -365,28 +330,26 @@ describe("the dashboard's open invoices counted in the query", () => {
 
 describe("the pending cron notifications filtered in the query", () => {
   it("keeps the notifications of the kind asked, as the full read did", async () => {
-    await subscriptionFixture({
+    const suspended = await subscriptionFixture({
       cronNotification: { kind: "suspended", eventId: "s-1" },
     });
-    await subscriptionFixture({
+    const firstExpired = await subscriptionFixture({
       cronNotification: { kind: "free_expired", eventId: "f-1" },
     });
-    await subscriptionFixture({
+    const secondExpired = await subscriptionFixture({
       cronNotification: { kind: "free_expired", eventId: "f-2" },
     });
     await subscriptionFixture({ cronNotification: null });
 
-    for (const kind of ["free_expired", "suspended"] as const) {
-      const previous = await previousCronNotifications(kind);
-      const current = await GetModel(
-        TenantSubscriptionModel,
-        CROSS_INSTANCE,
-      ).findCronNotifications(kind);
-      const ids = (rows: TenantSubscription[]) =>
-        rows.map((row) => row._id).sort();
-      expect(ids(current)).toEqual(ids(previous));
-      expect(current.length).toBe(kind === "suspended" ? 1 : 2);
-    }
+    const model = GetModel(TenantSubscriptionModel, CROSS_INSTANCE);
+    const ids = (rows: TenantSubscription[]) =>
+      rows.map((row) => row._id).sort();
+    expect(ids(await model.findCronNotifications("suspended"))).toEqual([
+      suspended.id,
+    ]);
+    expect(ids(await model.findCronNotifications("free_expired"))).toEqual(
+      [firstExpired.id, secondExpired.id].sort(),
+    );
   });
 });
 

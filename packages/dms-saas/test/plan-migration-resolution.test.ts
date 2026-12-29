@@ -4,13 +4,8 @@ import { GetModel } from "@antelopejs/interface-database-decorators";
 import { fromPartial } from "@total-typescript/shoehorn";
 import Stripe from "stripe";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { planRow } from "./helpers/plan-row";
 import type { PlanMigration } from "../src/db";
-import {
-  PlanMigrationModel,
-  PlanModel,
-  TenantSubscriptionModel,
-} from "../src/db";
+import { PlanMigrationModel, TenantSubscriptionModel } from "../src/db";
 import {
   migrationAbilities,
   migrationTotals,
@@ -23,6 +18,10 @@ import {
   settledMigrationStatus,
 } from "../src/workers";
 import { useMongoDatabase } from "./helpers/mongo";
+import {
+  createMigrationJob,
+  createMigrationSubscription,
+} from "./helpers/plan-migration";
 import { useSuiteStripe } from "./helpers/stripe";
 import { httpRefusal } from "./helpers/refusal";
 
@@ -66,52 +65,6 @@ const STRIPE_REFUSALS = [
   ],
 ] as const;
 
-async function createJob(notifyMembers = false): Promise<PlanMigration> {
-  const fromPlanId = randomUUID();
-  const toPlanId = randomUUID();
-  await GetModel(PlanModel).insert(
-    [fromPlanId, toPlanId].map((_id) =>
-      planRow({
-        _id,
-        name: _id === fromPlanId ? "Starter" : "Team",
-        isActive: true,
-        isDeleted: false,
-        billingMode: "flat",
-        permissions: ["read"],
-        paymentProviderRefs: {},
-      }),
-    ),
-  );
-  const model = GetModel(PlanMigrationModel);
-  const [id] = await model.insert({
-    fromPlanId,
-    toPlanId,
-    status: "pending",
-    notifyMembers,
-    totalWorkspaces: 0,
-    processedWorkspaces: 0,
-    processedTenantIds: [],
-    failedWorkspaces: [],
-  });
-  const job = await model.get(id);
-  if (!job) throw new Error("Missing migration fixture");
-  return job;
-}
-
-async function createSubscription(
-  planId: string,
-  stripeSubscriptionId: string | null = null,
-): Promise<string> {
-  const tenantId = randomUUID();
-  await GetModel(TenantSubscriptionModel, tenantId).insert({
-    _id: randomUUID(),
-    planId,
-    status: "active",
-    stripeSubscriptionId,
-  });
-  return tenantId;
-}
-
 /** Makes the next move of the tenant fail inside its admitted transition. */
 function failNextMove(tenantId: string, error: Error): void {
   const model = GetModel(TenantSubscriptionModel, tenantId);
@@ -153,7 +106,7 @@ describe("settled migration status", () => {
 
 describe("plan migration resolution on the production Mongo provider", () => {
   it("keeps the stage of a migration in line with its status", async () => {
-    const job = await createJob();
+    const job = await createMigrationJob();
     expect(job.stage).toBe("running");
     await processPlanMigrationJob(job._id);
     expect(await load(job._id)).toMatchObject({
@@ -165,8 +118,10 @@ describe("plan migration resolution on the production Mongo provider", () => {
   it.each(STRIPE_REFUSALS)(
     "marks a move Stripe refused for %s as failed, releases it and retries it under a new operation",
     async (_reason, refusalOf) => {
-      const job = await createJob();
-      const tenantId = await createSubscription(job.fromPlanId, "sub_refused");
+      const job = await createMigrationJob();
+      const tenantId = await createMigrationSubscription(job.fromPlanId, {
+        stripeSubscriptionId: "sub_refused",
+      });
       cancelSubscription.mockRejectedValueOnce(refusalOf());
       await processPlanMigrationJob(job._id);
 
@@ -201,8 +156,8 @@ describe("plan migration resolution on the production Mongo provider", () => {
   );
 
   it("keeps a Stripe refusal after the plan changed as uncertain", async () => {
-    const job = await createJob();
-    const tenantId = await createSubscription(job.fromPlanId);
+    const job = await createMigrationJob();
+    const tenantId = await createMigrationSubscription(job.fromPlanId);
     failNextMove(tenantId, STRIPE_REFUSALS[1][1]());
     await processPlanMigrationJob(job._id);
 
@@ -217,8 +172,8 @@ describe("plan migration resolution on the production Mongo provider", () => {
 
 describe("plan migration resolution on the production Mongo provider", () => {
   it("settles an uncertain move the operator read as moved in Stripe", async () => {
-    const job = await createJob();
-    const tenantId = await createSubscription(job.fromPlanId);
+    const job = await createMigrationJob();
+    const tenantId = await createMigrationSubscription(job.fromPlanId);
     failNextMove(tenantId, new Error("Stripe timed out"));
     await processPlanMigrationJob(job._id);
     expect((await load(job._id)).status).toBe("reconciliation_required");
@@ -245,8 +200,8 @@ describe("plan migration resolution on the production Mongo provider", () => {
   });
 
   it("counts no owner as told of a move settled by hand", async () => {
-    const job = await createJob(true);
-    const tenantId = await createSubscription(job.fromPlanId);
+    const job = await createMigrationJob(true);
+    const tenantId = await createMigrationSubscription(job.fromPlanId);
     failNextMove(tenantId, new Error("Stripe timed out"));
     await processPlanMigrationJob(job._id);
 
@@ -264,8 +219,8 @@ describe("plan migration resolution on the production Mongo provider", () => {
   });
 
   it("refuses to close a migration while a workspace is uncertain", async () => {
-    const job = await createJob();
-    const tenantId = await createSubscription(job.fromPlanId);
+    const job = await createMigrationJob();
+    const tenantId = await createMigrationSubscription(job.fromPlanId);
     failNextMove(tenantId, new Error("Stripe timed out"));
     await processPlanMigrationJob(job._id);
 
@@ -281,8 +236,8 @@ describe("plan migration resolution on the production Mongo provider", () => {
   });
 
   it("allows a retry of a move Stripe never made, then closes it with a note", async () => {
-    const job = await createJob();
-    const tenantId = await createSubscription(job.fromPlanId);
+    const job = await createMigrationJob();
+    const tenantId = await createMigrationSubscription(job.fromPlanId);
     failNextMove(tenantId, new Error("Stripe timed out"));
     await processPlanMigrationJob(job._id);
 
@@ -316,8 +271,8 @@ describe("plan migration resolution on the production Mongo provider", () => {
   });
 
   it("refuses to settle a workspace that is not uncertain", async () => {
-    const job = await createJob();
-    const tenantId = await createSubscription(job.fromPlanId);
+    const job = await createMigrationJob();
+    const tenantId = await createMigrationSubscription(job.fromPlanId);
     await processPlanMigrationJob(job._id);
     await expect(
       resolveUncertainWorkspace({

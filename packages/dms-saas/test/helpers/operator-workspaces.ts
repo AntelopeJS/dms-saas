@@ -11,7 +11,7 @@ import * as saasMode from "@antelopejs/interface-dms/utils/saas-mode";
 import { fromPartial } from "@total-typescript/shoehorn";
 import { beforeAll, beforeEach, type Mock, vi } from "vitest";
 import { setRuntimeConfig } from "../../src/config";
-import { PlanModel, TenantSubscriptionModel } from "../../src/db";
+import { type Plan, PlanModel, TenantSubscriptionModel } from "../../src/db";
 import { SaasWorkspacesAdminController } from "../../src/routes/platformOwner/workspaces-admin";
 import { applyDmsConfig, dmsImplementation, implementWithDms } from "./dms";
 import type { RowFields } from "./row-fields";
@@ -92,7 +92,9 @@ export function adminController(): SaasWorkspacesAdminController {
 }
 
 /** Stores a free plan and returns its id. */
-export async function insertPlan(): Promise<string> {
+export async function insertPlan(
+  overrides: Partial<Plan> = {},
+): Promise<string> {
   const planId = randomUUID();
   await GetModel(PlanModel).insert({
     _id: planId,
@@ -103,6 +105,7 @@ export async function insertPlan(): Promise<string> {
     billingMode: "flat",
     isActive: true,
     isDeleted: false,
+    ...overrides,
   });
   return planId;
 }

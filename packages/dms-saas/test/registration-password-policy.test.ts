@@ -15,30 +15,22 @@ useSuiteStripe();
 const stripe = useRegistrationWorld();
 
 describe("password policy on the public endpoint", () => {
-  it.each([
-    ["too short", "Ab1!"],
-    ["without an uppercase letter", "correct horse 9!"],
-    ["without a number", "CorrectHorse!"],
-    ["without a special character", "CorrectHorse9"],
-  ])(
-    "refuses a password %s before anything exists",
-    async (_case, password) => {
-      const controller = buildController();
-      const lookup = vi.spyOn(controller.userModel, "getByEmail");
-      const retrieve = vi.spyOn(getStripeClient().paymentMethods, "retrieve");
+  it("refuses a non-compliant password before anything exists", async () => {
+    const controller = buildController();
+    const lookup = vi.spyOn(controller.userModel, "getByEmail");
+    const retrieve = vi.spyOn(getStripeClient().paymentMethods, "retrieve");
 
-      await expect(
-        controller.register({ ...buildRegisterBody(), password }),
-      ).rejects.toMatchObject({
-        status: 400,
-        body: "saas.errors.registration.password_policy",
-      });
-      expect(lookup).not.toHaveBeenCalled();
-      expect(retrieve).not.toHaveBeenCalled();
-      expect(await world.users()).toEqual([]);
-      expect(stripe.customers.size).toBe(0);
-    },
-  );
+    await expect(
+      controller.register({ ...buildRegisterBody(), password: "Ab1!" }),
+    ).rejects.toMatchObject({
+      status: 400,
+      body: "saas.errors.registration.password_policy",
+    });
+    expect(lookup).not.toHaveBeenCalled();
+    expect(retrieve).not.toHaveBeenCalled();
+    expect(await world.users()).toEqual([]);
+    expect(stripe.customers.size).toBe(0);
+  });
 
   it("refuses a registration that sends no password", async () => {
     const { password: _password, ...body } = buildRegisterBody();

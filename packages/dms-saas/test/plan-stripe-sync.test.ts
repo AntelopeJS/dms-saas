@@ -15,7 +15,6 @@ import {
 } from "../src/db";
 import { localizePlan } from "../src/plans";
 import {
-  ensurePlanStripeRefs,
   loadBillablePlan,
   planStripeSyncState,
   reconcilePlansWithStripe,
@@ -422,13 +421,6 @@ describe("reconciling the catalogue", () => {
         expect.any(Error),
       ]);
     });
-  });
-
-  it("returns the plan as stored when the sync fails", async () => {
-    const plan = await store(seededPlan());
-    fake.failingPlanIds.add(plan._id);
-
-    await expect(ensurePlanStripeRefs(plan, plans)).resolves.toBe(plan);
   });
 
   it("loads a billable plan with its Stripe refs", async () => {

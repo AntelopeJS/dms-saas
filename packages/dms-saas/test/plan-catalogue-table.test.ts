@@ -11,7 +11,6 @@ import { assert, beforeAll, describe, expect, it, vi } from "vitest";
 import * as permissions from "@antelopejs/interface-dms/permissions";
 import * as permissionsResolver from "@antelopejs/interface-dms/permissions-resolver";
 import { plansDataAPI } from "../src/data-api/platformOwner/plans";
-import { SaasPlansApiController } from "../src/routes/platformOwner/plans";
 import { implementWithDms } from "./helpers/dms";
 import { useMongoDatabase } from "./helpers/mongo";
 
@@ -130,9 +129,5 @@ describe("moving plans by hand", () => {
 
     expect(writable).toEqual(["order"]);
     expect(meta.endpoints.edit).toBeDefined();
-  });
-
-  it("no longer goes through a reorder route of its own", () => {
-    expect("reorder" in SaasPlansApiController.prototype).toBe(false);
   });
 });

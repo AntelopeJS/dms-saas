@@ -10,14 +10,14 @@ import { recordRequests, SUITE_STRIPE_KEYS, type SuiteStripe } from "./stripe";
  * @param stripe The suite's clients, from `useSuiteStripe`
  * @param body Receives the write and read clients the module now holds, to stub calls on them
  */
-export async function withUnconfiguredStripe(
+export async function withUnconfiguredStripe<T>(
   stripe: SuiteStripe,
-  body: (unconfigured: Pick<SuiteStripe, "write" | "read">) => Promise<void>,
-): Promise<void> {
+  body: (unconfigured: Pick<SuiteStripe, "write" | "read">) => Promise<T>,
+): Promise<T> {
   initStripeClient({ ...SUITE_STRIPE_KEYS, secretKey: "sk_placeholder" });
   recordRequests(stripe);
   try {
-    await body({ write: stripe.write, read: stripe.read });
+    return await body({ write: stripe.write, read: stripe.read });
   } finally {
     initStripeClient(SUITE_STRIPE_KEYS);
     recordRequests(stripe);

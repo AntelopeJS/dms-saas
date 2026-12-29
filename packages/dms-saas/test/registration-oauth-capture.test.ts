@@ -1,7 +1,6 @@
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import {
   authenticateRequestUser,
-  generateTenantAssignmentToken,
   sanitizeUser,
   validateRefreshToken,
 } from "@antelopejs/interface-dms/auth";
@@ -15,7 +14,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   bearer,
   buildController,
-  buildRegisterBody,
+  buildFinalizeBody,
   listen,
   type ProvisioningPayload,
   useRegistrationWorld,
@@ -39,21 +38,9 @@ beforeEach(async () => {
 });
 
 describe("the OAuth-entry path carries the same capture", () => {
-  async function buildFinalizeBody(
-    input: Parameters<typeof buildRegisterBody>[0] = {},
-  ) {
-    const {
-      email: _email,
-      password: _password,
-      ...shared
-    } = buildRegisterBody(input);
-    const { token } = await generateTenantAssignmentToken(oauthUser);
-    return { ...shared, tenant_assignment_token: token };
-  }
-
   it("answers the token pair the frontend server opens a session from", async () => {
     const response = await buildController().finalize(
-      await buildFinalizeBody(),
+      await buildFinalizeBody(oauthUser),
     );
 
     const [tenant] = await world.tenants();
@@ -88,7 +75,9 @@ describe("the OAuth-entry path carries the same capture", () => {
     );
     const update = vi.spyOn(controller.sessionModel, "update");
 
-    const response = await controller.finalize(await buildFinalizeBody());
+    const response = await controller.finalize(
+      await buildFinalizeBody(oauthUser),
+    );
 
     const [session] = await controller.sessionModel.getByUserId(oauthUser._id);
     expect(replaceRefreshToken).toHaveBeenCalledExactlyOnceWith(
@@ -117,7 +106,7 @@ describe("the OAuth-entry path carries the same capture", () => {
     });
 
     await buildController().finalize(
-      await buildFinalizeBody({ extras: { referral: "ads" } }),
+      await buildFinalizeBody(oauthUser, { extras: { referral: "ads" } }),
     );
 
     expect(seen[0]?.userId).toBe(oauthUser._id);
@@ -130,7 +119,7 @@ describe("the OAuth-entry path carries the same capture", () => {
     });
 
     await expect(
-      buildController().finalize(await buildFinalizeBody()),
+      buildController().finalize(await buildFinalizeBody(oauthUser)),
     ).rejects.toThrow("consumer storage is down");
 
     expect(await world.tenants()).toEqual([]);
@@ -143,7 +132,9 @@ describe("the OAuth-entry path carries the same capture", () => {
   it("applies the same limits to the extras it accepts", async () => {
     await expect(
       buildController().finalize(
-        await buildFinalizeBody({ extras: { bio: "x".repeat(5000) } }),
+        await buildFinalizeBody(oauthUser, {
+          extras: { bio: "x".repeat(5000) },
+        }),
       ),
     ).rejects.toMatchObject({
       status: 400,

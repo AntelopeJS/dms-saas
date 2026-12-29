@@ -1,4 +1,4 @@
-import { HTTPResult, IsHTTPResult } from "@antelopejs/interface-api";
+import { HTTPResult } from "@antelopejs/interface-api";
 import { CROSS_INSTANCE } from "@antelopejs/interface-database";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import type { User } from "@antelopejs/interface-dms/auth/db";
@@ -27,6 +27,7 @@ import {
 import { toMinorUnits } from "../src/utils/money";
 import { implementWithDms } from "./helpers/dms";
 import { useMongoDatabase } from "./helpers/mongo";
+import { httpRefusal } from "./helpers/refusal";
 import { useSuiteStripe } from "./helpers/stripe";
 import { withUnconfiguredStripe } from "./helpers/unconfigured-stripe";
 
@@ -139,28 +140,6 @@ async function subscribe(
   });
 }
 
-/** Runs `write` with Stripe unconfigured, and returns what it answered. */
-async function withUnconfiguredStripeResult<T>(
-  write: () => Promise<T>,
-): Promise<T> {
-  let result: T | undefined;
-  await withUnconfiguredStripe(stripe, async () => {
-    result = await write();
-  });
-  if (result === undefined) throw new Error("The write answered nothing");
-  return result;
-}
-
-/** The HTTP refusal `operation` answers with; throws when it is not refused. */
-async function refusal(operation: () => Promise<object>): Promise<HTTPResult> {
-  const [outcome] = await Promise.allSettled([operation()]);
-  const reason: unknown =
-    outcome?.status === "rejected" ? outcome.reason : undefined;
-  if (!IsHTTPResult(reason))
-    throw new Error("The operation was not refused with an HTTP answer");
-  return reason;
-}
-
 beforeAll(async () => {
   implementWithDms(permissions, "implementations/dms/permissions.js");
   for (const id of ["settings", "settings.billing"])
@@ -179,7 +158,7 @@ describe("plan writes from the editor", () => {
   it("refuses a feature value outside Off, a limit or Unlimited, under the access field", async () => {
     await storePlan();
     const before = await storedPlan();
-    const error = await refusal(() =>
+    const error = await httpRefusal(
       plansController().update(OWNER, PLAN_ID, {
         inheritance: {
           parentPlanId: null,
@@ -197,7 +176,7 @@ describe("plan writes from the editor", () => {
 
   it("refuses a member cap of 0 under its field", async () => {
     await storePlan();
-    const error = await refusal(() =>
+    const error = await httpRefusal(
       plansController().update(OWNER, PLAN_ID, {
         maxMembers: 0,
       }),
@@ -234,7 +213,7 @@ describe("plan writes from the editor", () => {
 
   it("warns that a paid plan was saved without Stripe when Stripe is not configured", async () => {
     await storePlan();
-    const result = await withUnconfiguredStripeResult(() =>
+    const result = await withUnconfiguredStripe(stripe, () =>
       plansController().update(OWNER, PLAN_ID, { price: 34 }),
     );
     expect(result.notice).toEqual({
@@ -262,7 +241,7 @@ describe("plan writes from the editor", () => {
 
   it("stores the text fields trimmed, in every locale", async () => {
     await storePlan();
-    await withUnconfiguredStripeResult(() =>
+    await withUnconfiguredStripe(stripe, () =>
       plansController().update(OWNER, PLAN_ID, {
         name: { en: "  Growth ", fr: " Croissance " },
         description: { en: "  For growing teams.  " },
@@ -320,7 +299,7 @@ describe("creating a plan", () => {
   });
 
   it("warns when the new paid plan could not be put on Stripe", async () => {
-    const result = await withUnconfiguredStripeResult(() =>
+    const result = await withUnconfiguredStripe(stripe, () =>
       plansController().create(OWNER, {
         ...NEW_PLAN,
         price: 9,
@@ -376,7 +355,7 @@ describe("creating a plan", () => {
   });
 
   it("refuses an access it cannot read, under its field", async () => {
-    const error = await refusal(() =>
+    const error = await httpRefusal(
       plansController().create(OWNER, {
         ...NEW_PLAN,
         inheritance: fromPartial<PlanInheritanceInput>({ parentPlanId: null }),
@@ -435,7 +414,7 @@ describe("deleting a plan", () => {
     await subscribe("tenant-a", PLAN_ID);
     await subscribe("tenant-b", PLAN_ID);
     const archive = stubProductWrites();
-    await refusal(() => plansController().remove(OWNER, PLAN_ID));
+    await httpRefusal(plansController().remove(OWNER, PLAN_ID));
     expect(archive).not.toHaveBeenCalled();
     expect((await storedPlan())?.isDeleted).toBe(false);
   });
@@ -444,7 +423,7 @@ describe("deleting a plan", () => {
     await storePlan();
     await subscribe("tenant-pro", "pro", PLAN_ID);
     const archive = stubProductWrites();
-    const error = await refusal(() => plansController().remove(OWNER, PLAN_ID));
+    const error = await httpRefusal(plansController().remove(OWNER, PLAN_ID));
     expect(error.getStatus()).toBe(409);
     expect(archive).not.toHaveBeenCalled();
     expect((await storedPlan())?.isDeleted).toBe(false);
@@ -488,7 +467,7 @@ describe("retiring a plan", () => {
 
   it("refuses a confirmation that is not the plan's key, under its field", async () => {
     await storeCatalogue();
-    const error = await refusal(() =>
+    const error = await httpRefusal(
       retireController().migrateAndDelete(OWNER, PLAN_ID, {
         targetPlanId: "pro",
         confirmText: "growth",

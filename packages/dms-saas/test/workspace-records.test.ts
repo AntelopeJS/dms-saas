@@ -49,21 +49,24 @@ async function createWorkspace(seeds: readonly DatedSeed[]): Promise<string> {
   return tenantId;
 }
 
-async function insertInvoice(
+type BilledSeed = Pick<Invoice, "amount" | "issuedAt"> &
+  Partial<Pick<Invoice, "currency" | "total">>;
+
+async function insertBilled(
   tenantId: string,
   status: BillingDocumentStatus,
-  amount: number,
-  issuedAt: Date,
+  seeds: readonly BilledSeed[],
 ): Promise<void> {
-  await GetModel(InvoiceModel, tenantId)
-    .table.insert({
-      _id: randomUUID(),
-      documentType: "invoice",
-      status,
-      amount,
-      issuedAt,
-    })
-    .run();
+  for (const seed of seeds) {
+    await GetModel(InvoiceModel, tenantId)
+      .table.insert({
+        _id: randomUUID(),
+        documentType: "invoice",
+        status,
+        ...seed,
+      })
+      .run();
+  }
 }
 
 const SQL_GROUP_STAGES = new Set([
@@ -92,26 +95,29 @@ function refuseAsSqlAdapters(stages: QueryStage[]): void {
   }
 }
 
+async function readAsOnSql<T>(read: () => Promise<T>): Promise<T> {
+  ImplementInterface(queries, {
+    ...mongoQueries,
+    RunQuery: async (stages) => {
+      refuseAsSqlAdapters(stages);
+      const result: unknown = await mongoQueries.RunQuery(stages);
+      return result;
+    },
+  });
+  return read().finally(() => ImplementInterface(queries, mongoQueries));
+}
+
 describe("the records of every workspace", () => {
   it("load where a group refuses to sort or filter its rows, as the SQL adapters do", async () => {
     const tenantId = await createWorkspace([["only", NEWER]]);
-    await insertInvoice(tenantId, "paid", 500, OLDER);
-    await insertInvoice(tenantId, "open", 70, NEWER);
+    await insertBilled(tenantId, "paid", [{ amount: 500, issuedAt: OLDER }]);
+    await insertBilled(tenantId, "open", [{ amount: 70, issuedAt: NEWER }]);
     const unpaid = await createWorkspace([["only", OLDER]]);
-    await insertInvoice(unpaid, "open", 30, OLDER);
-    ImplementInterface(queries, {
-      ...mongoQueries,
-      RunQuery: async (stages) => {
-        refuseAsSqlAdapters(stages);
-        const result: unknown = await mongoQueries.RunQuery(stages);
-        return result;
-      },
-    });
+    await insertBilled(unpaid, "open", [{ amount: 30, issuedAt: OLDER }]);
 
-    const [records, alone] = await Promise.all([
-      loadWorkspaceRecords(),
-      loadInvoiceSummary(tenantId),
-    ]).finally(() => ImplementInterface(queries, mongoQueries));
+    const [records, alone] = await readAsOnSql(() =>
+      Promise.all([loadWorkspaceRecords(), loadInvoiceSummary(tenantId)]),
+    );
 
     expect(records.subscriptions.get(tenantId)?._id).toBe(`${tenantId}/only`);
     expect(records.billingInfos.get(tenantId)?._id).toBe(`${tenantId}/only`);
@@ -151,38 +157,6 @@ describe("the records of every workspace", () => {
     expect(records.billingInfos.get(tenantId)?._id).toBe(expected);
   });
 });
-
-async function readAsOnSql<T>(read: () => Promise<T>): Promise<T> {
-  ImplementInterface(queries, {
-    ...mongoQueries,
-    RunQuery: async (stages) => {
-      refuseAsSqlAdapters(stages);
-      const result: unknown = await mongoQueries.RunQuery(stages);
-      return result;
-    },
-  });
-  return read().finally(() => ImplementInterface(queries, mongoQueries));
-}
-
-type BilledSeed = Pick<Invoice, "amount" | "issuedAt"> &
-  Partial<Pick<Invoice, "currency" | "total">>;
-
-async function insertBilled(
-  tenantId: string,
-  status: BillingDocumentStatus,
-  seeds: readonly BilledSeed[],
-): Promise<void> {
-  for (const seed of seeds) {
-    await GetModel(InvoiceModel, tenantId)
-      .table.insert({
-        _id: randomUUID(),
-        documentType: "invoice",
-        status,
-        ...seed,
-      })
-      .run();
-  }
-}
 
 describe("the invoice totals of the platform owner's pages", () => {
   it("count and sum the open invoices of every workspace per currency", async () => {

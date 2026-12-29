@@ -101,21 +101,26 @@ describe("saas.subscription-cancelled from a workspace deletion", () => {
     ]);
   });
 
-  it("does not fire when Stripe refuses the cancellation", async () => {
+  it("does not fire either deletion trigger when Stripe refuses the cancellation", async () => {
     const workspace = await seedWorkspace("sub_refused");
     vi.spyOn(stripe.write.subscriptions, "cancel").mockRejectedValue(
       new Error("stripe unavailable"),
     );
-    const payloads = await armTrigger(
+    const cancelled = await armTrigger(
       automation,
       "saas.subscription-cancelled",
+    );
+    const requested = await armTrigger(
+      automation,
+      "saas.workspace-deletion-requested",
     );
 
     await expect(
       requestWorkspaceDeletion(workspace.tenantId, "owner"),
     ).rejects.toThrow("stripe unavailable");
 
-    expect(payloads).toEqual([]);
+    expect(cancelled).toEqual([]);
+    expect(requested).toEqual([]);
   });
 
   it("names Stripe as the source of a cancellation Stripe made", async () => {
@@ -183,23 +188,6 @@ describe("saas.workspace-deletion-requested", () => {
     expect(payloads).toEqual([
       expect.objectContaining({ hadStripeSubscription: true }),
     ]);
-  });
-
-  it("does not fire when Stripe refuses the cancellation", async () => {
-    const workspace = await seedWorkspace("sub_refused_again");
-    vi.spyOn(stripe.write.subscriptions, "cancel").mockRejectedValue(
-      new Error("stripe unavailable"),
-    );
-    const payloads = await armTrigger(
-      automation,
-      "saas.workspace-deletion-requested",
-    );
-
-    await expect(
-      requestWorkspaceDeletion(workspace.tenantId, "owner"),
-    ).rejects.toThrow("stripe unavailable");
-
-    expect(payloads).toEqual([]);
   });
 
   it("still fires when a step after the cancellation fails", async () => {

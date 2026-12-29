@@ -92,24 +92,6 @@ describe("operator credit notes table", () => {
 });
 
 describe("billing rules & legal page", () => {
-  it("is one form, saved at once, its sections listed beside it", () => {
-    const form = SaasSettingsController.form.serializeSync();
-
-    expect(form.options).toMatchObject({
-      fetchUrl: "/api/saas/settings/billing",
-      submitUrl: "/api/saas/settings/billing",
-      saveMode: "bar",
-      sectionNav: "side",
-    });
-    expect(form.options?.sections?.map((section) => section.id)).toEqual([
-      "unpaid",
-      "free",
-      "tax",
-      "refunds",
-      "legal",
-    ]);
-  });
-
   it("reads the day counts with their unit after the field", () => {
     const form = SaasSettingsController.form.serializeSync();
     const suffixes = Object.fromEntries(

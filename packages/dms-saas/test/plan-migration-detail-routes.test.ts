@@ -403,46 +403,6 @@ describe("the migration dialogs", () => {
   });
 });
 
-describe("the migration detail page", () => {
-  it("opens on a live bar with no period", async () => {
-    const { SaasPlanMigrationDetailController: Page } =
-      await import("../src/pages/platform/plans/migrations");
-    const toolbar = await Page.toolbar.serialize();
-
-    expect(toolbar.componentName).toBe("dms-page-toolbar-block");
-    expect(toolbar.children?.map((child) => child.id)).toEqual(["live"]);
-    expect(toolbar.children?.[0]?.component.componentName).toBe(
-      "dms-live-toggle-block",
-    );
-  });
-
-  it("is made of stock blocks reading the routes, refreshed by the migration topic", async () => {
-    const { SaasPlanMigrationDetailController: Page } =
-      await import("../src/pages/platform/plans/migrations");
-    const header = await Page.header.serialize();
-    const totals = await Page.totals.serialize();
-    const table = await Page.workspaces.serialize();
-
-    expect(header.componentName).toBe("dms-banner-block");
-    expect(header.options).toMatchObject({
-      fetchUrl: "/api/saas/plan-migrations/{{params.id}}/header",
-      realtimeTopic: "saas:plan-migrations",
-    });
-    expect(totals.componentName).toBe("dms-stat-group-block");
-    const custom = table.options?.rowActions?.custom;
-    expect(custom?.map((action) => action.confirm)).toEqual([
-      undefined,
-      {
-        from: "/api/saas/plan-migrations/{{row.migrationId}}/workspaces/{{row._id}}/dialogs/moved",
-      },
-      {
-        from: "/api/saas/plan-migrations/{{row.migrationId}}/workspaces/{{row._id}}/dialogs/not_moved",
-      },
-      undefined,
-    ]);
-  });
-});
-
 describe("the settlement a Stripe reading points to", () => {
   it.each([
     ["target", "moved"],

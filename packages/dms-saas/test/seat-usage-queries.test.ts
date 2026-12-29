@@ -1,25 +1,19 @@
 /**
- * Seat usage counts in the database query. Each case compares it with the
- * answer the former implementation computed in memory from every member and
- * invitation of the workspace, on one fixture that holds each rule's edge.
+ * Seat usage counts in the database query, on one fixture that holds each
+ * rule's edge.
  *
  * @module
  */
 import { randomUUID } from "node:crypto";
 import { GetModel } from "@antelopejs/interface-database-decorators";
-import { type User, UserModel } from "@antelopejs/interface-dms/auth/db";
+import type { User } from "@antelopejs/interface-dms/auth/db";
 import {
-  type TenantMember,
   TenantMemberModel,
   type UserInvite,
   UserInviteModel,
 } from "@antelopejs/interface-dms/db";
 import { beforeAll, describe, expect, it } from "vitest";
-import {
-  countSeatedUsers,
-  getSeatUsage,
-  type SeatUsage,
-} from "../src/plans/seat-capacity";
+import { countSeatedUsers, getSeatUsage } from "../src/plans/seat-capacity";
 import { useMongoDatabase } from "./helpers/mongo";
 import { insertPlatformOwner, insertUser } from "./helpers/seat-users";
 
@@ -27,71 +21,8 @@ useMongoDatabase();
 
 const DAY_MS = 86_400_000;
 
-/** The seat usage as the former implementation read it from every row. */
-async function seatUsageInMemory(
-  tenantId: string,
-  releasedInviteeEmail?: string,
-  departingUserIds: readonly string[] = [],
-): Promise<SeatUsage> {
-  const normalize = (email: string) => email.trim().toLowerCase();
-  const [allMembers, invites, platformOwners] = await Promise.all([
-    GetModel(TenantMemberModel, tenantId)
-      .table.pluck("userId", "isTenantOwner")
-      .run(),
-    GetModel(UserInviteModel, tenantId).getAll(),
-    GetModel(UserModel).getOwners(),
-  ]);
-  const byUserId = new Map(platformOwners.map((o) => [o._id, o]));
-  const emails = new Set(platformOwners.map((o) => normalize(o.email)));
-  const supportOf = (
-    member: Pick<TenantMember, "userId" | "isTenantOwner">,
-  ): User | undefined =>
-    member.isTenantOwner ? undefined : byUserId.get(member.userId);
-  const members = allMembers.filter(
-    (member) => !departingUserIds.includes(member.userId),
-  );
-  const pending = new Set(
-    invites
-      .filter((invite) => new Date(invite.expiresAt).getTime() > Date.now())
-      .filter(
-        (invite) =>
-          invite.asTenantOwner || !emails.has(normalize(invite.email)),
-      )
-      .map((invite) => normalize(invite.email)),
-  );
-  if (releasedInviteeEmail) pending.delete(normalize(releasedInviteeEmail));
-  const platformSupport = members.flatMap((member) => {
-    const owner = supportOf(member);
-    return owner
-      ? [{ userId: owner._id, name: owner.name, email: owner.email }]
-      : [];
-  });
-  const seated = members.length - platformSupport.length;
-  return {
-    members: seated,
-    pendingInvites: pending.size,
-    occupied: seated + pending.size,
-    platformSupport,
-  };
-}
-
-/** A seat usage with its platform support in user id order, which no read promises. */
-function supportByUserId(usage: SeatUsage): SeatUsage {
-  return {
-    ...usage,
-    platformSupport: usage.platformSupport.toSorted((left, right) =>
-      left.userId.localeCompare(right.userId),
-    ),
-  };
-}
-
-async function seatedInMemory(
-  tenantId: string,
-  userIds: string[],
-): Promise<number> {
-  const usage = await seatUsageInMemory(tenantId);
-  const support = new Set(usage.platformSupport.map((s) => s.userId));
-  return userIds.filter((userId) => !support.has(userId)).length;
+function supportEntry(user: User) {
+  return { userId: user._id, name: user.name, email: user.email };
 }
 
 interface Fixture {
@@ -179,31 +110,41 @@ beforeAll(async () => {
 });
 
 describe("seat usage in the database query", () => {
-  it("matches the in-memory count of the whole workspace", async () => {
+  it("counts the whole workspace, leaving platform support out of seats", async () => {
     const usage = await getSeatUsage(fixture.tenantId);
 
-    expect(supportByUserId(usage)).toEqual(
-      supportByUserId(await seatUsageInMemory(fixture.tenantId)),
-    );
-    expect(usage).toMatchObject({ members: 4, pendingInvites: 4 });
-    expect(usage.platformSupport.map((s) => s.userId).sort()).toEqual(
-      [fixture.support._id, fixture.departingSupport._id].sort(),
+    expect(usage).toMatchObject({
+      members: 4,
+      pendingInvites: 4,
+      occupied: 8,
+    });
+    expect(
+      usage.platformSupport.toSorted((left, right) =>
+        left.userId.localeCompare(right.userId),
+      ),
+    ).toEqual(
+      [
+        supportEntry(fixture.support),
+        supportEntry(fixture.departingSupport),
+      ].toSorted((left, right) => left.userId.localeCompare(right.userId)),
     );
   });
 
-  it("matches it with an invitee released and members departing", async () => {
+  it("drops a released invitee and departing members from the counts", async () => {
     const departing = [fixture.member, fixture.departingSupport._id];
     const released = " Released@ACME.test ";
 
     const usage = await getSeatUsage(fixture.tenantId, released, departing);
 
-    expect(usage).toEqual(
-      await seatUsageInMemory(fixture.tenantId, released, departing),
-    );
-    expect(usage).toMatchObject({ members: 3, pendingInvites: 3 });
+    expect(usage).toEqual({
+      members: 3,
+      pendingInvites: 3,
+      occupied: 6,
+      platformSupport: [supportEntry(fixture.support)],
+    });
   });
 
-  it("matches the seats a set of members holds, repeats included", async () => {
+  it("counts the seats a set of members holds, repeats included", async () => {
     const userIds = [
       fixture.owner,
       fixture.support._id,
@@ -213,16 +154,18 @@ describe("seat usage in the database query", () => {
       fixture.support._id,
     ];
 
-    const seated = await countSeatedUsers(fixture.tenantId, userIds);
-
-    expect(seated).toBe(await seatedInMemory(fixture.tenantId, userIds));
-    expect(seated).toBe(4);
+    expect(await countSeatedUsers(fixture.tenantId, userIds)).toBe(4);
   });
 
   it("counts an empty workspace as holding no seat", async () => {
     const empty = randomUUID();
 
-    expect(await getSeatUsage(empty)).toEqual(await seatUsageInMemory(empty));
+    expect(await getSeatUsage(empty)).toEqual({
+      members: 0,
+      pendingInvites: 0,
+      occupied: 0,
+      platformSupport: [],
+    });
     expect(await countSeatedUsers(empty, [])).toBe(0);
   });
 });
