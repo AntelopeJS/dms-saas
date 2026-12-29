@@ -59,7 +59,7 @@
 				"past_due_7_days": "En retard de paiement depuis plus de 7 jours",
 				"trials_ending": "Essais qui se terminent dans 14 jours",
 				"owner_never_joined": "Propriétaire jamais arrivé",
-				"mrr_over_500": "MRR supérieur à 500"
+				"mrr_over_500": "MRR supérieur à 500 en devise de reporting"
 			},
 			"empty": {
 				"first_run_title": "Aucun espace pour l'instant",
