@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { isProviderQueueFullError } from "@antelopejs/interface-core";
 import { Logging } from "@antelopejs/interface-core/logging";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { GetClientBaseUrl } from "@antelopejs/interface-dms/client-base-url";
@@ -10,13 +11,13 @@ import {
   type BillingEmailSubject,
   isBillingEmailSubject,
 } from "@antelopejs/interface-dms-saas/billing-emails";
-import { Send } from "@antelopejs/interface-email";
+import { GetCapabilities, Send } from "@antelopejs/interface-email";
 import {
   areBillingEmailsEnabled,
   getBillingEmailEnricherTimeoutMs,
 } from "../config/runtime";
 import { type BillingEmailDelivery, BillingEmailDeliveryModel } from "./db";
-import { collectBillingEmailBlocks } from "./enrichers";
+import { collectBillingEmailBlocks, withTimeout } from "./enrichers";
 import {
   type BillingEmailRecipient,
   normalizedAddress,
@@ -27,6 +28,7 @@ import { type BillingEmailProps, BillingEmailTemplate } from "./template";
 
 const LOG_PREFIX = "[dms-saas:billing-emails]";
 const BILLING_PATH = "/settings/workspace/billing";
+const MAIL_MODULE_ANSWER_MS = 1000;
 
 /** A billing notification that was just stored in-app, under its event key. */
 export interface BillingEmailEvent {
@@ -84,6 +86,19 @@ function blocksByLocale(
   };
 }
 
+/**
+ * Whether a mail module is there to answer. A call made while none is loaded
+ * is kept and replayed once one is, so each send made in the meantime would
+ * leave as one more e-mail. A replayed `GetCapabilities` sends nothing.
+ */
+async function isMailModuleLoaded(): Promise<boolean> {
+  const answered = GetCapabilities().then(
+    () => true,
+    (error: unknown) => !isProviderQueueFullError(error),
+  );
+  return withTimeout(answered, MAIL_MODULE_ANSWER_MS).catch(() => false);
+}
+
 async function sendOne(
   recipient: BillingEmailRecipient,
   props: BillingEmailProps,
@@ -93,6 +108,7 @@ async function sendOne(
     props,
     recipient.locale,
   );
+  if (!(await isMailModuleLoaded())) throw new Error("no mail module answers");
   const result = await Send({
     to: recipient.address,
     subject: props.subjectLine,
@@ -249,12 +265,14 @@ async function retry(delivery: BillingEmailDelivery): Promise<void> {
 /**
  * Sends again each billing e-mail whose send failed or whose attempt died,
  * to the address it was claimed for while the workspace still has it. The
- * reconcile cron runs it every five minutes.
+ * reconcile cron runs it every five minutes. While no mail module is loaded
+ * it leaves the e-mails as they are, so they keep their attempts.
  */
 export async function retryBillingEmails(): Promise<void> {
   if (!areBillingEmailsEnabled()) return;
   const pending = await GetModel(BillingEmailDeliveryModel).findRetryable();
   for (const delivery of pending) {
+    if (!(await isMailModuleLoaded())) return;
     await retry(delivery).catch((error: unknown) => {
       Logging.Error(
         `${LOG_PREFIX} the retry of ${delivery.subject} to the ${delivery.recipientKind} of ${delivery.tenantId} needs a look`,

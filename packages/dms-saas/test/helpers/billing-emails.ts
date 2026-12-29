@@ -1,5 +1,9 @@
 import { randomUUID } from "node:crypto";
-import { ImplementInterface } from "@antelopejs/interface-core";
+import {
+  ImplementInterface,
+  ReleaseOwner,
+  RunWithResponsibleModule,
+} from "@antelopejs/interface-core";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import type { User } from "@antelopejs/interface-dms/auth/db";
 import * as clientBaseUrl from "@antelopejs/interface-dms/client-base-url";
@@ -27,12 +31,26 @@ const ENRICHER_TIMEOUT_MS = 50;
 
 export const send = vi.fn<typeof email.Send>();
 export const generateHtml = vi.fn<typeof htmlRender.GenerateHtml>();
-ImplementInterface(email, {
-  Send: send,
-  SendBatch: vi.fn(),
-  SendTemplate: vi.fn(),
-  GetCapabilities: vi.fn(),
-});
+const MAIL_MODULE = "mail";
+
+/** Loads the mail module: the calls made while it was gone reach it now. */
+export function loadMailModule(): void {
+  RunWithResponsibleModule(MAIL_MODULE, () =>
+    ImplementInterface(email, {
+      Send: send,
+      SendBatch: vi.fn(),
+      SendTemplate: vi.fn(),
+      GetCapabilities: vi.fn(),
+    }),
+  );
+}
+
+/** Destroys the mail module, as a reload or a crash of it does. */
+export function destroyMailModule(): void {
+  ReleaseOwner(MAIL_MODULE);
+}
+
+loadMailModule();
 ImplementInterface(htmlRender, {
   GenerateHtml: generateHtml,
   GetHtmlTemplate: vi.fn(),
