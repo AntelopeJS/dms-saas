@@ -1,17 +1,11 @@
+import { LABEL_DATE_FORMAT, LABEL_DAY_FORMAT } from './day-formats'
+
 /** Builds the `Intl.DateTimeFormat` a period is written with. */
 export type DateFormatFactory = (
 	locale: string,
 	options: Intl.DateTimeFormatOptions,
 ) => Intl.DateTimeFormat
 
-const RANGE_FORMAT: Intl.DateTimeFormatOptions = {
-	day: 'numeric',
-	month: 'short',
-}
-const RANGE_FORMAT_WITH_YEAR: Intl.DateTimeFormatOptions = {
-	...RANGE_FORMAT,
-	year: 'numeric',
-}
 const YEAR_FORMAT: Intl.DateTimeFormatOptions = { year: 'numeric' }
 
 /**
@@ -20,9 +14,6 @@ const YEAR_FORMAT: Intl.DateTimeFormatOptions = { year: 'numeric' }
  * older data puts plain ones, so a server-rendered period would not hydrate.
  */
 const ICU_SPACES = /[\u2009\u202F]/g
-
-const intlFormat: DateFormatFactory = (locale, options) =>
-	new Intl.DateTimeFormat(locale, options)
 
 /**
  * "Sep 29 – Oct 28", with the years once the period spans two; a lone start
@@ -39,11 +30,11 @@ export function formatPeriodRange(
 	from: Date,
 	to: Date | null,
 	locale: string,
-	createFormat: DateFormatFactory = intlFormat,
+	createFormat: DateFormatFactory,
 ): string {
 	const text = to
 		? formatRange(from, to, locale, createFormat)
-		: createFormat(locale, RANGE_FORMAT).format(from)
+		: createFormat(locale, LABEL_DAY_FORMAT).format(from)
 	return text.replace(ICU_SPACES, ' ')
 }
 
@@ -55,6 +46,6 @@ function formatRange(
 ): string {
 	const year = createFormat(locale, YEAR_FORMAT)
 	const isSameYear = year.format(from) === year.format(to)
-	const format = isSameYear ? RANGE_FORMAT : RANGE_FORMAT_WITH_YEAR
+	const format = isSameYear ? LABEL_DAY_FORMAT : LABEL_DATE_FORMAT
 	return createFormat(locale, format).formatRange(from, to)
 }

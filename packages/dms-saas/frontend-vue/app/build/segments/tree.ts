@@ -1,4 +1,4 @@
-import { isObject, isText } from '../type-guards'
+import { isRecord, isText } from '../type-guards'
 import {
 	SEGMENT_OPERATORS,
 	type SegmentCondition,
@@ -62,32 +62,24 @@ function isOperator(value: unknown): value is SegmentOperator {
 
 function isSegmentCondition(value: unknown): value is SegmentCondition {
 	return (
-		isObject(value) &&
-		'field' in value &&
+		isRecord(value) &&
 		isText(value.field) &&
-		'operator' in value &&
 		isOperator(value.operator) &&
-		'value' in value &&
 		isSegmentValue(value.value)
 	)
 }
 
 function isStoredWorkspaceRef(value: unknown): value is SegmentWorkspaceRef {
 	return (
-		isObject(value) &&
-		'kind' in value &&
+		isRecord(value) &&
 		value.kind === 'workspaceRef' &&
-		'quantifier' in value &&
 		(value.quantifier === 'any' || value.quantifier === 'all') &&
-		(!('role' in value) ||
-			value.role === undefined ||
+		(value.role === undefined ||
 			value.role === 'member' ||
 			value.role === 'owner') &&
-		(!('workspaceNames' in value) ||
-			value.workspaceNames === undefined ||
+		(value.workspaceNames === undefined ||
 			(Array.isArray(value.workspaceNames) &&
 				value.workspaceNames.every(isText))) &&
-		'conditions' in value &&
 		isStoredGroup(value.conditions)
 	)
 }
@@ -102,10 +94,8 @@ function isStoredNode(value: unknown): value is SegmentNode {
 
 function isStoredGroup(value: unknown): value is SegmentConditionGroup {
 	return (
-		isObject(value) &&
-		'logical' in value &&
+		isRecord(value) &&
 		(value.logical === 'and' || value.logical === 'or') &&
-		'conditions' in value &&
 		Array.isArray(value.conditions) &&
 		value.conditions.every(isStoredNode)
 	)
@@ -115,13 +105,11 @@ function isPartialGroup(
 	value: unknown,
 ): value is Partial<SegmentConditionGroup> {
 	return (
-		isObject(value) &&
-		(!('logical' in value) ||
-			value.logical === undefined ||
+		isRecord(value) &&
+		(value.logical === undefined ||
 			value.logical === 'and' ||
 			value.logical === 'or') &&
-		(!('conditions' in value) ||
-			value.conditions === undefined ||
+		(value.conditions === undefined ||
 			(Array.isArray(value.conditions) && value.conditions.every(isStoredNode)))
 	)
 }
@@ -195,11 +183,9 @@ export function findSegmentNode(
 
 /** Whether a tree holds at least one condition, at any depth. */
 export function hasSegmentConditions(group: SegmentConditionGroup): boolean {
-	return group.conditions.some((node) => {
-		if (isSegmentWorkspaceRef(node)) return true
-		if (isSegmentGroup(node)) return hasSegmentConditions(node)
-		return true
-	})
+	return group.conditions.some((node) =>
+		isSegmentGroup(node) ? hasSegmentConditions(node) : true,
+	)
 }
 
 const DEFAULT_VALUE_BY_KIND: Record<SegmentValueKind, () => SegmentScalar> = {

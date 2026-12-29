@@ -1,4 +1,4 @@
-import { formatMajorUnits } from '../../composables/useMoneyFormat'
+import { formatPlanAmount } from '../plan-catalog'
 import { type PublicPlan, seatExample } from './pricing'
 
 const PRICE_KEYS: Record<PublicPlan['billingMode'], string> = {
@@ -16,19 +16,13 @@ const PRICE_KEYS: Record<PublicPlan['billingMode'], string> = {
 export function usePublicPlanFormat() {
 	const { t, locale } = useI18n()
 
-	function money(amount: number, currency: string): string {
-		return formatMajorUnits(amount, currency, locale.value, {
-			hideWholeAmountDecimals: true,
-		})
-	}
-
 	function intervalLabel(plan: PublicPlan): string {
 		return t(`saas.public.plan.interval.${plan.interval}`)
 	}
 
 	function priceLabel(plan: PublicPlan): string {
 		return t(PRICE_KEYS[plan.billingMode], {
-			price: money(plan.price, plan.currency),
+			price: formatPlanAmount(plan.price, plan.currency, locale.value),
 			interval: intervalLabel(plan),
 		})
 	}
@@ -38,7 +32,7 @@ export function usePublicPlanFormat() {
 		if (!example) return null
 		return t('saas.public.plan.seat_example', {
 			seats: String(example.seats),
-			total: money(example.total, plan.currency),
+			total: formatPlanAmount(example.total, plan.currency, locale.value),
 			interval: intervalLabel(plan),
 		})
 	}
@@ -51,5 +45,5 @@ export function usePublicPlanFormat() {
 		return null
 	}
 
-	return { money, priceLabel, seatExampleLabel, termsLabel, intervalLabel }
+	return { priceLabel, seatExampleLabel, termsLabel, intervalLabel }
 }

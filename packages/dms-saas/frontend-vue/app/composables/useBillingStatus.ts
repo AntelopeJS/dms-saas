@@ -59,7 +59,9 @@ const CARD_EXPIRY_PAD = 2
 const CARD_MASK = '••••'
 
 /** "Visa •••• 4242". */
-export function formatCardLabel(card: PaymentMethodSummary): string {
+export function formatCardLabel(
+	card: Pick<PaymentMethodSummary, 'brand' | 'last4'>,
+): string {
 	const brand = card.brand.charAt(0).toUpperCase() + card.brand.slice(1)
 	return `${brand} ${CARD_MASK} ${card.last4}`
 }

@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import PayInvoiceDialog from '../build/PayInvoiceDialog.vue'
 import { useWorkspaceName } from '../build/useWorkspaceName'
+import { BILLING_PATH } from '../build/workspace-paths'
 
 /**
  * Rendered as the content of the DMS layout strip registered server-side
@@ -13,7 +14,6 @@ const props = withDefaults(defineProps<{ audience?: 'owner' | 'member' }>(), {
 })
 
 const KEY_PREFIX = 'saas.tenant_billing.past_due.strip'
-const BILLING_PATH = '/settings/workspace/billing'
 const DEADLINE_FORMAT: Intl.DateTimeFormatOptions = {
 	day: 'numeric',
 	month: 'long',

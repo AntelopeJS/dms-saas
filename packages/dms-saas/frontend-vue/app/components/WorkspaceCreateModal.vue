@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, ref } from 'vue'
 import FormFieldRow from '../build/components/FormFieldRow.vue'
 import FormRows from '../build/components/FormRows.vue'
+import { LABEL_DATE_FORMAT } from '../build/day-formats'
 import LegalAcceptance from '../build/public/LegalAcceptance.vue'
 import { readDmsSaasPublicConfig } from '../build/saas-public-config'
 
@@ -53,11 +54,6 @@ const PLAN_GROUP_NAME = 'dms-saas-workspace-create-plan'
 const NAME_MAX_LENGTH = 60
 const KEYS = 'saas.workspace.create'
 const MS_PER_DAY = 86_400_000
-const DATE_FORMAT: Intl.DateTimeFormatOptions = {
-	day: 'numeric',
-	month: 'short',
-	year: 'numeric',
-}
 /** Server refusals about the card, shown under the card field. */
 const CARD_ERROR_KEYS = new Set([
 	'saas.errors.workspace.payment_method_required',
@@ -131,7 +127,7 @@ const chargeSentence = computed(() => {
 	return t(`${KEYS}.charge.after_trial`, {
 		zero: formatMajorUnits(0, plan.currency),
 		price,
-		date: formatDate(firstCharge, locale.value, DATE_FORMAT),
+		date: formatDate(firstCharge, locale.value, LABEL_DATE_FORMAT),
 	})
 })
 

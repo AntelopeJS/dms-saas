@@ -4,8 +4,8 @@ import PlanFeatureValueInput from '../build/PlanFeatureValueInput.vue'
 import PlanPermissionPicker from '../build/PlanPermissionPicker.vue'
 import {
 	type CatalogFeature,
+	EMPTY_PLAN_CATALOG,
 	isPlanFeatureValue,
-	type PlanCatalog,
 	type PlanFeatureValue,
 } from '../build/plan-catalog'
 import {
@@ -33,12 +33,6 @@ const props = defineProps<{
 
 const emit = defineEmits<{ 'update:modelValue': [value: PlanAccess] }>()
 
-const EMPTY_CATALOG: PlanCatalog = {
-	plans: [],
-	features: [],
-	newPlanPermissions: [],
-}
-
 const planCatalog = usePlanCatalog()
 const permissionsTree = useApiData<PermissionNode[]>(
 	props.permissionsTreeUrl ?? '/api/saas/plans/permissions-tree',
@@ -48,7 +42,7 @@ const { t } = useI18n()
 const { processI18n } = useTranslation()
 const { formatFeatureValue } = usePlanFeatureFormat()
 
-const catalog = computed(() => planCatalog.data.value ?? EMPTY_CATALOG)
+const catalog = computed(() => planCatalog.data.value ?? EMPTY_PLAN_CATALOG)
 const tree = computed(() => permissionsTree.data.value ?? [])
 const hasError = computed(() =>
 	[planCatalog, permissionsTree].some((read) => read.status.value === 'error'),
@@ -83,10 +77,10 @@ const parentValues = computed(
 const parentItems = computed(() => [
 	{ value: NO_PARENT, label: t('saas.catalog.editor.access.no_parent') },
 	...catalog.value.plans
-		.filter((plan) => plan._id !== currentPlanId.value)
 		.filter(
 			(plan) =>
-				!currentPlanId.value || plan.inheritsFromPlanId !== currentPlanId.value,
+				plan._id !== currentPlanId.value &&
+				plan.inheritsFromPlanId !== currentPlanId.value,
 		)
 		.map((plan) => ({ value: plan._id, label: plan.name })),
 ])
@@ -181,8 +175,6 @@ const permissionGroups = computed(() =>
 		}
 	}),
 )
-
-const planName = computed(() => t('saas.catalog.editor.access.this_plan'))
 
 function isBlank(value: PlanAccess): boolean {
 	return (
@@ -414,7 +406,6 @@ onMounted(async () => {
 
 			<PlanPermissionPicker
 				v-model:open="isPickerOpen"
-				:plan-name="planName"
 				:parent-name="parent?.name ?? null"
 				:tree="tree"
 				:own="access.extraPermissions"

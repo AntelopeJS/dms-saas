@@ -1,6 +1,7 @@
 import type { RowActionRule } from '#dms-core/app/types/row-action'
 import type { HTMLAttributes } from 'vue'
 import { formatMajorUnits } from '../composables/useMoneyFormat'
+import { isNumber, isText } from './type-guards'
 
 /** A plan row of the catalogue table, as the cards read it. */
 export interface CatalogPlanRow {
@@ -69,6 +70,12 @@ export interface PlanCatalog {
 	newPlanPermissions: string[]
 }
 
+export const EMPTY_PLAN_CATALOG: PlanCatalog = {
+	plans: [],
+	features: [],
+	newPlanPermissions: [],
+}
+
 export const PLANS_ENDPOINT = '/api/saas/plans'
 const MONTHS_PER_YEAR = 12
 /** A member cap or feature limit no workspace reaches. */
@@ -106,20 +113,6 @@ export function ownFeatureValue(
 		: undefined
 }
 
-/** Whether a feature value is a number: a limit, off or unlimited. */
-export function isFeatureNumber(
-	value: PlanFeatureValue | undefined,
-): value is number {
-	return typeof value === 'number'
-}
-
-/** Whether a feature value is a text. */
-export function isFeatureText(
-	value: PlanFeatureValue | undefined,
-): value is string {
-	return typeof value === 'string'
-}
-
 /** Whether a stored feature value is one of the kinds a plan stores. */
 export function isPlanFeatureValue(value: unknown): value is PlanFeatureValue {
 	return (
@@ -132,8 +125,8 @@ export function isPlanFeatureValue(value: unknown): value is PlanFeatureValue {
 
 /** Whether a resolved feature value reads as included (on, a limit, unlimited). */
 export function isFeatureIncluded(value: PlanFeatureValue): boolean {
-	if (isFeatureNumber(value)) return value === PLAN_UNLIMITED || value > OFF
-	if (isFeatureText(value)) return value.trim().length > 0
+	if (isNumber(value)) return value === PLAN_UNLIMITED || value > OFF
+	if (isText(value)) return value.trim().length > 0
 	return value === true
 }
 

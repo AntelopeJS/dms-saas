@@ -1,16 +1,8 @@
 import { computed, type Ref } from 'vue'
-import type {
-	CreditMode,
-	CreditNotePreview,
-	PaymentCard,
-} from './useCreditNoteDraft'
+import { LABEL_DATE_FORMAT } from '../day-formats'
+import type { CreditMode, CreditNotePreview } from './useCreditNoteDraft'
 
 const TEXT = 'saas.operator_billing.credit_modal'
-const DAY_FORMAT: Intl.DateTimeFormatOptions = {
-	day: 'numeric',
-	month: 'short',
-	year: 'numeric',
-}
 
 /** What the credit note dialog writes from a draft. */
 export interface CreditNoteTextInput {
@@ -18,12 +10,6 @@ export interface CreditNoteTextInput {
 	mode: Ref<CreditMode | undefined>
 	amountMinor: Ref<number>
 	creditedAfter: Ref<number>
-}
-
-/** "Visa •••• 4242". */
-function cardLabel(card: PaymentCard): string {
-	const brand = card.brand.charAt(0).toUpperCase() + card.brand.slice(1)
-	return `${brand} •••• ${card.last4}`
 }
 
 /** The sentences of the credit note dialog, in the reader's language. */
@@ -34,10 +20,12 @@ export function useCreditNoteTexts(input: CreditNoteTextInput) {
 	const currency = computed(() => input.preview.value?.invoice.currency)
 	const money = (amount: number) => formatMinorUnits(amount, currency.value)
 	const day = (value: string | null | undefined) =>
-		formatDate(value, locale.value, DAY_FORMAT) ?? ''
+		formatDate(value, locale.value, LABEL_DATE_FORMAT) ?? ''
 	const card = computed(() => {
 		const paymentCard = input.preview.value?.card
-		return paymentCard ? cardLabel(paymentCard) : t(`${TEXT}.card_unknown`)
+		return paymentCard
+			? formatCardLabel(paymentCard)
+			: t(`${TEXT}.card_unknown`)
 	})
 	const invoiceNumber = computed(
 		() => input.preview.value?.invoice.number ?? '—',

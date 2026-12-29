@@ -3,7 +3,7 @@
  * The elevated card every public screen sits in on the empty layout's
  * stage, built from the DMS's public card, icon well and eyebrow.
  */
-type PublicStageWidth = 'default' | 'wide' | 'xwide'
+type PublicStageWidth = 'default' | 'wide'
 type PublicStageTone = 'primary' | 'success' | 'warning' | 'error' | 'neutral'
 
 interface PublicStageProps {
@@ -27,7 +27,6 @@ const props = withDefaults(defineProps<PublicStageProps>(), {
 const WIDTH_CLASSES: Record<PublicStageWidth, string> = {
 	default: 'max-w-110',
 	wide: 'max-w-140',
-	xwide: 'max-w-180',
 }
 </script>
 

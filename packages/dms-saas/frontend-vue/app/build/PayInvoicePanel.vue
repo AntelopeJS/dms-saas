@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { PayableInvoice } from '../composables/usePayInvoice'
 import { computed, ref } from 'vue'
+import { LABEL_DAY_FORMAT } from './day-formats'
 
 type PaymentChoice = 'default_card' | 'other_card'
 
@@ -11,10 +12,6 @@ const props = defineProps<{
 const emit = defineEmits<{ paid: []; cancel: [] }>()
 
 const KEY_PREFIX = 'saas.tenant_billing.pay'
-const DAY_FORMAT: Intl.DateTimeFormatOptions = {
-	day: 'numeric',
-	month: 'short',
-}
 
 const { t, locale } = useI18n()
 const toast = useToast()
@@ -35,7 +32,11 @@ const amountLabel = computed(() =>
 	formatMinorUnits(props.invoice.amount, props.invoice.currency),
 )
 const declinedOn = computed(() =>
-	formatDate(status.value?.unpaidInvoice?.failedAt, locale.value, DAY_FORMAT),
+	formatDate(
+		status.value?.unpaidInvoice?.failedAt,
+		locale.value,
+		LABEL_DAY_FORMAT,
+	),
 )
 const canPayOnStripe = computed(() => !!props.invoice.hostedInvoiceUrl)
 const effectiveChoice = computed<PaymentChoice>(() =>
@@ -50,8 +51,7 @@ const confirmLabel = computed(() =>
 
 function openStripePage(): void {
 	const url = props.invoice.hostedInvoiceUrl
-	if (url && typeof window !== 'undefined')
-		window.open(url, '_blank', 'noopener')
+	if (url) window.open(url, '_blank', 'noopener')
 }
 
 /** Pays with the default card; the invoice shows its new state before the panel reports it paid. */

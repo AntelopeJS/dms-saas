@@ -25,7 +25,7 @@ interface PriorCredit {
 	issuedAt: string
 }
 
-export interface PaymentCard {
+interface PaymentCard {
 	brand: string
 	last4: string
 }

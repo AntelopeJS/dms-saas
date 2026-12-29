@@ -3,25 +3,13 @@ import type { DmsAsyncData } from '#dms/frontend-module'
 
 /** A workspace of the user, with their place in it. */
 interface UserWorkspace {
-	tenantId: string
 	name: string
 	isTenantOwner: boolean
-	joinedAt: string | null
-}
-
-interface MoneyTotal {
-	currency: string
-	amount: number
 }
 
 interface UserSecurity {
-	signInMethods: string[]
 	twoFactorMethods: string[]
-	backupCodesLeft: number | null
-	activeSessions: number
-	sessionLocations: string[]
 	isEmailVerified: boolean
-	verificationRequestedAt: string | null
 }
 
 /** A stored image, as the DMS image type writes it. */
@@ -35,15 +23,9 @@ export interface UserDetail {
 	name: string
 	email: string
 	avatar: UserAvatar | null
-	language: string | null
-	createdAt: string
-	lastActiveAt: string | null
-	lastSession: { browser: string; os: string; location: string } | null
 	isPlatformAdmin: boolean
 	isSelf: boolean
 	workspaces: UserWorkspace[]
-	billedAsOwner: MoneyTotal[]
-	segmentCount: number
 	security: UserSecurity
 }
 

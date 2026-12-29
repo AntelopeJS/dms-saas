@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { SENTENCE_DAY_FORMAT } from '../build/day-formats'
+import { isNumber, isRecord } from '../build/type-guards'
 
 /** Query parameter a delivered export link carries, set by the DMS. */
 const EXPORT_JOB_QUERY_PARAM = 'exportJob'
@@ -64,24 +65,6 @@ function formatTime(value: string | undefined): string {
 	return formatDate(value, locale.value, TIME_FORMAT) ?? '—'
 }
 
-interface HttpErrorLike {
-	statusCode?: unknown
-	status?: unknown
-}
-
-function isHttpErrorLike(error: unknown): error is HttpErrorLike {
-	return typeof error === 'object' && error !== null
-}
-
-function isStatusCode(value: unknown): value is number {
-	return typeof value === 'number'
-}
-
-function errorStatus(error: HttpErrorLike): number | undefined {
-	const status = error.statusCode ?? error.status
-	return isStatusCode(status) ? status : undefined
-}
-
 async function requestExport(): Promise<void> {
 	finished.value = null
 	expiredLinkJobId.value = null
@@ -126,9 +109,7 @@ async function clearDeliveredLink(): Promise<void> {
  * sits behind an authenticated route, so the page downloads it for the
  * visitor. The parameter is dropped once the download succeeded or the
  * archive is gone for good, and kept on a transient failure so a reload
- * tries again. The history is read with the page, on the server too: the
- * browser polls the export it shows running, and downloads the archive a link
- * names.
+ * tries again. The history is already loaded with the page.
  */
 async function consumeDeliveredLink(): Promise<void> {
 	const jobId = route.query[EXPORT_JOB_QUERY_PARAM]
@@ -138,8 +119,10 @@ async function consumeDeliveredLink(): Promise<void> {
 		await download(jobId, entry)
 		await clearDeliveredLink()
 	} catch (error) {
-		const isGone =
-			isHttpErrorLike(error) && GONE_STATUSES.has(errorStatus(error) ?? 0)
+		const status = isRecord(error)
+			? (error.statusCode ?? error.status)
+			: undefined
+		const isGone = isNumber(status) && GONE_STATUSES.has(status)
 		if (!isGone)
 			return errors.presentError(error, {
 				fallbackKey: `${KEYS}.error.download`,

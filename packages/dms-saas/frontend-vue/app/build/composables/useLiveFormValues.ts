@@ -1,4 +1,4 @@
-import { isObject } from '../type-guards'
+import { isRecord } from '../type-guards'
 import { onBeforeUnmount, onMounted, shallowRef } from 'vue'
 
 /** A form value a panel can follow live: a switch, a number or a text. */
@@ -7,48 +7,21 @@ export type LiveFormScalar = boolean | number | string
 /** The scalar values a form holds right now, by field name. */
 export type LiveFormValues = ReadonlyMap<string, LiveFormScalar>
 
-/** A value of a form field as a change reports it: scalars, lists, nested fields. */
-type LiveFormField = LiveFormScalar | null | LiveFormField[] | LiveFormData
-
-/** What a form holds, field by field, as a change reports it. */
-export interface LiveFormData {
-	readonly [field: string]: LiveFormField | undefined
-}
-
-interface FieldChangeDetail {
-	component: string
-	data: { formValues: LiveFormData }
-}
-
-function isLiveFormField(value: unknown): value is LiveFormField {
-	return (
-		value === null ||
-		isLiveFormScalar(value) ||
-		(Array.isArray(value) && value.every(isLiveFormField)) ||
-		isLiveFormData(value)
+function readFormValues(
+	event: Event,
+	formId: string,
+): ReadonlyMap<string, unknown> | null {
+	if (!(event instanceof CustomEvent)) return null
+	const detail: unknown = event.detail
+	if (
+		!isRecord(detail) ||
+		detail.component !== formId ||
+		!isRecord(detail.data)
 	)
-}
-
-function isLiveFormData(value: unknown): value is LiveFormData {
-	return (
-		isObject(value) &&
-		!Array.isArray(value) &&
-		Object.values(value).every(
-			(field) => field === undefined || isLiveFormField(field),
-		)
-	)
-}
-
-function isFieldChangeDetail(value: unknown): value is FieldChangeDetail {
-	return (
-		isObject(value) &&
-		'component' in value &&
-		typeof value.component === 'string' &&
-		'data' in value &&
-		isObject(value.data) &&
-		'formValues' in value.data &&
-		isLiveFormData(value.data.formValues)
-	)
+		return null
+	const formValues = detail.data.formValues
+	if (!isRecord(formValues) || Array.isArray(formValues)) return null
+	return new Map(Object.entries(formValues))
 }
 
 function isLiveFormScalar(value: unknown): value is LiveFormScalar {
@@ -64,14 +37,9 @@ export function isLiveBoolean(value: unknown): value is boolean {
 	return typeof value === 'boolean'
 }
 
-/** Whether a live form value is a number. */
-export function isLiveNumber(value: unknown): value is number {
-	return typeof value === 'number'
-}
-
-function scalarsOf(formValues: LiveFormData): LiveFormValues {
+function scalarsOf(formValues: ReadonlyMap<string, unknown>): LiveFormValues {
 	const scalars = new Map<string, LiveFormScalar>()
-	for (const [field, value] of Object.entries(formValues)) {
+	for (const [field, value] of formValues) {
 		if (isLiveFormScalar(value)) scalars.set(field, value)
 	}
 	return scalars
@@ -89,17 +57,16 @@ function scalarsOf(formValues: LiveFormData): LiveFormValues {
  */
 export function useLiveFormSnapshot<T>(
 	componentId: () => string | undefined,
-	parse: (formValues: LiveFormData) => T | null,
+	parse: (formValues: ReadonlyMap<string, unknown>) => T | null,
 ) {
 	const values = shallowRef<T | null>(null)
 
 	function onFieldChange(event: Event): void {
-		if (!(event instanceof CustomEvent)) return
-		const detail: unknown = event.detail
 		const formId = componentId()
-		if (!formId || !isFieldChangeDetail(detail) || detail.component !== formId)
-			return
-		const snapshot = parse(detail.data.formValues)
+		if (!formId) return
+		const formValues = readFormValues(event, formId)
+		if (!formValues) return
+		const snapshot = parse(formValues)
 		if (snapshot !== null) values.value = snapshot
 	}
 

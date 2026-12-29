@@ -10,10 +10,9 @@ import OtherWorkspaces from '../build/public/OtherWorkspaces.vue'
 import {
 	BILLING_CHOOSE_PLAN_PATH,
 	billingUpgradePath,
-	BILLING_PATH,
-	HOME_PATH,
 	LOGIN_PATH,
 } from '../build/public/routes'
+import { BILLING_PATH, HOME_PATH } from '../build/workspace-paths'
 
 const ACCESS_ENDPOINT = '/api/saas/workspace-access'
 const PORTAL_ENDPOINT = '/api/saas/billing/portal-session'

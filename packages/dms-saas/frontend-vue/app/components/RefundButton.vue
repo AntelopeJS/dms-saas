@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { LABEL_DATE_FORMAT } from '../build/day-formats'
 
 /** `GET /api/saas/billing/refund-eligibility`. */
 interface RefundEligibility {
@@ -39,11 +40,6 @@ const CURRENT_WORKSPACE_ENDPOINT = '/api/saas/workspaces/current'
 const ELIGIBILITY_ENDPOINT = '/api/saas/billing/refund-eligibility'
 const REFUND_ENDPOINT = '/api/saas/billing/refund-self'
 const KEY_PREFIX = 'saas.tenant_billing.money_back'
-const DAY_FORMAT: Intl.DateTimeFormatOptions = {
-	day: 'numeric',
-	month: 'short',
-	year: 'numeric',
-}
 /** No guarantee to show: switched off by the platform, or nothing paid on Stripe. */
 const HIDDEN_REASONS = new Set(['not_enabled', 'no_subscription'])
 const REFUNDED_REASON = 'already_processed'
@@ -113,7 +109,7 @@ const state = computed<GuaranteeState | null>(() => {
 })
 
 function day(value: string | null | undefined): string {
-	return formatDate(value, locale.value, DAY_FORMAT) ?? ''
+	return formatDate(value, locale.value, LABEL_DATE_FORMAT) ?? ''
 }
 
 const amountLabel = computed(() =>

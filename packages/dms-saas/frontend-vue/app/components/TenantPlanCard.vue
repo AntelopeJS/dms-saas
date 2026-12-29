@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import type { DropdownMenuItem } from '@nuxt/ui'
+import { LABEL_DATE_FORMAT } from '../build/day-formats'
 import { ownFeatureValue } from '../build/plan-catalog'
 import { useWorkspaceName } from '../build/useWorkspaceName'
-import { UPGRADE_QUERY_PARAM } from '../composables/usePlanChangeReview'
-import { BILLING_CHOOSE_PLAN_PARAM } from '../build/public/routes'
+import {
+	BILLING_CHOOSE_PLAN_PARAM,
+	UPGRADE_QUERY_PARAM,
+} from '../build/public/routes'
 
 const KEY_PREFIX = 'saas.tenant_billing.plan'
 const MEMBERS_PATH = '/settings/workspace/members'
@@ -13,11 +16,6 @@ const FREE_STATE = 'free'
 const ACTIVE_STATUS = 'active'
 const TRIALING_STATUS = 'trialing'
 const PAST_DUE_STATUS = 'past_due'
-const DAY_FORMAT: Intl.DateTimeFormatOptions = {
-	day: 'numeric',
-	month: 'short',
-	year: 'numeric',
-}
 
 const toast = useToast()
 const { t, locale } = useI18n()
@@ -89,7 +87,7 @@ const canChangePlan = computed(
 )
 
 function day(value: string | null | undefined): string {
-	return formatDate(value, locale.value, DAY_FORMAT) ?? ''
+	return formatDate(value, locale.value, LABEL_DATE_FORMAT) ?? ''
 }
 
 const pill = computed(() => {

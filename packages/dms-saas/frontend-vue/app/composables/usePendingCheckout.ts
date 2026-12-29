@@ -1,5 +1,4 @@
-import { isText } from '../build/type-guards'
-import { isApiFailure } from '../build/api-failure'
+import { isRecord, isText } from '../build/type-guards'
 import {
 	type ChangePlanResult,
 	CHECKOUT_OPERATION_PARAM,
@@ -19,9 +18,7 @@ export interface PendingCheckoutPrompt {
 }
 
 function isCheckoutInProgressError(error: unknown): boolean {
-	return (
-		isApiFailure(error) && readApiErrorKey(error) === CHECKOUT_IN_PROGRESS_KEY
-	)
+	return isRecord(error) && readApiErrorKey(error) === CHECKOUT_IN_PROGRESS_KEY
 }
 
 /**

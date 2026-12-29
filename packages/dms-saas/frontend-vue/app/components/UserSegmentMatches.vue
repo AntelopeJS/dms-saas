@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { TableColumn } from '@nuxt/ui'
 import { computed } from 'vue'
+import { LABEL_DATE_FORMAT } from '../build/day-formats'
 import type { SegmentConditionGroup } from '../build/segments/types'
 
 const props = defineProps<{ routeParams?: Record<string, string> }>()
@@ -15,11 +16,6 @@ interface SegmentMatch {
 }
 
 const SEGMENTS_PAGE_URL = '/modules/saas/customers/segments'
-const DAY_FORMAT: Intl.DateTimeFormatOptions = {
-	day: 'numeric',
-	month: 'short',
-	year: 'numeric',
-}
 const SKELETON_ROWS = 2
 
 const { t, locale } = useI18n()
@@ -100,7 +96,7 @@ function load(): Promise<void> {
 				/>
 			</template>
 			<template #evaluated-cell="{ row }">
-				{{ formatDate(row.original.evaluatedAt, locale, DAY_FORMAT) }}
+				{{ formatDate(row.original.evaluatedAt, locale, LABEL_DATE_FORMAT) }}
 			</template>
 		</UTable>
 	</DmsCardPanel>

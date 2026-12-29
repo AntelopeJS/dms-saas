@@ -27,20 +27,17 @@ defineOptions({ inheritAttrs: false })
  * display hands it the table's columns and label key: kept off the root
  * element, which they would land on as attributes.
  */
-const props = withDefaults(
-	defineProps<{
-		row: CatalogPlanRow
-		rowId: string
-		actions: PlanCardTableActions
-		selected?: boolean
-		select: (value?: boolean) => void
-		open: () => void
-		reorder?: PlanCardReorder
-		/** The table selects rows (card option, as `rowActions.hasSelection`). */
-		selectable?: boolean
-	}>(),
-	{ selected: false, reorder: undefined, selectable: false },
-)
+const props = defineProps<{
+	row: CatalogPlanRow
+	rowId: string
+	actions: PlanCardTableActions
+	selected?: boolean
+	select: (value?: boolean) => void
+	open: () => void
+	reorder?: PlanCardReorder
+	/** The table selects rows (card option, as `rowActions.hasSelection`). */
+	selectable?: boolean
+}>()
 
 const { t, locale } = useI18n()
 const { processI18n } = useTranslation()

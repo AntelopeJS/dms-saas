@@ -1,41 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   headingAnchor,
-  legalDocumentStamp,
   readingMinutes,
   resolveLegalBackTarget,
 } from "../frontend-vue/app/build/public/legal";
 
 const ORIGIN = "https://app.example.com";
 const PAGE = "/terms-and-conditions";
-
-describe("legalDocumentStamp", () => {
-  const NEVER = { version: 0, publishedAt: null };
-
-  it("reads the document's own version and publication date", () => {
-    const stamp = legalDocumentStamp(
-      {
-        termsOfUse: "",
-        termsAndConditions: "<p>Terms</p>",
-        privacyPolicy: "",
-        versions: {
-          termsOfUse: NEVER,
-          termsAndConditions: {
-            version: 4,
-            publishedAt: "2026-09-12T00:00:00.000Z",
-          },
-          privacyPolicy: NEVER,
-        },
-      },
-      "termsAndConditions",
-    );
-
-    expect(stamp).toEqual({
-      version: 4,
-      updatedAt: "2026-09-12T00:00:00.000Z",
-    });
-  });
-});
 
 describe("headingAnchor", () => {
   it("gives readable, unique ids", () => {

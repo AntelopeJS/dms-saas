@@ -1,18 +1,14 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import {
-	isFeatureNumber,
-	isFeatureText,
 	isPlanFeatureValue,
 	PLAN_UNLIMITED,
 	type PlanFeatureValue,
 } from './plan-catalog'
+import { isNumber, isText } from './type-guards'
 
 type ValueType = 'boolean' | 'number' | 'string'
-
-const NUMBER_MODES = ['off', 'limit', 'unlimited'] as const
-type NumberMode = (typeof NUMBER_MODES)[number]
-const NUMBER_MODE_SET: ReadonlySet<string | number> = new Set(NUMBER_MODES)
+type NumberMode = 'off' | 'limit' | 'unlimited'
 
 const OFF = 0
 const MIN_LIMIT = 1
@@ -34,11 +30,7 @@ const current = computed<PlanFeatureValue>(() =>
 
 function modeOf(value: PlanFeatureValue): NumberMode {
 	if (value === PLAN_UNLIMITED) return 'unlimited'
-	return isFeatureNumber(value) && value !== OFF ? 'limit' : 'off'
-}
-
-function isNumberMode(value: string | number): value is NumberMode {
-	return NUMBER_MODE_SET.has(value)
+	return isNumber(value) && value !== OFF ? 'limit' : 'off'
 }
 
 /** An emptied limit is no value, but the field stays open to be filled again. */
@@ -48,18 +40,18 @@ const mode = computed<NumberMode>(() =>
 		? 'limit'
 		: modeOf(current.value),
 )
-const text = computed(() => (isFeatureText(current.value) ? current.value : ''))
+const text = computed(() => (isText(current.value) ? current.value : ''))
 
 /**
  * The last limit typed, kept while Off or Unlimited is picked, so switching
  * back to Limit restores it.
  */
 const limit = ref<number | null>(
-	isFeatureNumber(current.value) && current.value > OFF ? current.value : null,
+	isNumber(current.value) && current.value > OFF ? current.value : null,
 )
 
 watch(current, (value) => {
-	if (isFeatureNumber(value) && value !== OFF && value !== PLAN_UNLIMITED) {
+	if (isNumber(value) && value !== OFF && value !== PLAN_UNLIMITED) {
 		limit.value = value
 	}
 })
@@ -91,18 +83,16 @@ const booleanModes = computed(() => [
 	{ value: 'on', label: t('saas.catalog.editor.feature.included') },
 ])
 
-const NUMBER_MODE_VALUES: Record<NumberMode, () => number> = {
-	off: () => OFF,
-	limit: () => limit.value ?? MIN_LIMIT,
-	unlimited: () => PLAN_UNLIMITED,
-}
-
 function setNumberMode(next: string | number | undefined): void {
-	const picked = next ?? 'off'
-	if (!isNumberMode(picked)) return
 	isLimitEmptied.value = false
-	if (picked === 'limit' && limit.value === null) limit.value = MIN_LIMIT
-	emit('update:modelValue', NUMBER_MODE_VALUES[picked]())
+	if (next === 'unlimited') {
+		emit('update:modelValue', PLAN_UNLIMITED)
+	} else if (next === 'limit') {
+		limit.value ??= MIN_LIMIT
+		emit('update:modelValue', limit.value)
+	} else {
+		emit('update:modelValue', OFF)
+	}
 }
 
 function setLimit(value: number | null | undefined): void {

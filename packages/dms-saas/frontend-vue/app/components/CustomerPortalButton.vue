@@ -16,7 +16,6 @@ const props = withDefaults(
 	{
 		labelKey: 'saas.tenant_billing.portal.open',
 		icon: 'i-ph-arrow-square-out',
-		isDeferred: false,
 	},
 )
 
@@ -44,10 +43,10 @@ async function openCustomerPortal(): Promise<void> {
 		const result = await $authFetch<PortalSession>(PORTAL_ENDPOINT, {
 			method: 'POST',
 			body: {
-				returnUrl: typeof window !== 'undefined' ? window.location.href : '/',
+				returnUrl: window.location.href,
 			},
 		})
-		if (typeof window !== 'undefined') window.location.href = result.url
+		window.location.href = result.url
 	} catch (error) {
 		failure.value =
 			errors.resolveError(error, {

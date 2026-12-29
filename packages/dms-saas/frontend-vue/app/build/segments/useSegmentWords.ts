@@ -23,10 +23,6 @@ const DAY_FORMAT: Intl.DateTimeFormatOptions = {
 	year: 'numeric',
 	timeZone: 'UTC',
 }
-const BOOLEAN_TONES = new Map<string, string>([
-	['true', 'success'],
-	['false', 'neutral'],
-])
 
 /** One piece of rules read in words: a rule, or the AND / OR joining two. */
 export type SegmentRulePart =
@@ -42,7 +38,6 @@ export type SegmentRulesMode = 'compact' | 'full'
 const OPERATOR_FAMILY = new Map<SegmentFieldType, string>([
 	['enum', 'enum'],
 	['enum:plan', 'enum'],
-	['boolean', 'boolean'],
 ])
 
 type ValueFormatter = (
@@ -84,7 +79,7 @@ function useValueWords(catalog: SegmentCatalog) {
 				const isTrue = value === true || value === 'true'
 				return {
 					text: t(`${I18N}.boolean.${isTrue}`),
-					tone: BOOLEAN_TONES.get(String(isTrue)),
+					tone: isTrue ? 'success' : 'neutral',
 				}
 			},
 		],
@@ -94,7 +89,6 @@ function useValueWords(catalog: SegmentCatalog) {
 				text(formatDate(value, locale.value, DAY_FORMAT) ?? String(value)),
 		],
 		['number', (field, value) => text(numberText(field, Number(value)))],
-		['string', quotedToken],
 	])
 
 	function numberText(field: SegmentFieldDefinition, value: number): string {

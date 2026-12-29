@@ -19,7 +19,7 @@ describe("formatPeriodRange", () => {
   it.each(["en", "fr", "nl", "de"])(
     "writes plain spaces around the dash in %s, whatever the ICU data",
     (locale) => {
-      const text = formatPeriodRange(START, END, locale);
+      const text = formatPeriodRange(START, END, locale, inZone("UTC"));
       expect(text).not.toMatch(ICU_SPACES);
       expect(text).toContain(" – ");
     },

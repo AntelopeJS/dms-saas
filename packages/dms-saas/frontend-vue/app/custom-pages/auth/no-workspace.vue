@@ -12,11 +12,11 @@ import RegistrationCardField from '../../build/public/RegistrationCardField.vue'
 import RegistrationPlanCard from '../../build/public/RegistrationPlanCard.vue'
 import {
 	billingUpgradePath,
-	HOME_PATH,
 	isPublicScreenServed,
 	LOGIN_PATH,
 	PRICING_PATH,
 } from '../../build/public/routes'
+import { HOME_PATH } from '../../build/workspace-paths'
 import { usePublicFetch } from '../../build/public/usePublicFetch'
 import { readDmsSaasPublicConfig } from '../../build/saas-public-config'
 
