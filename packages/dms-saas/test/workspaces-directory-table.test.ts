@@ -12,6 +12,7 @@ import { fromPartial } from "@total-typescript/shoehorn";
 import { beforeAll, describe, expect, it } from "vitest";
 import { workspacesDataAPI } from "../src/data-api/platformOwner/workspaces";
 import { type BillingState, TenantBillingStateModel } from "../src/db";
+import { SaasWorkspacesListController } from "../src/pages/platform/workspaces";
 import { implementWithDms } from "./helpers/dms";
 import { useMongoDatabase } from "./helpers/mongo";
 import { useQueryGate } from "./helpers/query-gate";
@@ -35,6 +36,12 @@ function requestTo(dataAPIEntry: typeof endpoints.list) {
     }),
     { dataAPIEntry },
   );
+}
+
+function viewFilters(viewId: string) {
+  const { options } = SaasWorkspacesListController.table.serializeSync();
+  const view = options?.views?.items.find(({ id }) => id === viewId);
+  return view?.filters ?? [];
 }
 
 async function storeWorkspace(
@@ -128,5 +135,27 @@ describe("the workspaces table", () => {
         OWNER,
       ),
     ).rejects.toMatchObject({ status: HTTP_NOT_FOUND });
+  });
+
+  it("lists under MRR over 500 only what bills more than 500 in the reporting currency", async () => {
+    const states = GetModel(TenantBillingStateModel);
+    await storeWorkspace("euro-501", "active", 50_100);
+    await states.update("euro-501", { currency: "EUR", reportingMrr: 501 });
+    await storeWorkspace("euro-500", "active", 50_000);
+    await states.update("euro-500", { currency: "EUR", reportingMrr: 500 });
+    await storeWorkspace("forint-600", "active", 60_000);
+    await states.update("forint-600", { currency: "HUF", reportingMrr: 0 });
+    const ctx = requestTo(endpoints.list);
+    for (const { accessorKey, mode, value } of viewFilters("mrr-over-500"))
+      ctx.url.searchParams.set(`filter_${accessorKey}`, `${mode}:${value}`);
+
+    const page = await endpoints.list.callback.func.call(
+      controller,
+      ctx,
+      { filters: Parameters.ExtractFilters(ctx, meta) },
+      OWNER,
+    );
+
+    expect(page).toMatchObject({ total: 1, results: [{ _id: "euro-501" }] });
   });
 });
