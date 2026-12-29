@@ -100,13 +100,7 @@ export async function handleInvoiceCreated(
 }
 
 export async function handleInvoiceFinalized(
-  event: Stripe.InvoiceFinalizedEvent,
-): Promise<void> {
-  await mirrorInvoiceFromEvent(event);
-}
-
-export async function handleInvoiceMarkedUncollectible(
-  event: Stripe.InvoiceMarkedUncollectibleEvent,
+  event: Stripe.InvoiceFinalizedEvent | Stripe.InvoiceMarkedUncollectibleEvent,
 ): Promise<void> {
   await mirrorInvoiceFromEvent(event);
 }

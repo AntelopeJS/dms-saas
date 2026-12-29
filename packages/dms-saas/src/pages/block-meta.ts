@@ -10,8 +10,6 @@ export interface BlockPermissionMeta {
  * `<prefix>.<key>` and `<prefix>.<key>_description`.
  *
  * @param prefix The `$`-prefixed key family of the page's permissions
- * @param key The block's key in it
- * @param icon The block's icon
  */
 export function blockMeta(
   prefix: string,

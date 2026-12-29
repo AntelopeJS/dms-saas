@@ -12,7 +12,7 @@ import { TenantSubscriptionModel, TrialConsumptionModel } from "../db";
 import { stripeSecondsToDate as optionalStripeDate } from "../utils";
 import { activatePaidUsage } from "../workspaces/complimentary";
 import { getStripeClient } from "./client";
-import { readSubscriptionPeriodDates } from "./payload-shapes";
+import { readStripeId, readSubscriptionPeriodDates } from "./payload-shapes";
 import { DELETION_REQUEST_CLEARED } from "../workspaces/deletion-request";
 import { pauseStripeCollection } from "../workspaces/suspension";
 import { ACTIVE_STATUS, asCustomerId, TRIALING_STATUS } from "./webhook-shared";
@@ -36,9 +36,7 @@ async function promoteSubscriptionPaymentMethod(
   subscription: Stripe.Subscription,
 ): Promise<void> {
   const customerId = asCustomerId(subscription.customer);
-  const paymentMethodId = isString(subscription.default_payment_method)
-    ? subscription.default_payment_method
-    : (subscription.default_payment_method?.id ?? null);
+  const paymentMethodId = readStripeId(subscription.default_payment_method);
   if (!customerId || !paymentMethodId) return;
   const stripe = getStripeClient();
   await stripe.customers.update(customerId, {
@@ -97,9 +95,7 @@ function resolveCheckoutContext(
   const tenantId = isString(session.metadata?.tenantId)
     ? session.metadata.tenantId
     : null;
-  const subscriptionId = isString(session.subscription)
-    ? session.subscription
-    : (session.subscription?.id ?? null);
+  const subscriptionId = readStripeId(session.subscription);
   if (!tenantId || !subscriptionId) return null;
   const targetPlanId = isString(session.metadata?.planId)
     ? session.metadata.planId

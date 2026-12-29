@@ -3,7 +3,7 @@ import type {
   UpcomingInvoicePreview,
   UpcomingInvoicePreviewUnavailableReason,
 } from "@antelopejs/interface-dms-saas/billing";
-import type Stripe from "stripe";
+import Stripe from "stripe";
 import {
   previewStripeUpcomingInvoice,
   retrieveStripeSubscriptionCycle,
@@ -17,7 +17,6 @@ import {
   unavailable,
 } from "./outcomes";
 import { quoteRunningCycleUsage } from "./usage";
-import { isString } from "../utils/primitive-guards";
 
 const LOG_PREFIX = "[dms-saas:upcoming-invoice]";
 const COMPLETE_TAX_STATUS = "complete";
@@ -42,14 +41,6 @@ const AUTOMATIC_TAX_STATUS_REASONS: Partial<
 };
 
 const PROVIDER_ERROR = unavailable("provider_error");
-
-interface CodedError {
-  code?: unknown;
-}
-
-function isCodedError(error: unknown): error is CodedError {
-  return typeof error === "object" && error !== null;
-}
 
 /**
  * A preview whose automatic tax did not complete carries no tax at all: its
@@ -124,7 +115,7 @@ export async function priceUpcomingInvoice(
     return await priceWithStripe(tenantId, target, computedAt);
   } catch (error) {
     const code =
-      isCodedError(error) && isString(error.code) ? error.code : null;
+      error instanceof Stripe.errors.StripeError ? error.code : undefined;
     const outcome = (code && STRIPE_ERROR_OUTCOMES.get(code)) || PROVIDER_ERROR;
     if (outcome.status === "unavailable") {
       reportUnavailable(tenantId, outcome.reason, error);

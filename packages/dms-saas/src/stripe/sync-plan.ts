@@ -20,7 +20,6 @@ import { loadBillingSettings } from "../operator-billing/billing-settings-store"
 import { toMinorUnits } from "../utils/money";
 import { isString } from "../utils/primitive-guards";
 
-/** Minor units per major unit of a plan price, as its Stripe price is created. */
 const SEAT_USAGE_TYPE = "licensed" as const;
 const PRICE_TAX_BEHAVIOR = "exclusive" as const;
 const IDEMPOTENCY_KEY_PREFIX = "dms-saas:plan-sync";

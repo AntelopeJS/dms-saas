@@ -31,11 +31,7 @@ function emptyDocuments(now: Date): LegalDocuments {
   };
 }
 
-/**
- * Writes the empty documents once, so the row exists before anyone saves.
- *
- * @param model The legal documents model
- */
+/** Writes the empty documents once, so the row exists before anyone saves. */
 export async function ensureLegalDocumentsRow(
   model: LegalDocumentsModel,
 ): Promise<void> {
@@ -50,8 +46,6 @@ export async function ensureLegalDocumentsRow(
 /**
  * The texts and versions of the legal documents; empty, never published,
  * before the row exists.
- *
- * @param model The legal documents model
  */
 export async function readLegalDocuments(
   model: LegalDocumentsModel,
@@ -70,9 +64,7 @@ export async function readLegalDocuments(
  * Saves the texts given, publishing each changed document as its next version.
  * Nothing is written when no text changed.
  *
- * @param model The legal documents model
  * @param texts The texts to save; a document left out is unchanged
- * @param now When the save happens
  */
 export async function saveLegalDocuments(
   model: LegalDocumentsModel,

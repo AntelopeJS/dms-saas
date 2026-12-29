@@ -90,10 +90,6 @@ function buildMetadata(
 /**
  * The Stripe credit note a request creates: the whole amount credited to the
  * balance, refunded, or taken off what an open invoice asks.
- *
- * @param stripeInvoiceId The Stripe invoice credited
- * @param body The validated request
- * @param issuer The platform admin issuing it
  */
 export function buildCreditNoteParams(
   stripeInvoiceId: string,

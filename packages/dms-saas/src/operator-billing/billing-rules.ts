@@ -142,9 +142,6 @@ function isStripeBilled(plan: Plan): boolean {
  * rest of their terms.
  *
  * @param plans Active plans
- * @param taxCode The Stripe tax category in force
- * @param syncedAt When an operator last re-synced the plans
- * @param isStripeConfigured Whether Stripe can be reached at all
  */
 export function computePlanTaxSync(
   plans: readonly Plan[],
@@ -173,7 +170,6 @@ export type LegalDocumentReleases = {
   [Key in LegalDocumentKey as `${Key}Release`]: LegalDocumentRelease;
 };
 
-/** The release panels of the legal documents, keyed `<document>Release`. */
 export function legalDocumentReleases(
   versions: LegalDocumentVersions,
 ): LegalDocumentReleases {

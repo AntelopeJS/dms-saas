@@ -33,12 +33,6 @@ export interface LifecycleDispatchInput {
   planChangeOperationId?: string;
 }
 
-export interface LifecycleReconciliationResult {
-  delivered: number;
-  failed: number;
-  waitingForConsumer: number;
-}
-
 function deliveryId(operationId: string, consumer: string): string {
   return createHash("sha256")
     .update(`${operationId}\u0000${consumer}`)
@@ -364,27 +358,17 @@ export async function dispatchWorkspaceLifecycle(
   }
 }
 
-export async function reconcileWorkspaceLifecycleDeliveries(): Promise<LifecycleReconciliationResult> {
+export async function reconcileWorkspaceLifecycleDeliveries(): Promise<void> {
   const deliveries = await GetModel(LifecycleDeliveryModel).findReplayable();
-  const result: LifecycleReconciliationResult = {
-    delivered: 0,
-    failed: 0,
-    waitingForConsumer: 0,
-  };
   for (const delivery of deliveries) {
-    if (!resolveConsumer(delivery)) {
-      result.waitingForConsumer += 1;
-      continue;
-    }
+    if (!resolveConsumer(delivery)) continue;
     try {
-      if ((await deliverOne(delivery)) === "delivered") result.delivered += 1;
+      await deliverOne(delivery);
     } catch (error) {
-      result.failed += 1;
       Logging.Error(
         `[dms-saas:lifecycle] delivery ${delivery._id} failed`,
         error,
       );
     }
   }
-  return result;
 }

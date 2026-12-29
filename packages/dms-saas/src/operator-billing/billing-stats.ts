@@ -49,24 +49,19 @@ const ISSUED_STATUS = "issued";
 const VOID_STATUS = "void";
 const BALANCE_TYPE = "credit_to_balance";
 
-interface MoneyRow {
-  amount: number;
-  currency: string;
-}
-
 /** An open invoice: what it asks, what was paid, whether Stripe retries. */
-export interface OpenInvoiceRow extends MoneyRow {
+export interface OpenInvoiceRow extends MoneyFigure {
   amountPaid: number;
   nextPaymentAttemptAt: Date | null;
 }
 
 /** A paid invoice: what was collected on it. */
-export interface PaidInvoiceRow extends MoneyRow {
+export interface PaidInvoiceRow extends MoneyFigure {
   amountPaid: number;
 }
 
 /** A credit note: how it was settled and who issued it. */
-export interface CreditNoteRow extends MoneyRow {
+export interface CreditNoteRow extends MoneyFigure {
   type: string;
   status: string;
   refundId?: string | null;
@@ -78,16 +73,14 @@ export interface InvoiceStatsInput {
   open: OpenInvoiceRow[];
   paidThisMonth: PaidInvoiceRow[];
   creditNotesThisMonth: CreditNoteRow[];
-  writtenOffThisYear: MoneyRow[];
+  writtenOffThisYear: MoneyFigure[];
 }
 
 /**
  * Sums amounts per currency, the largest total first. Nothing to sum gives a
  * zero in the fallback currency, so a figure always has a currency.
- *
- * @param rows Amounts in minor units with their currency
  */
-export function totalsByCurrency(rows: readonly MoneyRow[]): MoneyFigure[] {
+export function totalsByCurrency(rows: readonly MoneyFigure[]): MoneyFigure[] {
   const totals = new Map<string, number>();
   for (const { amount, currency } of rows) {
     const key = currency.toLowerCase();
@@ -141,14 +134,14 @@ const refunded = (notes: readonly CreditNoteRow[]) =>
 const isAutomatic = (note: CreditNoteRow) =>
   !note.metadata?.[CREDIT_NOTE_METADATA.issuedBy];
 
-function amountDue(row: OpenInvoiceRow): MoneyRow {
+function amountDue(row: OpenInvoiceRow): MoneyFigure {
   return {
     amount: Math.max(0, row.amount - row.amountPaid),
     currency: row.currency,
   };
 }
 
-function collected(row: PaidInvoiceRow): MoneyRow {
+function collected(row: PaidInvoiceRow): MoneyFigure {
   return { amount: row.amountPaid, currency: row.currency };
 }
 
@@ -201,7 +194,7 @@ function creditedThisMonth(notes: readonly CreditNoteRow[]): BillingFigure {
   };
 }
 
-function writtenOffThisYear(rows: readonly MoneyRow[]): BillingFigure {
+function writtenOffThisYear(rows: readonly MoneyFigure[]): BillingFigure {
   return {
     id: "written_off",
     icon: "i-ph-prohibit",
@@ -218,8 +211,6 @@ function writtenOffThisYear(rows: readonly MoneyRow[]): BillingFigure {
 /**
  * The invoices page's figures: what awaits payment, what was collected and
  * credited this month, what was written off this year.
- *
- * @param input The rows of each figure
  */
 export function computeInvoiceStats(input: InvoiceStatsInput): BillingStats {
   return {
@@ -235,11 +226,7 @@ export function computeInvoiceStats(input: InvoiceStatsInput): BillingStats {
 function creditSplit(notes: readonly CreditNoteRow[]): BillingFigure {
   const issuedNotes = issued(notes);
   return {
-    id: "credited",
-    icon: "i-ph-receipt-x",
-    tone: "primary",
-    eyebrow: "credited_this_month",
-    value: totalsByCurrency(issuedNotes),
+    ...creditedThisMonth(notes),
     detail: {
       key: `${STATS}.credit_split_detail`,
       params: {
@@ -291,8 +278,6 @@ function creditNoteCount(notes: readonly CreditNoteRow[]): BillingFigure {
 /**
  * The credit notes page's figures for this month: what was credited, split
  * between balance and refunds, what went back to cards, how many notes.
- *
- * @param notes The credit notes issued this month
  */
 export function computeCreditNoteStats(
   notes: readonly CreditNoteRow[],
