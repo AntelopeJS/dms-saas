@@ -1,6 +1,7 @@
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { UserModel } from "@antelopejs/interface-dms/auth/db";
 import { randomUUID } from "node:crypto";
+import { setTimeout } from "node:timers/promises";
 import { describe, expect, it, vi } from "vitest";
 import {
   BILLING_EMAIL_MAX_AGE_MS,
@@ -13,6 +14,8 @@ import { dispatchStripeWebhookEvent } from "../src/stripe/webhook-dispatch";
 import {
   billedWorkspace,
   deliveriesOf,
+  destroyMailModule,
+  loadMailModule,
   mailedTo,
   paymentFailedEvent,
   REFUSED,
@@ -22,6 +25,9 @@ import {
 } from "./helpers/billing-emails";
 
 useBillingEmailSuite();
+
+/** Long enough for a retry run to find that no mail module answers. */
+const RETRY_RUN_MS = 1_500;
 
 /** Dispatches a payment failure whose first e-mail the mail module refuses. */
 async function failFirstSend(workspace: {
@@ -93,6 +99,37 @@ describe("billing e-mail retry", () => {
     await retryBillingEmails();
 
     expect(mailedTo()).toEqual([workspace.owner.email, workspace.owner.email]);
+    expect(await deliveriesOf(workspace.tenantId)).toMatchObject([
+      { status: "sent", attempts: 2 },
+    ]);
+  });
+
+  it("mail an event once when the mail module comes back after several retry runs", async () => {
+    const workspace = await billedWorkspace("active");
+    destroyMailModule();
+    const runs: Promise<void>[] = [];
+    try {
+      await dispatchStripeWebhookEvent(
+        paymentFailedEvent(workspace.customerId),
+      );
+      await vi.waitFor(async () =>
+        expect(await deliveriesOf(workspace.tenantId)).toHaveLength(1),
+      );
+      for (let run = 0; run < 2; run += 1) {
+        await setTimeout(RETRY_RUN_MS);
+        await patchDelivery(workspace.tenantId, {
+          claimExpiresAt: new Date(Date.now() - 1),
+        });
+        runs.push(retryBillingEmails());
+      }
+      await setTimeout(RETRY_RUN_MS);
+    } finally {
+      loadMailModule();
+    }
+    await Promise.all(runs);
+    await retryBillingEmails();
+
+    expect(mailedTo()).toEqual([workspace.owner.email]);
     expect(await deliveriesOf(workspace.tenantId)).toMatchObject([
       { status: "sent", attempts: 2 },
     ]);
