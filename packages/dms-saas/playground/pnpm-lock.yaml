@@ -43,8 +43,8 @@ importers:
         specifier: ~0.16.0
         version: 0.16.1(@antelopejs/core@1.27.2)
       '@antelopejs/tooling-configs':
-        specifier: ~0.13.0
-        version: 0.13.0(playwright-core@1.66.1)
+        specifier: ~0.14.0
+        version: 0.14.0(playwright-core@1.66.1)
       '@types/node':
         specifier: ^22.20.8
         version: 22.20.8
@@ -208,8 +208,8 @@ packages:
     peerDependencies:
       '@antelopejs/interface-core': ~0.5.1
 
-  '@antelopejs/tooling-configs@0.13.0':
-    resolution: {integrity: sha512-K9ThuxTjBmtHkpw16v6wvmdJD72lM2LhpjkWdYX9zaO9mhxFsaRpRzbgCF3mm6Ok/SzY5JO0gwyqPPlsKbuQzQ==}
+  '@antelopejs/tooling-configs@0.14.0':
+    resolution: {integrity: sha512-bl7gSws/rJCefIb9wD/gjULYQgJ1zxvLhgYqYDgukncIzv4glOtAz7lyZAP8fPCr2KqPM/nvekWLjF66wqB+Sg==}
     engines: {node: '>=24'}
     hasBin: true
     peerDependencies:
@@ -788,12 +788,13 @@ packages:
     resolution: {integrity: sha512-U4N8FgzmWxc8k1VH8Kr6lQg18U7Fjvby6wXHVRX/ZZ7IwWbRMgrRbP0Wrb5q5NVinryp4SQampHKdvtecItxUg==}
     engines: {node: 20 || >=22}
 
+  marked@18.4.4:
+    resolution: {integrity: sha512-ckL5Z3LCJOwBqkBvc8CyXeLTQEuudO3UPs7aqAt//ffRQX8vsX/T5aIHmyl4ppMXUwQbZCRzGCQVtlYRgPbGkA==}
+    engines: {node: '>= 20'}
+    hasBin: true
+
   mdn-data@2.27.1:
     resolution: {integrity: sha512-9Yubnt3e8A0OKwxYSXyhLymGW4sCufcLG6VdiDdUGVkPhpqLxlvP5vl1983gQjJl3tqbrM731mjaZaP68AgosQ==}
-
-  minimatch@10.2.6:
-    resolution: {integrity: sha512-vpLQEs+VLCr1nU0BXS07maYoFwlDAH0gngQuuttxIwutDFEMHq2blX+8vpgxDdK3J1PwjCJiep77OitTZ4Ll1A==}
-    engines: {node: 18 || 20 || >=22}
 
   minimatch@11.0.19:
     resolution: {integrity: sha512-k74Kq8GIMPEh/ygepGxIYNv/AMT1lf98ckFRB9HnSAkGdEjyXih2Y+kb/jGLU8myZtadZa2ldDunKROH4rEn6Q==}
@@ -1241,12 +1242,13 @@ snapshots:
       - supports-color
     optional: true
 
-  '@antelopejs/tooling-configs@0.13.0(playwright-core@1.66.1)':
+  '@antelopejs/tooling-configs@0.14.0(playwright-core@1.66.1)':
     dependencies:
       '@intlify/message-compiler': 11.6.0
       '@oxlint/plugins': 1.99.0
       dts-bundle-generator: 9.5.1
-      minimatch: 10.2.6
+      marked: 18.4.4
+      minimatch: 11.0.19
       semver: 7.8.6
       typescript: 6.0.3
       yaml: 2.9.1
@@ -1725,11 +1727,9 @@ snapshots:
 
   lru-cache@11.5.3: {}
 
-  mdn-data@2.27.1: {}
+  marked@18.4.4: {}
 
-  minimatch@10.2.6:
-    dependencies:
-      brace-expansion: 5.1.0
+  mdn-data@2.27.1: {}
 
   minimatch@11.0.19:
     dependencies:
