@@ -45,6 +45,10 @@ import {
   memberCapChange,
   migrationFeatureDiff,
 } from "../../plans/plan-diff";
+import {
+  insertClaimedMigration,
+  readMigrationClaim,
+} from "../../plans/migration-claim";
 import { getRowInstance } from "../../utils/row-instance";
 import { liveStripeSubscriptionId } from "../../workspaces/first-payment";
 import { isFreePlan } from "../../workspaces/free-plan";
@@ -57,6 +61,7 @@ const HTTP_CONFLICT = 409;
 const PAST_DUE_STATUS = "past_due";
 const CONFIRM_TEXT_FIELD = "confirmText";
 const CONFIRM_TEXT_MISMATCH = "$saas.errors.plan.retire_confirm_mismatch";
+const MIGRATION_PENDING = "saas.errors.migration.already_pending";
 const RETIRE_REASON: PlanMigrationReason = "plan_retired";
 
 /** The migration a retirement started. */
@@ -224,6 +229,7 @@ function permissionChanges(from: string[], to: string[]): PermissionChange[] {
 }
 
 interface MigrationJobInput {
+  migrationId: string;
   fromPlan: Plan;
   targetPlan: Plan;
   notifyMembers: boolean;
@@ -251,8 +257,9 @@ function permissionDiff(
 /** The executor sets the workspace count once it froze the snapshot. */
 function buildMigrationJobPayload(
   input: MigrationJobInput,
-): Partial<PlanMigration> {
+): Partial<PlanMigration> & Pick<PlanMigration, "_id"> {
   return {
+    _id: input.migrationId,
     fromPlanId: input.fromPlan._id,
     toPlanId: input.targetPlan._id,
     fromPlanName: input.fromPlan.name,
@@ -474,15 +481,12 @@ export class SaasPlanDeletionController extends Controller(
     @Parameter("fromPlanId") fromPlanId: string,
     @JSONBody() body: RetireBody,
   ): Promise<RetireResult> {
+    const claim = await readMigrationClaim(fromPlanId);
     const fromPlan = await this.loadPlan(fromPlanId);
     this.assertConfirmText(fromPlan, body.confirmText);
     const targetPlan = await this.loadRetireTarget(fromPlanId, body);
     await this.assertBilledOnTarget(fromPlan, targetPlan);
-    assert(
-      !(await this.planMigrationModel.existsUnsettledForPlan(fromPlanId)),
-      HTTP_CONFLICT,
-      "saas.errors.migration.already_pending",
-    );
+    assert(!claim.hasUnsettled, HTTP_CONFLICT, MIGRATION_PENDING);
     if (fromPlan.isActive) {
       await this.planModel.update(fromPlanId, {
         isActive: false,
@@ -494,8 +498,9 @@ export class SaasPlanDeletionController extends Controller(
       this.planModel.resolveInheritance(targetPlan),
       this.featureModel.getAll(),
     ]);
-    const [jobId] = await this.planMigrationModel.insert(
+    const isStarted = await insertClaimedMigration(
       buildMigrationJobPayload({
+        migrationId: claim.migrationId,
         fromPlan,
         targetPlan,
         notifyMembers: body.notifyMembers ?? true,
@@ -505,10 +510,14 @@ export class SaasPlanDeletionController extends Controller(
         catalogue,
       }),
     );
-    void processPlanMigrationJob(jobId).catch((error: unknown) => {
-      Logging.Error(`Plan migration ${jobId} requires inspection`, error);
+    assert(isStarted, HTTP_CONFLICT, MIGRATION_PENDING);
+    void processPlanMigrationJob(claim.migrationId).catch((error: unknown) => {
+      Logging.Error(
+        `Plan migration ${claim.migrationId} requires inspection`,
+        error,
+      );
     });
-    return { migrationId: jobId };
+    return { migrationId: claim.migrationId };
   }
 
   /** A priced target Stripe does not bill is refused: it would be given free. */
