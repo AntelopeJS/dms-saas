@@ -17,7 +17,6 @@ import {
   inviteMember,
   joinMember,
   passwordWith,
-  planBody,
   register,
   saas,
   fixture,
@@ -165,12 +164,8 @@ test("the-plan-caps-members-and-gives-the-owner-all-of-it", async ({
 
 test("the-plan-member-cap-bounds-invitations", async ({ journey }) => {
   const ids = await allPermissionIds(journey);
-  await createPlan(
-    journey,
-    "duo",
-    planBody({ maxMembers: 2, permissions: ids }),
-  );
-  const owner = await register(journey, "seat-owner");
+  await createPlan(journey, "duo", { maxMembers: 2, permissions: ids });
+  await register(journey, "seat-owner");
   const role = await journey.api("create a role", {
     method: "POST",
     path: `${PAGES_API}/roles/create`,
@@ -192,7 +187,6 @@ test("the-plan-member-cap-bounds-invitations", async ({ journey }) => {
   expect
     .soft(errorCode(second), "the second invitation is refused")
     .toBe(SEAT_LIMIT);
-  expect.soft(owner.tenantId, "the workspace still has its owner").not.toBe("");
 });
 
 test("platform-support-and-expired-invitations-take-no-seat", async ({
@@ -272,7 +266,7 @@ test("a-cap-lowered-under-the-member-count-keeps-members-and-stops-invitations",
     maxMembers: 3,
     permissions: await allPermissionIds(journey),
   });
-  const owner = await register(journey, "chief");
+  await register(journey, "chief");
   const role = await createRole(journey, "chief");
   const member = await joinMember(journey, "chief", "second", role);
   const third = await joinMember(journey, "chief", "third", role);
@@ -322,7 +316,6 @@ test("a-cap-lowered-under-the-member-count-keeps-members-and-stops-invitations",
   expect
     .soft(errorCode(refused), "a new invitation is refused")
     .toBe(SEAT_LIMIT);
-  expect.soft(owner.tenantId, "the owner is unchanged").not.toBe("");
   expect
     .soft(
       await catalogueEntry(journey, "trio"),

@@ -6,17 +6,16 @@ import {
   observeTenantLifecycle,
   runTenantLifecycleOperation,
 } from "@antelopejs/interface-dms/tenant-lifecycle";
-import type { PlanChangePolicy } from "@antelopejs/interface-dms-saas/plan-changes";
 import { fromPartial } from "@total-typescript/shoehorn";
-import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { PlanModel, TenantSubscriptionModel } from "../src/db";
-import { internal } from "../src/implementations/dms-saas/plan-changes";
 import {
   cancelGuardedFreeChange,
   scheduleGuardedFreeChange,
 } from "../src/plan-changes/guarded-free";
 import { reconcileGuardedFreeChange } from "../src/plan-changes/guarded-landing";
 import { implementWithDms } from "./helpers/dms";
+import { usePlanChangePolicy } from "./helpers/guarded-free";
 import { latch } from "./helpers/latch";
 import { useMongoDatabase } from "./helpers/mongo";
 import { useSuiteStripe } from "./helpers/stripe";
@@ -25,16 +24,8 @@ useMongoDatabase();
 const stripe = useSuiteStripe();
 implementWithDms(tenantAccess, "implementations/dms/tenant-access.js");
 
-const validate = vi.fn<PlanChangePolicy["validatePlanChange"]>();
+const validate = usePlanChangePolicy();
 const incompatible = [{ code: "volume", message: "Too large for Free" }];
-
-beforeEach(() => {
-  validate.mockReset();
-  internal.RegisterPlanChangePolicy.register("cloud", {
-    name: "cloud",
-    validatePlanChange: validate,
-  });
-});
 
 async function paidWorkspace() {
   const tenantId = randomUUID();

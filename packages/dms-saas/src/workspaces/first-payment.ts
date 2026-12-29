@@ -26,10 +26,9 @@ export function awaitsFirstPayment(
  */
 export function canStartFirstPaidSubscription(
   subscription: TenantSubscription | null | undefined,
-  now = new Date(),
 ): boolean {
   return (
-    canRecoverComplimentarySubscription(subscription, now) ||
+    canRecoverComplimentarySubscription(subscription) ||
     awaitsFirstPayment(subscription)
   );
 }

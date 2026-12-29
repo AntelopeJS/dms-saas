@@ -13,7 +13,7 @@ import {
 } from "../src/workspaces/db/trial-identity.model";
 import { ProvisioningAttemptModel } from "../src/workspaces/db/provisioning-attempt.model";
 import { reserveTrialIdentities } from "../src/workspaces/provisioning-state";
-import type { WorkspaceProvisioningHandles } from "../src/workspaces/provisioning";
+import type { WorkspaceProvisioningHandles } from "../src/workspaces/provisioning-types";
 import { OperatorActionModel } from "../src/operator-actions/db/operator-action.model";
 import {
   executeOperatorAction,

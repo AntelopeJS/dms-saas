@@ -8,7 +8,6 @@ import { useSegmentCatalog } from "../frontend-vue/app/build/segments/useSegment
 import { useUserDetail } from "../frontend-vue/app/build/users/useUserDetail";
 import { useWorkspaceOverview } from "../frontend-vue/app/build/workspace-detail/useWorkspaceOverview";
 import { useExportHistory } from "../frontend-vue/app/composables/useExportHistory";
-import { useOnDemandRead } from "../frontend-vue/app/composables/useOnDemandRead";
 import { defined } from "./helpers/defined";
 import { ref, toValue } from "./helpers/frontend-vue";
 
@@ -63,7 +62,6 @@ function stubApiData(): ApiDataCall[] {
       return call;
     },
   );
-  vi.stubGlobal("useOnDemandRead", useOnDemandRead);
   return calls;
 }
 
@@ -87,8 +85,6 @@ describe("readers on useApiData", () => {
 
   it("shares one operator overview read, which the page's refreshes read again", () => {
     const calls = stubApiData();
-    const subscribe = vi.fn();
-    vi.stubGlobal("usePageLiveRefresh", subscribe);
 
     const state = useWorkspaceOverview("t1");
     expect(toValue(defined(calls[0]).source)).toBe(
@@ -96,7 +92,6 @@ describe("readers on useApiData", () => {
     );
     expect(state.isLoading.value).toBe(true);
     expect(defined(calls[0]).options).toBeUndefined();
-    expect(subscribe).not.toHaveBeenCalled();
 
     useWorkspaceOverview("");
     expect(toValue(defined(calls[1]).source)).toBeNull();
@@ -160,7 +155,6 @@ describe("readers on useApiData", () => {
 
   it("shows a retry as loading, not as the failure it retries", () => {
     const calls = stubApiData();
-    vi.stubGlobal("usePageLiveRefresh", () => undefined);
     vi.stubGlobal("useAuthFetch", () => ({ $authFetch: vi.fn() }));
     vi.stubGlobal("useDmsState", <T>(_key: string, init: () => T) =>
       ref(init()),

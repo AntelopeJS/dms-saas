@@ -32,7 +32,7 @@ const MS_PER_MINUTE = 60 * MS_PER_SECOND;
  * of its workspace for as long as it is open, so sessions are opened with the
  * shortest lifetime Stripe accepts: 30 minutes.
  */
-export const CHECKOUT_SESSION_LIFETIME_MS = 30 * MS_PER_MINUTE;
+const CHECKOUT_SESSION_LIFETIME_MS = 30 * MS_PER_MINUTE;
 
 /**
  * Stripe measures the minimum lifetime from the moment it receives the

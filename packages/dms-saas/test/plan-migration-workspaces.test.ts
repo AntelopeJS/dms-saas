@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { fromPartial } from "@total-typescript/shoehorn";
 import Stripe from "stripe";
-import { afterEach, expect, it, vi } from "vitest";
+import { expect, it, vi } from "vitest";
 import {
   type Plan,
   type PlanMigration,
@@ -25,8 +25,6 @@ import { insertTenant, seatMembers } from "./helpers/workspaces";
 
 useMongoDatabase();
 const stripe = useSuiteStripe();
-
-afterEach(() => vi.restoreAllMocks());
 
 const STRIPE_TIMEOUT = new Stripe.errors.StripeConnectionError({
   type: "api_error",

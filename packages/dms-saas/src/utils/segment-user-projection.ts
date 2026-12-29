@@ -9,16 +9,7 @@ import {
   type UserMembership,
   type UserProjection,
 } from "./segment-matching";
-
-function latestSessionActivity(
-  sessions: readonly { lastActiveAt?: Date | null }[],
-): Date | undefined {
-  return sessions
-    .map((session) => session.lastActiveAt)
-    .filter((date): date is Date => !!date)
-    .map((date) => new Date(date))
-    .sort((a, b) => b.getTime() - a.getTime())[0];
-}
+import { latestDate } from "./time";
 
 /**
  * The projection of one user, reading only their own workspaces: what a
@@ -47,7 +38,7 @@ export async function loadUserProjection(
   return buildUserProjection(
     user,
     memberships,
-    latestSessionActivity(sessions),
+    latestDate(...sessions.map((session) => session.lastActiveAt)),
     new Map(workspaces.map((workspace) => [workspace._id, workspace])),
     now,
   );

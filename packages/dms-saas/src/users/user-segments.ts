@@ -1,6 +1,4 @@
-import { assert } from "@antelopejs/interface-api-util";
 import { GetModel } from "@antelopejs/interface-database-decorators";
-import { UserModel } from "@antelopejs/interface-dms/auth/db";
 import { SegmentModel, UserSegmentModel } from "../db";
 import {
   evaluateSegmentGroup,
@@ -9,8 +7,7 @@ import {
   loadUserProjection,
 } from "../utils";
 import { batchRead } from "../utils/shared-read";
-
-const HTTP_NOT_FOUND = 404;
+import { requireUser } from "./user-detail";
 
 function publicationKey(segmentId: string, generation?: string): string {
   return JSON.stringify([segmentId, generation]);
@@ -70,8 +67,7 @@ export interface UserSegmentMatch {
 export async function loadUserSegmentMatches(
   userId: string,
 ): Promise<UserSegmentMatch[]> {
-  const user = await GetModel(UserModel).get(userId);
-  assert(user, HTTP_NOT_FOUND, "saas.errors.user.not_found");
+  const user = await requireUser(userId);
   const links = await GetModel(UserSegmentModel).listByUser(userId);
   if (links.length === 0) return [];
   const [segments, projection] = await Promise.all([

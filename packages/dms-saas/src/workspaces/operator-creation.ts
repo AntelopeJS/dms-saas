@@ -140,12 +140,7 @@ export function validateWorkspaceInput(
   );
   assert(access, HTTP_BAD_REQUEST, "saas.errors.workspace_create.access");
   const freeUntil =
-    access === "complimentary"
-      ? parseFutureDate(
-          body.freeUntil,
-          "saas.errors.workspace_create.free_until_past",
-        )
-      : null;
+    access === "complimentary" ? parseFutureDate(body.freeUntil) : null;
   return { name, planId, ownerEmail, access, freeUntil };
 }
 

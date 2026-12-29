@@ -1,7 +1,6 @@
 import { assert } from "@antelopejs/interface-api-util";
-import { CROSS_INSTANCE } from "@antelopejs/interface-database";
 import { GetModel } from "@antelopejs/interface-database-decorators";
-import { TenantMemberModel, TenantModel } from "@antelopejs/interface-dms/db";
+import { TenantModel } from "@antelopejs/interface-dms/db";
 import type { User } from "@antelopejs/interface-dms/auth/db";
 import {
   type Plan,
@@ -13,7 +12,10 @@ import {
 } from "../db";
 import { isStripeConfigured } from "../stripe/client";
 import { hashEmail } from "../utils";
-import { resolveBillingProfileForNewWorkspace } from "./billing-profile";
+import {
+  listOwnedTenantIds,
+  resolveBillingProfileForNewWorkspace,
+} from "./billing-profile";
 import { isFreePlan } from "./free-plan";
 import {
   assertCardMayBackFreeWorkspace,
@@ -24,7 +26,7 @@ import type {
   CardDetails,
   WorkspaceAddressInput,
   WorkspaceBillingProfile,
-} from "./provisioning";
+} from "./provisioning-types";
 import { isPlanOfferedTo } from "../plans/plan-audience";
 import { localizePlan } from "@antelopejs/interface-dms-saas/plans";
 
@@ -115,16 +117,6 @@ function toPlanOption(
     maxMembers: plan.maxMembers,
     cardRequirement: cardRequirementOf(plan, freeWorkspacesPerCard),
   };
-}
-
-async function listOwnedTenantIds(userId: string): Promise<string[]> {
-  const memberships = await GetModel(
-    TenantMemberModel,
-    CROSS_INSTANCE,
-  ).listByUserWithTenantIds(userId);
-  return memberships
-    .filter((membership) => membership.member.isTenantOwner)
-    .map((membership) => membership.tenantId);
 }
 
 async function isCardBackedFreeWorkspace(tenantId: string): Promise<boolean> {

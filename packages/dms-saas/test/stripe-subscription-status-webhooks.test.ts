@@ -29,7 +29,6 @@ const DELETED_SUBSCRIPTION_ID = "sub_deleted";
 
 ImplementInterface(notifications, {
   internal: {
-    SupportsIdempotency: async () => false,
     RegisterNotificationCategory: {
       register: () => undefined,
       unregister: () => undefined,

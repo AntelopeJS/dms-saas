@@ -1,8 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { ImplementInterface } from "@antelopejs/interface-core";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { ExecuteHooks, Hook } from "@antelopejs/interface-dms/hooks";
-import * as notifications from "@antelopejs/interface-dms/notifications";
 import { fromPartial } from "@total-typescript/shoehorn";
 import type Stripe from "stripe";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -20,38 +18,15 @@ import {
 import { ERASED_MEMBER_ID } from "../src/users/erasure";
 import { addTenantMember, createUser } from "./helpers/dms";
 import { useMongoDatabase } from "./helpers/mongo";
+import { implementNotificationCore } from "./helpers/notification-core";
 import { useSuiteStripe } from "./helpers/stripe";
 
 useMongoDatabase();
 const stripe = useSuiteStripe();
+const notifications = implementNotificationCore();
 
 const CREATED_SECONDS = 1_788_264_000;
 const VOIDED_SECONDS = CREATED_SECONDS + 3_600;
-
-const sendToUser = vi.fn<typeof notifications.internal.SendToUser>();
-const sendToUsers = vi.fn<typeof notifications.internal.SendToUsers>();
-
-ImplementInterface(notifications, {
-  internal: {
-    SupportsIdempotency: async () => false,
-    RegisterNotificationCategory: {
-      register: () => undefined,
-      unregister: () => undefined,
-    },
-    RegisterNotificationSubject: {
-      register: () => undefined,
-      unregister: () => undefined,
-    },
-    RegisterNotificationEmailChannel: {
-      register: () => undefined,
-      unregister: () => undefined,
-    },
-    SendToUser: sendToUser,
-    SendToUsers: sendToUsers,
-    SendToRoles: vi.fn(),
-    SendToAll: vi.fn(),
-  },
-});
 
 interface Workspace {
   tenantId: string;
@@ -187,8 +162,8 @@ function mirroredInvoice() {
 
 function notifiedUserIds(): string[] {
   return [
-    ...sendToUser.mock.calls.map(([userId]) => userId),
-    ...sendToUsers.mock.calls.flatMap(([userIds]) => userIds),
+    ...notifications.sendToUser.mock.calls.map(([userId]) => userId),
+    ...notifications.sendToUsers.mock.calls.flatMap(([userIds]) => userIds),
   ];
 }
 
@@ -198,8 +173,6 @@ function notifiedUserIds(): string[] {
  * the invoice and the issued credit note against it.
  */
 async function seedMirroredInvoice(): Promise<void> {
-  sendToUser.mockReset();
-  sendToUsers.mockReset();
   const tenantId = randomUUID();
   const owner = await createUser();
   workspace = {
@@ -282,6 +255,7 @@ describe("Stripe credit note mirror", () => {
       creditNoteType: "refund",
       memo: "Prorated cancellation",
       invoicePdfUrl: `https://invoice.stripe.test/${workspace.creditNoteId}.pdf`,
+      issuedAt: new Date((CREATED_SECONDS + 60) * 1_000),
     });
     expect(row?.lines[0]?.amount).toBe(-3_000);
     expect(notifiedUserIds()).toEqual([workspace.ownerId]);
@@ -436,8 +410,8 @@ describe("Stripe credit note mirror and its invoice mirror", () => {
 
   it("keeps void terminal when created and voided handlers overlap", async () => {
     await handleCreditNoteCreated(createdEvent(creditNoteFixture()));
-    sendToUser.mockReset();
-    sendToUsers.mockReset();
+    notifications.sendToUser.mockReset();
+    notifications.sendToUsers.mockReset();
     let releaseStaleHandler: () => void = () => undefined;
     const staleHandlerHeld = new Promise<void>((resolve) => {
       releaseStaleHandler = resolve;
@@ -485,19 +459,6 @@ describe("Stripe credit note mirror of Stripe's own data", () => {
     expect((await mirroredCreditNoteInvoice())?.stripeInvoiceId).toBe(
       workspace.stripeInvoiceId,
     );
-  });
-
-  it("uses Stripe effective date, tax amounts, and credit-note type", async () => {
-    currentCreditNote = creditNoteFixture({ subtotal: 3_400 });
-
-    await handleCreditNoteCreated(createdEvent(currentCreditNote));
-
-    expect(await mirroredCreditNoteInvoice()).toMatchObject({
-      subtotal: -3_400,
-      tax: -600,
-      creditNoteType: "refund",
-      issuedAt: new Date((CREATED_SECONDS + 60) * 1_000),
-    });
   });
 
   it("mirrors every credit note line when Stripe paginates the event", async () => {

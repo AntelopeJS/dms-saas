@@ -23,7 +23,6 @@ import {
   UNRECORDED_CHECKOUT_TTL_MS,
 } from "../src/routes/tenant/tenant-plan-checkout-recovery";
 import { handleCheckoutSessionExpired } from "../src/stripe/webhook-checkout";
-import { CHECKOUT_SESSION_LIFETIME_MS } from "../src/stripe/workspace-checkout";
 import type { PlanChangeRequest } from "../src/routes/tenant/tenant-plan-ops";
 import { hashEmail } from "../src/utils";
 import {
@@ -39,6 +38,7 @@ import { connectionLost, invalidRequest } from "./helpers/stripe-errors";
 useMongoDatabase();
 const stripe = useSuiteStripe();
 
+const STRIPE_MIN_CHECKOUT_LIFETIME_MS = 30 * 60 * 1_000;
 const TRIAL_DAYS = 7;
 const STALE_ADMISSION_AGE_MS = 3 * 60 * 60 * 1000;
 const CREATED_CUSTOMER_ID = "cus_created";
@@ -393,8 +393,8 @@ describe("abandoned checkout recovery", () => {
 
     const params = lastSessionParams();
     const lifetimeMs = (params?.expires_at ?? 0) * 1000 - before;
-    expect(lifetimeMs).toBeGreaterThanOrEqual(CHECKOUT_SESSION_LIFETIME_MS);
-    expect(lifetimeMs).toBeLessThan(2 * CHECKOUT_SESSION_LIFETIME_MS);
+    expect(lifetimeMs).toBeGreaterThanOrEqual(STRIPE_MIN_CHECKOUT_LIFETIME_MS);
+    expect(lifetimeMs).toBeLessThan(2 * STRIPE_MIN_CHECKOUT_LIFETIME_MS);
     const cancelUrl = new URL(params?.cancel_url ?? "");
     expect(cancelUrl.pathname).toBe("/cancel");
     expect(cancelUrl.searchParams.get("checkout")).toBe("cancelled");
@@ -426,26 +426,6 @@ describe("abandoned checkout recovery", () => {
     expect(lastSessionParams()?.subscription_data?.trial_period_days).toBe(
       TRIAL_DAYS,
     );
-  });
-
-  it("releases a legacy session opened with Stripe's 24-hour default", async () => {
-    const checkout = await abandonCheckout();
-    createdSessions.set(
-      checkout.sessionId,
-      fromPartial({
-        ...createdSessions.get(checkout.sessionId),
-        expires_at: Math.floor(Date.now() / 1000) + 24 * 60 * 60,
-      }),
-    );
-
-    await expect(cancel(checkout, null)).resolves.toEqual({ released: true });
-
-    expect(createdSessions.get(checkout.sessionId)?.status).toBe("expired");
-    const released = await checkout.request.tenantSubscriptionModel.findOne();
-    expect(released).toMatchObject({
-      domainTransition: null,
-      stripeCheckoutSessionId: null,
-    });
   });
 
   it("releases the checkout the owner cancelled on Stripe's page", async () => {

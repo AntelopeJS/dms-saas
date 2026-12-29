@@ -56,7 +56,7 @@ import { TrialIdentity } from "../src/workspaces/db/trial-identity.table";
 import { ProvisioningAttempt } from "../src/workspaces/db/provisioning-attempt.table";
 import { recordLegalAcceptance } from "../src/workspaces/legal-acceptance";
 import { beginProvisioningAttempt } from "../src/workspaces/provisioning-state";
-import type { WorkspaceProvisioningInput } from "../src/workspaces/provisioning";
+import type { WorkspaceProvisioningInput } from "../src/workspaces/provisioning-types";
 import { addTenantMember, createUser } from "./helpers/dms";
 import { useMongoDatabase } from "./helpers/mongo";
 import { PLAN } from "./helpers/registration";

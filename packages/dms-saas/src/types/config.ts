@@ -25,11 +25,6 @@ interface DmsSaasPublicScreensConfig {
 
 export type PublicScreenId = keyof DmsSaasPublicScreensConfig;
 
-/**
- * Whether public registration asks for a card: `required` always does,
- * `optional` lets the visitor skip it, `none` never shows the card step and
- * never calls Stripe. A registration without a card lands on the free plan.
- */
 export const REGISTRATION_PAYMENT_METHOD_POLICIES = [
   "required",
   "optional",
@@ -43,12 +38,11 @@ export type RegistrationPaymentMethodPolicy =
 export const DEFAULT_REGISTRATION_PAYMENT_METHOD_POLICY: RegistrationPaymentMethodPolicy =
   "required";
 
-/** Public registration flow settings. */
 interface DmsSaasRegistrationConfig {
   /**
    * Whether registration asks for a card. Defaults to `required`; `optional`
    * lets the visitor skip the card step, `none` never shows it and never
-   * calls Stripe.
+   * calls Stripe. A registration without a card lands on the free plan.
    */
   paymentMethod?: RegistrationPaymentMethodPolicy;
 }

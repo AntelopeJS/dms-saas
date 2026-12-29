@@ -10,7 +10,6 @@ import { beforeAll, describe, expect, it } from "vitest";
 import {
   type BillingDocumentStatus,
   type BillingDocumentType,
-  type Invoice,
   InvoiceModel,
   PlanModel,
 } from "../src/db";
@@ -57,11 +56,12 @@ interface DocumentSeed {
 async function insertDocument(
   tenantId: string,
   seed: DocumentSeed,
-): Promise<void> {
+): Promise<string> {
+  const id = randomUUID();
   const total = seed.total ?? 1_000;
   await GetModel(InvoiceModel, tenantId)
     .table.insert({
-      _id: randomUUID(),
+      _id: id,
       documentType: seed.documentType ?? "invoice",
       stripeInvoiceId: `in_${randomUUID()}`,
       stripeCreditNoteId: null,
@@ -75,43 +75,7 @@ async function insertDocument(
       createdAt: hoursAgo(seed.issued),
     })
     .run();
-}
-
-/** Every invoice of a workspace, credit notes left out, as read before the reads moved into the query. */
-async function previousInvoices(tenantId: string): Promise<Invoice[]> {
-  const rows = await GetModel(InvoiceModel, tenantId)
-    .table.filter((invoice) => invoice.key("documentType").eq("invoice"))
-    .run();
-  return rows
-    .map((row) => InvoiceModel.fromDatabase(row))
-    .filter((row): row is Invoice => row !== undefined);
-}
-
-/** The paid invoices summed per currency, as computed before. */
-async function previousPaidTotals(tenantIds: string[]) {
-  const invoices = (await Promise.all(tenantIds.map(previousInvoices))).flat();
-  const totals = new Map<string, number>();
-  for (const invoice of invoices) {
-    if (invoice.status !== "paid") continue;
-    const currency = (invoice.currency || "").toUpperCase();
-    totals.set(currency, (totals.get(currency) ?? 0) + invoice.total);
-  }
-  return [...totals].map(([currency, amount]) => ({ currency, amount }));
-}
-
-/** The revenue and last invoice date of a projection, as computed before. */
-async function previousProjection(tenantId: string) {
-  let totalRevenue = 0;
-  let lastInvoiceAt: Date | null = null;
-  for (const invoice of await previousInvoices(tenantId)) {
-    if (invoice.status === "paid") totalRevenue += invoice.amount;
-    const issuedAt = new Date(invoice.issuedAt);
-    if (!lastInvoiceAt || issuedAt > lastInvoiceAt) lastInvoiceAt = issuedAt;
-  }
-  const daysSinceLastInvoice = lastInvoiceAt
-    ? Math.floor((NOW.getTime() - lastInvoiceAt.getTime()) / (24 * HOUR))
-    : null;
-  return { totalRevenue, daysSinceLastInvoice };
+  return id;
 }
 
 interface WrittenEntry {
@@ -146,13 +110,15 @@ async function exportedInvoiceIds(tenantId: string): Promise<string[]> {
     .sort();
 }
 
-function byCurrency<T extends { currency: string }>(totals: T[]): T[] {
-  return [...totals].sort((a, b) => a.currency.localeCompare(b.currency));
-}
+const seededInvoiceIds = new Map<string, string[]>([
+  [BILLED, []],
+  [OTHER, []],
+  [EMPTY, []],
+]);
 
 beforeAll(async () => {
   await Promise.all([BILLED, OTHER, EMPTY].map(insertTenant));
-  await Promise.all([
+  const [b1, b2, b3, b4, b5, b6, b7, _creditNote, o1, o2] = await Promise.all([
     insertDocument(BILLED, { status: "paid", issued: 90, paid: 89 }),
     insertDocument(BILLED, { status: "paid", issued: 60, paid: 20 }),
     insertDocument(BILLED, {
@@ -188,22 +154,30 @@ beforeAll(async () => {
     }),
     insertDocument(OTHER, { status: "open", issued: 3 }),
   ]);
+  seededInvoiceIds.set(BILLED, [b1, b2, b3, b4, b5, b6, b7].sort());
+  seededInvoiceIds.set(OTHER, [o1, o2].sort());
 });
 
 describe("invoice reads moved into the query", () => {
-  it("sums the paid invoices per currency as the whole read did", async () => {
-    const tenants = [BILLED, OTHER, EMPTY];
-    expect(byCurrency(await sumPaidInvoices(tenants))).toEqual(
-      byCurrency(await previousPaidTotals(tenants)),
-    );
+  it("sums the paid invoices per currency", async () => {
+    expect(await sumPaidInvoices([BILLED, OTHER, EMPTY])).toEqual([
+      { currency: "EUR", amount: 6_000 },
+      { currency: "USD", amount: 2_500 },
+    ]);
   });
 
-  it("projects the revenue and last invoice as the whole read did", async () => {
+  it("projects the revenue and last invoice", async () => {
     const planModel = GetModel(PlanModel);
     const tenants = await GetModel(TenantModel).getAll();
     const together = await loadAllTenantProjections(planModel, NOW);
+    const expectedByTenant = new Map([
+      [BILLED, { totalRevenue: 6_196, daysSinceLastInvoice: 0 }],
+      [OTHER, { totalRevenue: 2_999, daysSinceLastInvoice: 0 }],
+      [EMPTY, { totalRevenue: 0, daysSinceLastInvoice: null }],
+    ]);
     for (const tenant of tenants) {
-      const expected = await previousProjection(tenant._id);
+      const expected = expectedByTenant.get(tenant._id);
+      if (!expected) throw new Error(`Unexpected tenant ${tenant._id}`);
       const alone = await loadWorkspaceProjection(tenant, planModel, NOW);
       expect(alone).toMatchObject(expected);
       expect(together.find(({ _id }) => _id === tenant._id)).toMatchObject(
@@ -214,18 +188,21 @@ describe("invoice reads moved into the query", () => {
 
   it("exports the invoices and no credit note", async () => {
     for (const tenantId of [BILLED, OTHER, EMPTY]) {
-      const expected = (await previousInvoices(tenantId))
-        .map(({ _id }) => _id)
-        .sort();
-      expect(await exportedInvoiceIds(tenantId)).toEqual(expected);
+      expect(await exportedInvoiceIds(tenantId)).toEqual(
+        seededInvoiceIds.get(tenantId),
+      );
     }
   });
 
   it("counts the invoices on the workspace tabs", async () => {
     const controller = new SaasWorkspaceDetailController();
-    for (const tenantId of [BILLED, OTHER, EMPTY]) {
+    for (const [tenantId, expected] of [
+      [BILLED, 7],
+      [OTHER, 2],
+      [EMPTY, 0],
+    ] as const) {
       const counts = await controller.tabCounts(OPERATOR, tenantId);
-      expect(counts.invoices).toBe((await previousInvoices(tenantId)).length);
+      expect(counts.invoices).toBe(expected);
     }
   });
 });

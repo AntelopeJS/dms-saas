@@ -1,25 +1,20 @@
-import { randomUUID } from "node:crypto";
-import { GetModel } from "@antelopejs/interface-database-decorators";
 import * as tenantAccess from "@antelopejs/interface-dms/tenant-access";
 import {
   observeTenantLifecycle,
   runTenantLifecycleOperation,
 } from "@antelopejs/interface-dms/tenant-lifecycle";
-import type { PlanChangePolicy } from "@antelopejs/interface-dms-saas/plan-changes";
 import { fromPartial } from "@total-typescript/shoehorn";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { registerSubscriptionAccessGate } from "../src/auth/subscription-access-gate";
-import { PlanModel, TenantSubscriptionModel } from "../src/db";
-import { internal } from "../src/implementations/dms-saas/plan-changes";
 import { scheduleGuardedFreeChange } from "../src/plan-changes/guarded-free";
 import { reconcileGuardedFreeChange } from "../src/plan-changes/guarded-landing";
-import { addTenantMember, createUser, implementWithDms } from "./helpers/dms";
+import { implementWithDms } from "./helpers/dms";
+import { seedPaidWorkspace, usePlanChangePolicy } from "./helpers/guarded-free";
 import { latch } from "./helpers/latch";
 import { useLifecycleConsumer } from "./helpers/lifecycle-consumer";
 import { useMongoDatabase } from "./helpers/mongo";
 import { implementNotificationCore } from "./helpers/notification-core";
 import { useSuiteStripe } from "./helpers/stripe";
-import { insertTenant } from "./helpers/workspaces";
 import { TenantLifecycleModel } from "@antelopejs/interface-dms/db/internal/tenantLifecycle.model";
 
 useMongoDatabase();
@@ -31,54 +26,11 @@ useLifecycleConsumer("guarded.concurrency", [
 ]);
 implementWithDms(tenantAccess, "implementations/dms/tenant-access.js");
 registerSubscriptionAccessGate();
-
-const validate = vi.fn<PlanChangePolicy["validatePlanChange"]>();
-
-beforeEach(() => {
-  validate.mockReset();
-  validate.mockResolvedValue([]);
-  internal.RegisterPlanChangePolicy.register("cloud", {
-    name: "cloud",
-    validatePlanChange: validate,
-  });
-});
+const validate = usePlanChangePolicy();
 
 async function dueFreeChange() {
-  const tenantId = randomUUID();
-  await insertTenant(tenantId);
-  await addTenantMember(tenantId, await createUser(), true);
-  const model = GetModel(TenantSubscriptionModel, tenantId);
-  const deadline = new Date(Math.floor(Date.now() / 1000) * 1000 + 60_000);
-  await model.insert({
-    _id: tenantId,
-    planId: "paid",
-    stripeSubscriptionId: "stripe-sub",
-    status: "active",
-    currentPeriodEnd: deadline,
-  });
-  let cancelled = false;
-  const retrieve = vi
-    .spyOn(stripe.write.subscriptions, "retrieve")
-    .mockImplementation(async () =>
-      fromPartial({
-        status: "active",
-        cancel_at_period_end: cancelled,
-        items: { data: [{ current_period_end: deadline.getTime() / 1000 }] },
-      }),
-    );
-  vi.spyOn(stripe.write.subscriptions, "update").mockImplementation(
-    async (_id, params) => {
-      cancelled = params?.cancel_at_period_end === true;
-      return fromPartial({});
-    },
-  );
-  const [targetId] = await GetModel(PlanModel).insert({
-    name: "Free",
-    price: 0,
-    maxMembers: 1,
-  });
-  const targetPlan = await GetModel(PlanModel).get(targetId);
-  if (!targetPlan) throw new Error("Missing plan");
+  const { tenantId, model, targetPlan, retrieve } =
+    await seedPaidWorkspace(stripe);
   await scheduleGuardedFreeChange(tenantId, targetPlan);
   const scheduled = await model.findOne();
   if (!scheduled?.guardedPlanChange) throw new Error("Missing schedule");

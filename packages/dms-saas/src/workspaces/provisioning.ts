@@ -46,7 +46,6 @@ import {
 import { isPlanOfferedTo } from "../plans/plan-audience";
 import Stripe from "stripe";
 import { isDefinitiveStripeRejection } from "../stripe/workspace-checkout";
-export { rollbackWorkspaceProvisioning } from "./provisioning-rollback";
 
 const HTTP_BAD_REQUEST = 400;
 const HTTP_NOT_FOUND = 404;
@@ -55,15 +54,6 @@ const ACTIVE_STATUS: TenantSubscriptionStatus = "active";
 const TRIALING_STATUS: TenantSubscriptionStatus = "trialing";
 const PENDING_PAYMENT_STATUS: TenantSubscriptionStatus = "pending_payment";
 
-export type {
-  CardDetails,
-  ProvisionedWorkspace,
-  WorkspaceAddressInput,
-  WorkspaceBillingProfile,
-  WorkspaceCustomerType,
-  WorkspaceProvisioningHandles,
-  WorkspaceProvisioningInput,
-} from "./provisioning-types";
 import type {
   CardDetails,
   ProvisionedWorkspace,

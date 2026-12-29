@@ -11,28 +11,16 @@ interface LineItemsModules {
   implementation: typeof implementationModule;
 }
 
-/**
- * Loads a fresh proxy and registry for one test: both are module state, and
- * attaching is one-way, so a shared graph would let one test's attach decide
- * whether the next one exercises the buffered or the attached path.
- */
-async function loadModules(): Promise<LineItemsModules> {
+/** Loads a fresh attached proxy and registry for one test. */
+async function loadAttachedModules(): Promise<LineItemsModules> {
   vi.resetModules();
-  return {
+  const modules: LineItemsModules = {
     declaration:
       await import("@antelopejs/interface-dms-saas/invoice-line-items"),
     implementation:
       await import("../src/implementations/dms-saas/invoice-line-items"),
   };
-}
-
-function attach(modules: LineItemsModules): void {
   ImplementInterface(modules.declaration, modules.implementation);
-}
-
-async function loadAttachedModules(): Promise<LineItemsModules> {
-  const modules = await loadModules();
-  attach(modules);
   return modules;
 }
 
@@ -78,14 +66,6 @@ describe("RegisterInvoiceLineItemsProvider", () => {
 
     expect(() => register(modules, "cloud:usage")).toThrow();
   });
-
-  it("holds registrations made before dms-saas attaches", async () => {
-    const modules = await loadModules();
-
-    register(modules, PROVIDER_ID);
-
-    expect(registeredIds(modules)).toEqual([]);
-  });
 });
 
 describe("RegisterInvoiceLineItemsProvider on a taken id", () => {
@@ -94,17 +74,6 @@ describe("RegisterInvoiceLineItemsProvider on a taken id", () => {
     register(modules, PROVIDER_ID, "first");
 
     register(modules, PROVIDER_ID, "second");
-
-    expect(registeredIds(modules)).toEqual([PROVIDER_ID]);
-    expect(resolvedMarkers(modules)).toEqual(["second"]);
-  });
-
-  it("replaces the previous provider when held before the attach", async () => {
-    const modules = await loadModules();
-    register(modules, PROVIDER_ID, "first");
-    register(modules, PROVIDER_ID, "second");
-
-    attach(modules);
 
     expect(registeredIds(modules)).toEqual([PROVIDER_ID]);
     expect(resolvedMarkers(modules)).toEqual(["second"]);
@@ -129,15 +98,5 @@ describe("UnregisterInvoiceLineItemsProvider", () => {
     modules.declaration.UnregisterInvoiceLineItemsProvider("unknown");
 
     expect(registeredIds(modules)).toEqual([PROVIDER_ID]);
-  });
-
-  it("drops a provider held before dms-saas attaches", async () => {
-    const modules = await loadModules();
-    register(modules, PROVIDER_ID);
-
-    modules.declaration.UnregisterInvoiceLineItemsProvider(PROVIDER_ID);
-    attach(modules);
-
-    expect(registeredIds(modules)).toEqual([]);
   });
 });

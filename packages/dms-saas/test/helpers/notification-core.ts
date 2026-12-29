@@ -21,7 +21,6 @@ export function implementNotificationCore(): NotificationCore {
   };
   ImplementInterface(notifications, {
     internal: {
-      SupportsIdempotency: async () => true,
       RegisterNotificationCategory: {
         register: () => undefined,
         unregister: () => undefined,

@@ -3,7 +3,7 @@ import { HTTPResult } from "@antelopejs/interface-api";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { fromPartial } from "@total-typescript/shoehorn";
 import Stripe from "stripe";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { planRow } from "./helpers/plan-row";
 import type { PlanMigration } from "../src/db";
 import {
@@ -43,8 +43,6 @@ let cancelSubscription: ReturnType<typeof stubCancellation>;
 beforeEach(() => {
   cancelSubscription = stubCancellation();
 });
-
-afterEach(() => vi.restoreAllMocks());
 
 /** Stripe refusals as stripe-node raises them: the request had no effect. */
 const STRIPE_REFUSALS = [

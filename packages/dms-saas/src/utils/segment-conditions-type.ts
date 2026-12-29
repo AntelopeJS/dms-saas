@@ -4,25 +4,14 @@ import {
   RegisterDataType,
 } from "@antelopejs/interface-dms/base/data-types";
 import { z } from "zod";
+import { SEGMENT_OPERATORS } from "../db";
 import { isString } from "./primitive-guards";
-
-const SEGMENT_OPERATOR_VALUES = [
-  "eq",
-  "neq",
-  "gt",
-  "gte",
-  "lt",
-  "lte",
-  "in",
-  "nin",
-  "contains",
-] as const;
 
 const conditionSchema: z.ZodType = z.lazy(() =>
   z.union([
     z.object({
       field: z.string(),
-      operator: z.enum(SEGMENT_OPERATOR_VALUES),
+      operator: z.enum(SEGMENT_OPERATORS),
       value: z.unknown(),
     }),
     z.object({
@@ -31,10 +20,7 @@ const conditionSchema: z.ZodType = z.lazy(() =>
       role: z.enum(["member", "owner"]).optional(),
       conditions: groupSchema,
     }),
-    z.object({
-      logical: z.enum(["and", "or"]),
-      conditions: z.array(conditionSchema),
-    }),
+    groupSchema,
   ]),
 );
 

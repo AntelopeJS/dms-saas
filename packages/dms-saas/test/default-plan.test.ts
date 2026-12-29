@@ -52,19 +52,9 @@ const BUSINESS_FREE = plan({
 });
 const CATALOGUE = [STARTER, PAID, BUSINESS_FREE, FREE];
 
-/** A table the suite empties between tests, read and written by id. */
-interface ClearableModel {
-  getAll(): PromiseLike<{ _id: string }[]>;
-  delete(id: string): Promise<number>;
-}
-
-async function clear(model: ClearableModel): Promise<void> {
-  for (const { _id } of await model.getAll()) await model.delete(_id);
-}
-
 /** Replaces the plan catalogue with `plans`. */
 async function publishCatalogue(plans: Plan[]): Promise<void> {
-  await clear(GetModel(PlanModel));
+  await GetModel(PlanModel).table.delete().run();
   await GetModel(PlanModel).insert(plans);
 }
 
@@ -109,8 +99,8 @@ async function recomputedTenants(): Promise<string[]> {
 async function resetCatalogue(): Promise<void> {
   await publishCatalogue(CATALOGUE);
   await resolveDefaultPlan();
-  await clear(GetModel(TenantModel));
-  await clear(GetModel(TenantBillingStateModel));
+  await GetModel(TenantModel).table.delete().run();
+  await GetModel(TenantBillingStateModel).table.delete().run();
 }
 
 beforeEach(resetCatalogue);

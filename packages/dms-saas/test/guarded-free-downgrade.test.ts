@@ -1,13 +1,9 @@
-import { randomUUID } from "node:crypto";
-import { GetModel } from "@antelopejs/interface-database-decorators";
 import { fromPartial } from "@total-typescript/shoehorn";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { PlanChangePolicy } from "@antelopejs/interface-dms-saas/plan-changes";
+import { describe, expect, it, vi } from "vitest";
 import {
   RegisterTenantLifecycleConsumer,
   type TenantLifecycleConsumer,
 } from "@antelopejs/interface-dms-saas/tenant-lifecycle";
-import { PlanModel, TenantSubscriptionModel } from "../src/db";
 import { workspaceSuspendedSubject } from "../src/notifications/subjects";
 import * as tenantAccess from "@antelopejs/interface-dms/tenant-access";
 import {
@@ -15,7 +11,6 @@ import {
   runTenantLifecycleOperation,
 } from "@antelopejs/interface-dms/tenant-lifecycle";
 import {
-  internal,
   GetTenantPlanConstraints,
   GetPlanChangeActivation,
 } from "../src/implementations/dms-saas/plan-changes";
@@ -32,14 +27,14 @@ import {
   cancelSubscriptionBilledOn,
   updateSubscriptionStatus,
 } from "../src/stripe/webhook-shared";
-import { prepareGuardedPlanChange } from "../src/plan-changes/guarded-state";
 import { defined } from "./helpers/defined";
-import { addTenantMember, createUser, implementWithDms } from "./helpers/dms";
+import { implementWithDms } from "./helpers/dms";
+import { seedPaidWorkspace, usePlanChangePolicy } from "./helpers/guarded-free";
+import { latch } from "./helpers/latch";
 import { implementNotificationCore } from "./helpers/notification-core";
 import { useLifecycleConsumer } from "./helpers/lifecycle-consumer";
 import { useMongoDatabase } from "./helpers/mongo";
 import { useSuiteStripe } from "./helpers/stripe";
-import { insertTenant } from "./helpers/workspaces";
 
 useMongoDatabase();
 const stripe = useSuiteStripe();
@@ -50,102 +45,25 @@ const lifecycle = useLifecycleConsumer("guarded.suite", [
 ]);
 implementWithDms(tenantAccess, "implementations/dms/tenant-access.js");
 registerSubscriptionAccessGate();
-
-const validate = vi.fn<PlanChangePolicy["validatePlanChange"]>();
-
-beforeEach(() => {
-  validate.mockReset();
-  validate.mockResolvedValue([]);
-  internal.RegisterPlanChangePolicy.register("cloud", {
-    name: "cloud",
-    validatePlanChange: validate,
-  });
-});
-
-async function fixture(prepare = true) {
-  const tenantId = randomUUID();
-  await insertTenant(tenantId);
-  const owner = await createUser();
-  await addTenantMember(tenantId, owner, true);
-  const model = GetModel(TenantSubscriptionModel, tenantId);
-  const deadline = new Date(Math.floor(Date.now() / 1000) * 1000 + 60_000);
-  await model.insert({
-    _id: tenantId,
-    planId: "paid",
-    stripeSubscriptionId: "stripe-sub",
-    status: "active",
-    currentPeriodEnd: deadline,
-  });
-  const read = async () => {
-    const subscription = await model.findOne();
-    if (!subscription) throw new Error("Missing fixture");
-    return subscription;
-  };
-  if (prepare)
-    await prepareGuardedPlanChange(model, await read(), {
-      operationId: randomUUID(),
-      policyName: "cloud",
-      targetPlanId: "free",
-      stripeSubscriptionId: "stripe-sub",
-      requestedAt: new Date(),
-      effectiveAt: deadline,
-      phase: "preparing",
-      barrierId: randomUUID(),
-      incompatibilities: [],
-    });
-  let cancelled = false;
-  const retrieve = vi
-    .spyOn(stripe.write.subscriptions, "retrieve")
-    .mockImplementation(async () =>
-      fromPartial({
-        status: "active",
-        cancel_at_period_end: cancelled,
-        items: { data: [{ current_period_end: deadline.getTime() / 1000 }] },
-      }),
-    );
-  const update = vi
-    .spyOn(stripe.write.subscriptions, "update")
-    .mockImplementation(async (_id, params) => {
-      cancelled = params?.cancel_at_period_end === true;
-      return fromPartial({});
-    });
-  const [targetId] = await GetModel(PlanModel).insert({
-    name: "Free",
-    price: 0,
-    maxMembers: 1,
-  });
-  const targetPlan = await GetModel(PlanModel).get(targetId);
-  if (!targetPlan) throw new Error("Missing plan");
-  return {
-    model,
-    read,
-    deadline,
-    tenantId,
-    ownerId: owner._id,
-    targetPlan,
-    retrieve,
-    update,
-  };
-}
+const validate = usePlanChangePolicy();
 
 describe("paid-to-Free orchestration with real inventory admission", () => {
   it("cannot emit Stripe after cancellation revokes a stalled validator", async () => {
-    const { tenantId, targetPlan, read, update } = await fixture(false);
-    let finishValidation!: () => void;
-    validate.mockImplementation(
-      () =>
-        new Promise<[]>((resolve) => {
-          finishValidation = () => resolve([]);
-        }),
-    );
+    const { tenantId, targetPlan, read, update } =
+      await seedPaidWorkspace(stripe);
+    const finishValidation = latch();
+    validate.mockImplementation(async () => {
+      await finishValidation.promise;
+      return [];
+    });
     const scheduled = scheduleGuardedFreeChange(tenantId, targetPlan);
     const rejected = expect(scheduled).rejects.toThrow("revision changed");
-    await vi.waitFor(() => expect(finishValidation).toBeTypeOf("function"));
+    await vi.waitFor(() => expect(validate).toHaveBeenCalled());
     await cancelGuardedFreeChange(tenantId);
     await runTenantLifecycleOperation(tenantId, async () => {
       expect((await GetTenantPlanConstraints(tenantId)).pendingPlan).toBeNull();
     });
-    finishValidation();
+    finishValidation.resolve();
     await rejected;
     expect(update).not.toHaveBeenCalled();
     expect((await read()).guardedPlanChange).toBeNull();
@@ -153,21 +71,17 @@ describe("paid-to-Free orchestration with real inventory admission", () => {
   });
 
   it("drains a pre-admitted writer before validation and rejects before Stripe mutation", async () => {
-    const { tenantId, targetPlan, read, update } = await fixture(false);
-    let finishWriter!: () => void;
-    let writerEntered!: () => void;
-    const entered = new Promise<void>((resolve) => {
-      writerEntered = resolve;
-    });
+    const { tenantId, targetPlan, read, update } =
+      await seedPaidWorkspace(stripe);
+    const finishWriter = latch();
+    const entered = latch();
     let inventoryCompatible = true;
     const writer = runTenantLifecycleOperation(tenantId, async () => {
-      writerEntered();
-      await new Promise<void>((resolve) => {
-        finishWriter = resolve;
-      });
+      entered.resolve();
+      await finishWriter.promise;
       inventoryCompatible = false;
     });
-    await entered;
+    await entered.promise;
     validate.mockImplementation(async () =>
       inventoryCompatible
         ? []
@@ -182,7 +96,7 @@ describe("paid-to-Free orchestration with real inventory admission", () => {
     await expect(
       runTenantLifecycleOperation(tenantId, async () => undefined),
     ).rejects.toThrow();
-    finishWriter();
+    finishWriter.resolve();
     await writer;
     await rejected;
     expect(update).not.toHaveBeenCalled();
@@ -192,7 +106,7 @@ describe("paid-to-Free orchestration with real inventory admission", () => {
 
   it("aborts and releases instead of scheduling Stripe when validation outlasts effectiveAt", async () => {
     const { tenantId, targetPlan, deadline, read, retrieve, update } =
-      await fixture(false);
+      await seedPaidWorkspace(stripe);
     const renewedPeriodEnd = deadline.getTime() / 1000 + 30 * 24 * 3600;
     retrieve.mockImplementation(async () =>
       fromPartial({
@@ -236,7 +150,8 @@ describe("paid-to-Free orchestration with real inventory admission", () => {
 
 describe("paid-to-Free orchestration with real inventory admission, Stripe in flight and landing", () => {
   it("does not hold inventory closed while Stripe is in flight or invert an ambiguous effect", async () => {
-    const { tenantId, targetPlan, read, update } = await fixture(false);
+    const { tenantId, targetPlan, read, update } =
+      await seedPaidWorkspace(stripe);
     update.mockImplementation(async () => {
       expect((await observeTenantLifecycle(tenantId)).barrierId).toBeNull();
       await runTenantLifecycleOperation(tenantId, async () => {
@@ -265,7 +180,7 @@ describe("paid-to-Free orchestration with real inventory admission, Stripe in fl
 
   it("retains paid pricing until the deadline and activates Free without a provider write", async () => {
     const { tenantId, targetPlan, model, read, retrieve, update } =
-      await fixture(false);
+      await seedPaidWorkspace(stripe);
     await scheduleGuardedFreeChange(tenantId, targetPlan);
     expect((await read()).planId).toBe("paid");
     const scheduled = await read();
@@ -331,7 +246,7 @@ describe("paid-to-Free orchestration with real inventory admission, Stripe in fl
 describe("paid-to-Free orchestration with real inventory admission, payment suspension and remediation", () => {
   it("preserves a payment suspension between the activation receipt and final CAS", async () => {
     const { tenantId, targetPlan, model, read, retrieve } =
-      await fixture(false);
+      await seedPaidWorkspace(stripe);
     await scheduleGuardedFreeChange(tenantId, targetPlan);
     const scheduled = await read();
     await model.update(scheduled._id, {
@@ -384,7 +299,7 @@ describe("paid-to-Free orchestration with real inventory admission, payment susp
 
   it("keeps an incompatible landing outside retention deletion and payment reactivation, then permits remediation", async () => {
     const { tenantId, ownerId, targetPlan, model, read, retrieve } =
-      await fixture(false);
+      await seedPaidWorkspace(stripe);
     await scheduleGuardedFreeChange(tenantId, targetPlan);
     const scheduled = await read();
     await model.update(scheduled._id, {

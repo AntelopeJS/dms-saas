@@ -1,13 +1,11 @@
-import { assert } from "@antelopejs/interface-api-util";
 import { Logging } from "@antelopejs/interface-core/logging";
-import { CROSS_INSTANCE } from "@antelopejs/interface-database";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import type { ConfirmDialogSerialized } from "@antelopejs/interface-dms/base";
-import { TenantMemberModel, TenantModel } from "@antelopejs/interface-dms/db";
+import { TenantModel } from "@antelopejs/interface-dms/db";
 import { type User, UserModel } from "@antelopejs/interface-dms/auth/db";
 import { syncSeatsAfterChange } from "../plans";
+import { loadWorkspaces, requireUser } from "./user-detail";
 
-const HTTP_NOT_FOUND = 404;
 const I18N = "$saas.users.platform_role";
 const NAME_SEPARATOR = ", ";
 
@@ -39,29 +37,6 @@ function displayName(user: Pick<User, "name" | "email">): string {
   return user.name || user.email;
 }
 
-async function workspacesOf(
-  userId: string,
-): Promise<{ owned: WorkspaceRef[]; member: WorkspaceRef[] }> {
-  const rows = await GetModel(
-    TenantMemberModel,
-    CROSS_INSTANCE,
-  ).listByUserWithTenantIds(userId);
-  const tenants = await GetModel(TenantModel).getMany(
-    rows.map((row) => row.tenantId),
-  );
-  const names = new Map(tenants.map((tenant) => [tenant._id, tenant.name]));
-  const refs = rows.map((row) => ({
-    tenantId: row.tenantId,
-    name: names.get(row.tenantId) ?? row.tenantId,
-    isOwner: !!row.member.isTenantOwner,
-  }));
-  const toRef = ({ tenantId, name }: WorkspaceRef) => ({ tenantId, name });
-  return {
-    owned: refs.filter((ref) => ref.isOwner).map(toRef),
-    member: refs.filter((ref) => !ref.isOwner).map(toRef),
-  };
-}
-
 /**
  * Who the user is to the platform and what a change of their platform role
  * would touch, as seen by `actorId`.
@@ -70,19 +45,21 @@ export async function loadPlatformRoleImpact(
   userId: string,
   actorId: string,
 ): Promise<PlatformRoleImpact> {
-  const userModel = GetModel(UserModel);
-  const user = await userModel.get(userId);
-  assert(user, HTTP_NOT_FOUND, "saas.errors.user.not_found");
+  const user = await requireUser(userId);
   const [workspaces, workspaceCount, admins] = await Promise.all([
-    workspacesOf(userId),
+    loadWorkspaces(userId),
     GetModel(TenantModel).table.count().run(),
-    userModel.getOwners(),
+    GetModel(UserModel).getOwners(),
   ]);
   return {
     user,
     isSelf: userId === actorId,
-    ownedWorkspaces: workspaces.owned.map((workspace) => workspace.name),
-    memberWorkspaces: workspaces.member,
+    ownedWorkspaces: workspaces
+      .filter((workspace) => workspace.isTenantOwner)
+      .map((workspace) => workspace.name),
+    memberWorkspaces: workspaces.filter(
+      (workspace) => !workspace.isTenantOwner,
+    ),
     workspaceCount,
     otherAdmins: admins
       .filter((admin) => admin._id !== userId)

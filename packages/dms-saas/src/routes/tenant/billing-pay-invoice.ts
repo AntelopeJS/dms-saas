@@ -37,9 +37,8 @@ export interface PayInvoiceResult {
 }
 
 /** Only an invoice still waiting for its money can be paid again. */
-export function isPayableInvoice(invoice: Invoice | undefined): boolean {
+export function isPayableInvoice(invoice: Invoice): boolean {
   return (
-    !!invoice &&
     invoice.documentType === INVOICE_DOCUMENT_TYPE &&
     invoice.status === PAYABLE_STATUS
   );

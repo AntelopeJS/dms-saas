@@ -9,6 +9,7 @@ import {
   dispatchWorkspaceLifecycle,
   reconcileWorkspaceLifecycleDeliveries,
 } from "../src/operator-actions/lifecycle-outbox";
+import { latch } from "./helpers/latch";
 import { useMongoDatabase } from "./helpers/mongo";
 
 const CONTENDERS = 12;
@@ -67,17 +68,7 @@ async function insertPendingDelivery(
 describe("lifecycle delivery concurrency with the MongoDB provider", () => {
   it("persists a terminal receipt under concurrent completion and rejects stale failure", async () => {
     const model = GetModel(LifecycleDeliveryModel);
-    const id = randomUUID();
-    await model.insert({
-      _id: id,
-      operationId: id,
-      tenantId: "tenant",
-      consumer: "consumer",
-      transition: "suspended",
-      status: "pending",
-      attemptCount: 0,
-      revision: randomUUID(),
-    });
+    const id = await insertPendingDelivery(model, "consumer");
     const delivery = await model.get(id);
     if (!delivery) throw new Error("Pending delivery is missing");
     await Promise.all(
@@ -131,13 +122,10 @@ describe("lifecycle delivery concurrency with the MongoDB provider", () => {
 describe("lifecycle delivery concurrency with the MongoDB provider", () => {
   it("delivers each pending delivery once across concurrent reconcile passes", async () => {
     const model = GetModel(LifecycleDeliveryModel);
-    let release = () => {};
-    const paused = new Promise<void>((resolve) => {
-      release = resolve;
-    });
+    const paused = latch();
     const consume = vi.fn(
       async (message: lifecycleInterface.TenantLifecycleMessage) => {
-        await paused;
+        await paused.promise;
         return { receiptId: message.operationId };
       },
     );
@@ -154,7 +142,7 @@ describe("lifecycle delivery concurrency with the MongoDB provider", () => {
     const first = reconcileWorkspaceLifecycleDeliveries();
     await vi.waitFor(() => expect(consume).toHaveBeenCalled());
     const second = reconcileWorkspaceLifecycleDeliveries();
-    release();
+    paused.resolve();
     await Promise.all([first, second]);
     await reconcileWorkspaceLifecycleDeliveries();
     const delivered = consume.mock.calls.map(

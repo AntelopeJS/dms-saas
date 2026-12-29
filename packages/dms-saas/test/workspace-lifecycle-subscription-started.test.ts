@@ -9,7 +9,7 @@ import type {
 import * as tenantLifecycleInterface from "@antelopejs/interface-dms-saas/tenant-lifecycle";
 import { RegisterTenantLifecycleConsumer } from "@antelopejs/interface-dms-saas/tenant-lifecycle";
 import { fromPartial } from "@total-typescript/shoehorn";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { registerAutomationNodes } from "../src/automation";
 import { TenantSubscriptionModel } from "../src/db";
 import * as tenantLifecycleImplementation from "../src/implementations/dms-saas/tenant-lifecycle";
@@ -68,8 +68,7 @@ beforeEach(async () => {
   vi.spyOn(stripe.write.invoices, "retrieve").mockImplementation(async () =>
     fromPartial({ status: invoiceStatus }),
   );
-  for (const { _id } of await GetModel(LifecycleDeliveryModel).getAll())
-    await GetModel(LifecycleDeliveryModel).delete(_id);
+  await GetModel(LifecycleDeliveryModel).table.delete().run();
   const now = new Date();
   await GetModel(TenantModel).delete("tenant-123");
   await GetModel(TenantModel).insert({
@@ -78,10 +77,6 @@ beforeEach(async () => {
     createdAt: now,
     updatedAt: now,
   });
-});
-
-afterEach(() => {
-  vi.restoreAllMocks();
 });
 
 describe("subscription-started from a provisioned workspace", () => {

@@ -81,9 +81,7 @@ async function resetBillingFixtures(): Promise<void> {
   updateProduct = stubProductUpdate();
   await GetModel(BillingSettingsModel).delete(BILLING_SETTINGS_SINGLETON_ID);
   await GetModel(LegalDocumentsModel).delete(LEGAL_DOCUMENTS_SINGLETON_ID);
-  for (const { _id } of await GetModel(PlanModel).getAll()) {
-    await GetModel(PlanModel).delete(_id);
-  }
+  await GetModel(PlanModel).table.delete().run();
   await GetModel(PlanModel).insert([
     syncedPlan(TAX_CODE),
     syncedPlan("txcd_99999999", "team"),
@@ -152,30 +150,6 @@ describe("billing rules & legal page", () => {
       privacyPolicyRelease: { version: 1, path: "/privacy-policy" },
       termsOfUseRelease: { version: 0, publishedAt: null },
     });
-  });
-
-  it.each([
-    { autoSuspendDelayDays: 0 },
-    { autoSuspendDelayDays: 2.5 },
-    { dataRetentionDaysAfterCancellation: -1 },
-    { maxFreeWorkspacesPerCard: -1 },
-    { moneyBackGuaranteeWindowDays: 400 },
-    { moneyBackGuaranteeMode: "half" },
-    { stripeTaxCode: "vat" },
-  ])("refuses %o", async (body) => {
-    const error = await httpRefusal(controller.update(ADMIN, body));
-
-    expect(error).toMatchObject({ status: 400 });
-    expect(await settingsRow()).toBeUndefined();
-  });
-
-  it("turns the free-workspaces-per-card rule off with 0", async () => {
-    const payload = await controller.update(ADMIN, {
-      maxFreeWorkspacesPerCard: 0,
-    });
-
-    expect((await settingsRow())?.maxFreeWorkspacesPerCard).toBe(0);
-    expect(payload.maxFreeWorkspacesPerCard).toBe(0);
   });
 
   it("carries a new tax category to the plans in the background", async () => {

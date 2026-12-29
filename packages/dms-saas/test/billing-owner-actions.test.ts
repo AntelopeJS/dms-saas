@@ -318,7 +318,6 @@ describe("pay invoice", () => {
     expect(isPayableInvoice(invoice({ documentType: "credit_note" }))).toBe(
       false,
     );
-    expect(isPayableInvoice(undefined)).toBe(false);
   });
 
   it("charges the default card for the invoice", async () => {
@@ -417,6 +416,7 @@ describe("subscription cancellation", () => {
     const period = {
       items: { data: [{ current_period_end: seconds(PERIOD_END) }] },
     };
+    const cancelAt = new Date("2026-11-15T00:00:00.000Z");
     expect(
       readScheduledCancellation(
         fromPartial<Stripe.Subscription>({
@@ -426,6 +426,15 @@ describe("subscription cancellation", () => {
         }),
       ),
     ).toEqual(PERIOD_END);
+    expect(
+      readScheduledCancellation(
+        fromPartial<Stripe.Subscription>({
+          ...period,
+          cancel_at_period_end: false,
+          cancel_at: seconds(cancelAt),
+        }),
+      ),
+    ).toEqual(cancelAt);
     expect(
       readScheduledCancellation(
         fromPartial<Stripe.Subscription>({

@@ -13,7 +13,7 @@ import { cancelWorkspaceCreated } from "../operator-actions/lifecycle-outbox";
 import { getStripeClient } from "../stripe";
 import { LegalAcceptanceModel } from "./db/legal-acceptance.model";
 import { getWorkspaceDeletionOperationId } from "./deletion";
-import type { WorkspaceProvisioningHandles } from "./provisioning";
+import type { WorkspaceProvisioningHandles } from "./provisioning-types";
 import { recordProvisioningState } from "./provisioning-state";
 
 /** Preserve recovery evidence and account ownership unless every cancellation and closure succeeds. */

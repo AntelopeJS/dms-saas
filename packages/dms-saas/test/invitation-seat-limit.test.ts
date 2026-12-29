@@ -137,11 +137,15 @@ async function joinAsMember(platformOwner: User, tenantId: string) {
   return controller.joinAsMember(platformOwner, tenantId);
 }
 
-async function acceptPendingInvite(tenantId: string, userId: string) {
+async function resolveOwnerInvite(
+  tenantId: string,
+  reason: "accepted" | "cancelled",
+  userId?: string,
+): Promise<void> {
   const [invite] = await pendingInvites(tenantId);
   if (!invite) throw new Error("Expected the invitation");
   await completeInviteResolution(
-    await decideInvite({ tenantId, invite, reason: "accepted", userId }),
+    await decideInvite({ tenantId, invite, reason, userId }),
   );
 }
 
@@ -280,7 +284,7 @@ describe("platform owners supporting a full workspace", () => {
 
   it("announces platform support apart from the members in the back-office", async () => {
     const { email, tenantId } = await createFreeWorkspace();
-    await acceptPendingInvite(tenantId, await insertUser(email));
+    await resolveOwnerInvite(tenantId, "accepted", await insertUser(email));
     await joinAsMember(await insertPlatformOwner(), tenantId);
     const overview = await new SaasWorkspaceDetailController().overview(
       operator,
@@ -380,7 +384,7 @@ describe("platform owners who are customers", () => {
       pendingInvites: 1,
       occupied: 1,
     });
-    await acceptPendingInvite(tenantId, userId);
+    await resolveOwnerInvite(tenantId, "accepted", userId);
 
     expect(await getSeatUsage(tenantId)).toEqual({
       members: 1,
@@ -410,7 +414,7 @@ describe("platform owners who are customers", () => {
   it("keeps the seat of a workspace owner later promoted to platform owner", async () => {
     const { email, tenantId } = await createFreeWorkspace();
     const userId = await insertUser(email);
-    await acceptPendingInvite(tenantId, userId);
+    await resolveOwnerInvite(tenantId, "accepted", userId);
 
     await GetModel(UserModel).update(userId, { owner: true });
 
@@ -476,18 +480,6 @@ describe("seats billed for invitations", () => {
       billedQuantities: () =>
         update.mock.calls.map(([, params]) => params?.items?.[0]?.quantity),
     };
-  }
-
-  async function resolveOwnerInvite(
-    tenantId: string,
-    reason: "accepted" | "cancelled",
-    userId?: string,
-  ): Promise<void> {
-    const [invite] = await pendingInvites(tenantId);
-    if (!invite) throw new Error("Expected the invitation");
-    await completeInviteResolution(
-      await decideInvite({ tenantId, invite, reason, userId }),
-    );
   }
 
   it("keeps billing one seat while the invitation is resent", async () => {

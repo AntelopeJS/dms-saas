@@ -1,37 +1,24 @@
 import { type ChildProcessWithoutNullStreams, spawn } from "node:child_process";
-import { randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
-import { GetModel } from "@antelopejs/interface-database-decorators";
 import * as tenantAccess from "@antelopejs/interface-dms/tenant-access";
 import {
   observeTenantLifecycle,
   runTenantLifecycleOperation,
 } from "@antelopejs/interface-dms/tenant-lifecycle";
-import type { PlanChangePolicy } from "@antelopejs/interface-dms-saas/plan-changes";
 import { fromPartial } from "@total-typescript/shoehorn";
-import {
-  beforeEach,
-  describe,
-  expect,
-  inject,
-  it,
-  onTestFinished,
-  vi,
-} from "vitest";
-import { PlanModel, TenantSubscriptionModel } from "../src/db";
-import { internal } from "../src/implementations/dms-saas/plan-changes";
+import { describe, expect, inject, it, onTestFinished } from "vitest";
 import { scheduleGuardedFreeChange } from "../src/plan-changes/guarded-free";
 import { reconcileGuardedFreeChange } from "../src/plan-changes/guarded-landing";
 import { ANY_DATE } from "./helpers/asymmetric-matchers";
 import { defined } from "./helpers/defined";
-import { addTenantMember, createUser, implementWithDms } from "./helpers/dms";
+import { implementWithDms } from "./helpers/dms";
+import { seedPaidWorkspace, usePlanChangePolicy } from "./helpers/guarded-free";
 import { useLifecycleConsumer } from "./helpers/lifecycle-consumer";
 import { useMongoDatabase, workerDatabase } from "./helpers/mongo";
 import { implementNotificationCore } from "./helpers/notification-core";
 import { useSuiteStripe } from "./helpers/stripe";
-import { insertTenant } from "./helpers/workspaces";
 
 const LEASE = { renewEveryMs: 200, staleAfterMs: 3000 };
 const SERVER = fileURLToPath(
@@ -46,18 +33,7 @@ useLifecycleConsumer("guarded.stopped-server", [
   "reactivation_requested",
 ]);
 implementWithDms(tenantAccess, "implementations/dms/tenant-access.js");
-
-const validate = vi.fn<PlanChangePolicy["validatePlanChange"]>();
-
-beforeEach(() => {
-  validate.mockReset();
-  validate.mockResolvedValue([]);
-  core.sendToUsers.mockClear();
-  internal.RegisterPlanChangePolicy.register("cloud", {
-    name: "cloud",
-    validatePlanChange: validate,
-  });
-});
+const validate = usePlanChangePolicy();
 
 /** Starts another server, in the middle of an inventory write in the workspace. */
 async function startWriting(
@@ -96,48 +72,13 @@ async function killWhileWriting(tenantId: string): Promise<void> {
   ).toHaveLength(1);
 }
 
-async function paidWorkspace() {
-  const tenantId = randomUUID();
-  await insertTenant(tenantId);
-  await addTenantMember(tenantId, await createUser(), true);
-  const model = GetModel(TenantSubscriptionModel, tenantId);
-  const periodEnd = new Date(Math.floor(Date.now() / 1000) * 1000 + 60_000);
-  await model.insert({
-    _id: tenantId,
-    planId: "paid",
-    stripeSubscriptionId: "stripe-sub",
-    status: "active",
-    currentPeriodEnd: periodEnd,
-  });
-  let cancelled = false;
-  const retrieve = vi
-    .spyOn(stripe.write.subscriptions, "retrieve")
-    .mockImplementation(async () =>
-      fromPartial({
-        status: "active",
-        cancel_at_period_end: cancelled,
-        items: { data: [{ current_period_end: periodEnd.getTime() / 1000 }] },
-      }),
-    );
-  const update = vi
-    .spyOn(stripe.write.subscriptions, "update")
-    .mockImplementation(async (_id, params) => {
-      cancelled = params?.cancel_at_period_end === true;
-      return fromPartial({});
-    });
-  const [planId] = await GetModel(PlanModel).insert({
-    name: "Free",
-    price: 0,
-    maxMembers: 1,
-  });
-  const free = defined(await GetModel(PlanModel).get(planId));
-  const read = async () => defined(await model.findOne());
-  return { tenantId, model, read, free, retrieve, update };
-}
-
 describe("a Free plan change after a server was killed in the middle of a write", () => {
   it("is scheduled with nobody acting, and refuses no write while it waits (fails when the dead write stays admitted, or when the wait holds the barrier)", async () => {
-    const { tenantId, free, read } = await paidWorkspace();
+    const {
+      tenantId,
+      targetPlan: free,
+      read,
+    } = await seedPaidWorkspace(stripe);
     await killWhileWriting(tenantId);
 
     const outcomes = await Promise.allSettled([
@@ -162,7 +103,13 @@ describe("a Free plan change after a server was killed in the middle of a write"
   });
 
   it("lands without telling the owners it is blocked (fails when only the scheduling retires the dead write)", async () => {
-    const { tenantId, free, model, read, retrieve } = await paidWorkspace();
+    const {
+      tenantId,
+      targetPlan: free,
+      model,
+      read,
+      retrieve,
+    } = await seedPaidWorkspace(stripe);
     await scheduleGuardedFreeChange(tenantId, free);
     const scheduled = await read();
     await model.update(scheduled._id, {
@@ -186,7 +133,12 @@ describe("a Free plan change after a server was killed in the middle of a write"
 
 describe("a Free plan change while another server writes", () => {
   it("is refused however long the write takes, then scheduled once it finished (fails when an old write counts as a dead one)", async () => {
-    const { tenantId, free, read, update } = await paidWorkspace();
+    const {
+      tenantId,
+      targetPlan: free,
+      read,
+      update,
+    } = await seedPaidWorkspace(stripe);
     const server = await startWriting(tenantId);
     await delay(LEASE.staleAfterMs + 500);
 

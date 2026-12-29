@@ -8,6 +8,8 @@ export * from "./invitations";
 export * from "./legal-acceptance";
 export * from "./my-workspaces";
 export * from "./provisioning";
+export * from "./provisioning-rollback";
+export * from "./provisioning-types";
 export * from "./registration-extras";
 export * from "./self-serve-creation";
 export * from "./suspension";

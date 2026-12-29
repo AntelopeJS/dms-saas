@@ -341,10 +341,7 @@ export class SaasWorkspacesAdminController extends Controller(
       planId ? await this.planModel.get(planId) : undefined,
       tenantId,
     );
-    const freeUntil = parseFutureDate(
-      body.freeUntil,
-      "saas.errors.workspace_create.free_until_past",
-    );
+    const freeUntil = parseFutureDate(body.freeUntil);
     await runJournaled(
       { tenantId, actor: { id: user._id, email: user.email }, details: {} },
       {

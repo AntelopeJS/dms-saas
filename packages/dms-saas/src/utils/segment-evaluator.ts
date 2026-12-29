@@ -5,12 +5,7 @@ import type {
   SegmentWorkspaceRef,
 } from "../db";
 import { findAnySegmentField, type SegmentValueKind } from "./segment-fields";
-import {
-  isBoolean,
-  isNumber,
-  isObjectOrNull,
-  isString,
-} from "./primitive-guards";
+import { isBoolean, isNumber, isString } from "./primitive-guards";
 import { ownValue } from "./own-value";
 import { MS_PER_DAY } from "./time";
 
@@ -42,43 +37,21 @@ export type ProjectionRecord = { [field: string]: ProjectionValue };
 export function isSegmentGroup(
   node: SegmentNode,
 ): node is SegmentConditionGroup {
-  return (
-    isObjectOrNull(node) &&
-    node !== null &&
-    "logical" in node &&
-    node.logical !== undefined
-  );
+  return "logical" in node && node.logical !== undefined;
 }
 
 /** Whether a node is a condition on the user's workspaces. */
 export function isSegmentWorkspaceRef(
   node: SegmentNode,
 ): node is SegmentWorkspaceRef {
-  return (
-    isObjectOrNull(node) &&
-    node !== null &&
-    "kind" in node &&
-    node.kind === "workspaceRef"
-  );
+  return "kind" in node && node.kind === "workspaceRef";
 }
 
 function getFieldValue(
   target: ProjectionRecord,
   path: string,
 ): ProjectionValue {
-  if (Object.hasOwn(target, path)) return target[path];
-  return path
-    .split(".")
-    .reduce<ProjectionValue>(
-      (acc, key) =>
-        acc &&
-        isObjectOrNull(acc) &&
-        !(acc instanceof Date) &&
-        !Array.isArray(acc)
-          ? acc[key]
-          : undefined,
-      target,
-    );
+  return Object.hasOwn(target, path) ? target[path] : undefined;
 }
 
 /** A date rule names a day: dates compare by their day in UTC, not their time. */

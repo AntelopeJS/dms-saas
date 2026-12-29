@@ -3,7 +3,10 @@ import { GetModel } from "@antelopejs/interface-database-decorators";
 import { TenantMemberModel } from "@antelopejs/interface-dms/db";
 import type { TenantBillingInfo } from "../db";
 import { TenantBillingInfoModel } from "../db";
-import type { CardDetails, WorkspaceBillingProfile } from "./provisioning";
+import type {
+  CardDetails,
+  WorkspaceBillingProfile,
+} from "./provisioning-types";
 
 const DEFAULT_CUSTOMER_TYPE = "individual" as const;
 
@@ -56,6 +59,16 @@ export function orderTenantIdsByPreference(
   ];
 }
 
+export async function listOwnedTenantIds(userId: string): Promise<string[]> {
+  const memberships = await GetModel(
+    TenantMemberModel,
+    CROSS_INSTANCE,
+  ).listByUserWithTenantIds(userId);
+  return memberships
+    .filter((membership) => membership.member.isTenantOwner)
+    .map((membership) => membership.tenantId);
+}
+
 /**
  * Self-serve creation never asks for a billing identity again: it reuses the
  * one the user already has (Stripe automatic tax needs a country), and falls
@@ -69,14 +82,8 @@ export async function resolveBillingProfileForNewWorkspace(
   card: CardDetails,
   preferredTenantId?: string,
 ): Promise<WorkspaceBillingProfile> {
-  const memberships = await GetModel(
-    TenantMemberModel,
-    CROSS_INSTANCE,
-  ).listByUserWithTenantIds(userId);
   const orderedTenantIds = orderTenantIdsByPreference(
-    memberships
-      .filter((membership) => membership.member.isTenantOwner)
-      .map((membership) => membership.tenantId),
+    await listOwnedTenantIds(userId),
     preferredTenantId,
   );
   const billingInfo = await findUsableBillingInfo(orderedTenantIds);

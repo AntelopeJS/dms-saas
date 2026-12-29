@@ -1,5 +1,10 @@
 import { type Answer, expect, type Journey, test } from "./journeys/journey.ts";
-import { createPlan, fixture, register } from "./journeys/saas.ts";
+import {
+  createPlan,
+  fixture,
+  register,
+  type Visitor,
+} from "./journeys/saas.ts";
 import { NON_EMPTY_STRING } from "./helpers/asymmetric-matchers.ts";
 
 /** Calls one billing function of @antelopejs/interface-dms-saas through the playground, as a consuming module does. */
@@ -39,16 +44,7 @@ test("the-billing-reads-answer-absent-for-a-free-and-a-gifted-workspace", async 
     stripeCustomerId: "cus_iface",
     stripeSubscriptionId: "sub_iface",
   });
-  const scope = ({
-    tenantId,
-    userId,
-  }: {
-    tenantId: string;
-    userId: string;
-  }) => ({
-    tenantId,
-    userId,
-  });
+  const scope = ({ tenantId, userId }: Visitor) => ({ tenantId, userId });
 
   const freeBalance = await call(journey, "balance", scope(free));
   expect

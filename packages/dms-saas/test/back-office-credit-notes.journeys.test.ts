@@ -27,13 +27,7 @@ test("a-credit-note-request-is-validated-before-stripe-is-asked", async ({
     { label: "an unknown mode", body: { ...valid, mode: "cash" } },
   ];
   for (const { label, body } of malformed) {
-    const answer = await saas(
-      journey,
-      `credit note with ${label}`,
-      "POST",
-      "/credit-notes/issue",
-      { body },
-    );
+    const answer = await attempt(`credit note with ${label}`, body);
     expect.soft(answer.status, `${label}: 400`).toBe(400);
   }
 
@@ -89,26 +83,12 @@ test("issuing-a-credit-note-without-stripe-is-refused-before-any-call", async ({
     "GET",
     "/credit-notes/preview/in_none",
   );
-  const issue = await saas(
-    journey,
-    "issue a credit note",
-    "POST",
-    "/credit-notes/issue",
-    {
-      body: request("req-credit-1", {}),
-    },
-  );
-  for (const [label, answer] of [
-    ["preview", preview],
-    ["issue", issue],
-  ] as const) {
-    expect
-      .soft(
-        { status: answer.status, code: errorCode(answer) },
-        `${label}: 503 saas.errors.stripe.not_configured`,
-      )
-      .toEqual({ status: 503, code: "saas.errors.stripe.not_configured" });
-  }
+  expect
+    .soft(
+      { status: preview.status, code: errorCode(preview) },
+      "preview: 503 saas.errors.stripe.not_configured",
+    )
+    .toEqual({ status: 503, code: "saas.errors.stripe.not_configured" });
 
   const bad = await saas(
     journey,

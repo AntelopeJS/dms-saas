@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { fromPartial } from "@total-typescript/shoehorn";
 import type Stripe from "stripe";
-import { afterEach, expect, it, vi } from "vitest";
+import { expect, it, vi } from "vitest";
 import { type TenantSubscription, TenantSubscriptionModel } from "../src/db";
 import {
   applyPendingFreePlanOnCancellation,
@@ -16,8 +16,6 @@ import { insertTenant } from "./helpers/workspaces";
 
 useMongoDatabase();
 const stripe = useSuiteStripe();
-
-afterEach(() => vi.restoreAllMocks());
 
 const RENEWAL = new Date("2027-02-01T00:00:00.000Z");
 
