@@ -49,19 +49,9 @@ export type OperatorActionEffect = (
   action: OperatorAction,
 ) => Promise<OperatorActionSuccess>;
 
-type CanonicalValue =
-  | null
-  | boolean
-  | number
-  | string
-  | CanonicalValue[]
-  | CanonicalRecord;
-
-interface CanonicalRecord {
-  [key: string]: CanonicalValue;
-}
-
-function canonicalize(value: OperatorActionDetailValue): CanonicalValue {
+function canonicalize(
+  value: OperatorActionDetailValue,
+): OperatorActionDetailValue {
   if (
     value === null ||
     isBoolean(value) ||

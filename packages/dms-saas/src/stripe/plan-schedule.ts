@@ -1,7 +1,7 @@
 import type Stripe from "stripe";
 import { stripeSecondsToDate } from "../utils/time";
 import { getStripeClient } from "./client";
-import { readSubscriptionPeriodEnd } from "./payload-shapes";
+import { readStripeId, readSubscriptionPeriodEnd } from "./payload-shapes";
 import { isString } from "../utils/primitive-guards";
 
 const RELEASE_END_BEHAVIOR = "release" as const;
@@ -129,13 +129,6 @@ export async function setSubscriptionCancelAtPeriodEnd(
   return readSubscriptionPeriodEnd(updated);
 }
 
-function toScheduleId(
-  schedule: string | Stripe.SubscriptionSchedule | null,
-): string | null {
-  if (isString(schedule)) return schedule;
-  return schedule?.id ?? null;
-}
-
 /**
  * Clears whatever pending state the subscription actually carries on Stripe —
  * attached schedule and end-of-cycle cancellation alike. Reading the
@@ -149,7 +142,7 @@ export async function resetSubscriptionPendingState(
   const stripe = getStripeClient();
   const subscription =
     await stripe.subscriptions.retrieve(stripeSubscriptionId);
-  const scheduleId = toScheduleId(subscription.schedule);
+  const scheduleId = readStripeId(subscription.schedule);
   if (scheduleId) await releaseSubscriptionSchedule(scheduleId);
   if (subscription.cancel_at_period_end) {
     await setSubscriptionCancelAtPeriodEnd(stripeSubscriptionId, false);

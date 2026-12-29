@@ -288,7 +288,6 @@ export async function retryBillingEmails(): Promise<void> {
  * notification is already stored.
  */
 export function queueBillingEmails(event: BillingEmailEvent): void {
-  if (!areBillingEmailsEnabled()) return;
   void deliverBillingEmails(event).catch((error: unknown) => {
     Logging.Error(
       `${LOG_PREFIX} ${event.subjectId} of ${event.tenantId} needs a look`,

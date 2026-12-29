@@ -117,7 +117,6 @@ const LOSS_STATES: ReadonlySet<BillingState> = new Set([
   "suspended",
   "cancelled",
 ]);
-const LOSS_HOLDING_STATES: ReadonlySet<BillingState> = new Set(["suspended"]);
 
 const OWNER_STATUS_BY_INVITATION: Record<
   InvitationStatus,
@@ -199,7 +198,7 @@ function resolvePreviousMrr(inputs: DirectoryInputs): number {
   if (!existing) return lastPaidMrr(inputs);
   if (existing.billingState === billingState) return existing.previousMrrMinor;
   if (existing.mrrMinor > 0) return existing.mrrMinor;
-  if (!LOSS_HOLDING_STATES.has(existing.billingState)) return 0;
+  if (existing.billingState !== "suspended") return 0;
   return existing.previousMrrMinor;
 }
 

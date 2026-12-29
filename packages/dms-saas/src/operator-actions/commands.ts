@@ -108,12 +108,8 @@ function hasEligibleStripeSubscription(
   );
 }
 
-function actorOf(user: User): OperatorActor {
-  return { id: user._id, email: user.email };
-}
-
 export function operatorActorOf(user: User): OperatorActor {
-  return actorOf(user);
+  return { id: user._id, email: user.email };
 }
 
 function mergeDetails(

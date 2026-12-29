@@ -12,38 +12,16 @@ const SaasCategory = NotificationCategory("saas", {
   togglePermission: "default",
 });
 
-const SUBJECT_KEYS = {
-  planMigrated: "saas.notifications.subjects.plan_migrated",
-  trialEndingSoon: "saas.notifications.subjects.trial_ending_soon",
-  trialEndedBlocked: "saas.notifications.subjects.trial_ended_blocked",
-  paymentFailed: "saas.notifications.subjects.payment_failed",
-  workspaceSuspended: "saas.notifications.subjects.workspace_suspended",
-  subscriptionCancelled: "saas.notifications.subjects.subscription_cancelled",
-  creditNoteIssued: "saas.notifications.subjects.credit_note_issued",
-  refundProcessed: "saas.notifications.subjects.refund_processed",
-  platformOwnerAdded: "saas.notifications.subjects.platform_owner_added",
-  platformOwnerRemoved: "saas.notifications.subjects.platform_owner_removed",
-  freeWorkspaceExpired: "saas.notifications.subjects.free_workspace_expired",
-  freeWorkspaceEndingSoon:
-    "saas.notifications.subjects.free_workspace_ending_soon",
-  workspaceReactivated: "saas.notifications.subjects.workspace_reactivated",
-  seatOverage: "saas.notifications.subjects.seat_overage",
-  complimentaryAccessGranted:
-    "saas.notifications.subjects.complimentary_access_granted",
-  automation: "saas.notifications.subjects.automation",
-  invitationEmailFailed: "saas.notifications.subjects.invitation_email_failed",
-} as const;
-
 export const planMigratedSubject = NotificationSubject("saas.plan_migrated", {
   category: SaasCategory,
-  labelKey: SUBJECT_KEYS.planMigrated,
+  labelKey: "saas.notifications.subjects.plan_migrated",
   togglePermission: "default",
 });
 export const trialEndingSoonSubject = NotificationSubject(
   "saas.trial_ending_soon",
   {
     category: SaasCategory,
-    labelKey: SUBJECT_KEYS.trialEndingSoon,
+    labelKey: "saas.notifications.subjects.trial_ending_soon",
     togglePermission: "default",
   },
 );
@@ -51,20 +29,20 @@ export const trialEndedBlockedSubject = NotificationSubject(
   "saas.trial_ended_blocked",
   {
     category: SaasCategory,
-    labelKey: SUBJECT_KEYS.trialEndedBlocked,
+    labelKey: "saas.notifications.subjects.trial_ended_blocked",
     togglePermission: "forbidden",
   },
 );
 export const paymentFailedSubject = NotificationSubject("saas.payment_failed", {
   category: SaasCategory,
-  labelKey: SUBJECT_KEYS.paymentFailed,
+  labelKey: "saas.notifications.subjects.payment_failed",
   togglePermission: "forbidden",
 });
 export const workspaceSuspendedSubject = NotificationSubject(
   "saas.workspace_suspended",
   {
     category: SaasCategory,
-    labelKey: SUBJECT_KEYS.workspaceSuspended,
+    labelKey: "saas.notifications.subjects.workspace_suspended",
     togglePermission: "forbidden",
   },
 );
@@ -72,7 +50,7 @@ export const freeWorkspaceExpiredSubject = NotificationSubject(
   "saas.free_workspace_expired",
   {
     category: SaasCategory,
-    labelKey: SUBJECT_KEYS.freeWorkspaceExpired,
+    labelKey: "saas.notifications.subjects.free_workspace_expired",
     togglePermission: "forbidden",
   },
 );
@@ -80,7 +58,7 @@ export const freeWorkspaceEndingSoonSubject = NotificationSubject(
   "saas.free_workspace_ending_soon",
   {
     category: SaasCategory,
-    labelKey: SUBJECT_KEYS.freeWorkspaceEndingSoon,
+    labelKey: "saas.notifications.subjects.free_workspace_ending_soon",
     togglePermission: "default",
   },
 );
@@ -88,7 +66,7 @@ export const subscriptionCancelledSubject = NotificationSubject(
   "saas.subscription_cancelled",
   {
     category: SaasCategory,
-    labelKey: SUBJECT_KEYS.subscriptionCancelled,
+    labelKey: "saas.notifications.subjects.subscription_cancelled",
     togglePermission: "forbidden",
   },
 );
@@ -96,7 +74,7 @@ export const creditNoteIssuedSubject = NotificationSubject(
   "saas.credit_note_issued",
   {
     category: SaasCategory,
-    labelKey: SUBJECT_KEYS.creditNoteIssued,
+    labelKey: "saas.notifications.subjects.credit_note_issued",
     togglePermission: "default",
   },
 );
@@ -104,7 +82,7 @@ export const refundProcessedSubject = NotificationSubject(
   "saas.refund_processed",
   {
     category: SaasCategory,
-    labelKey: SUBJECT_KEYS.refundProcessed,
+    labelKey: "saas.notifications.subjects.refund_processed",
     togglePermission: "default",
   },
 );
@@ -112,7 +90,7 @@ export const platformOwnerAddedSubject = NotificationSubject(
   "saas.platform_owner_added",
   {
     category: SaasCategory,
-    labelKey: SUBJECT_KEYS.platformOwnerAdded,
+    labelKey: "saas.notifications.subjects.platform_owner_added",
     togglePermission: "default",
   },
 );
@@ -120,7 +98,7 @@ export const platformOwnerRemovedSubject = NotificationSubject(
   "saas.platform_owner_removed",
   {
     category: SaasCategory,
-    labelKey: SUBJECT_KEYS.platformOwnerRemoved,
+    labelKey: "saas.notifications.subjects.platform_owner_removed",
     togglePermission: "default",
   },
 );
@@ -128,20 +106,20 @@ export const workspaceReactivatedSubject = NotificationSubject(
   "saas.workspace_reactivated",
   {
     category: SaasCategory,
-    labelKey: SUBJECT_KEYS.workspaceReactivated,
+    labelKey: "saas.notifications.subjects.workspace_reactivated",
     togglePermission: "default",
   },
 );
 export const seatOverageSubject = NotificationSubject("saas.seat_overage", {
   category: SaasCategory,
-  labelKey: SUBJECT_KEYS.seatOverage,
+  labelKey: "saas.notifications.subjects.seat_overage",
   togglePermission: "default",
 });
 export const complimentaryAccessGrantedSubject = NotificationSubject(
   "saas.complimentary_access_granted",
   {
     category: SaasCategory,
-    labelKey: SUBJECT_KEYS.complimentaryAccessGranted,
+    labelKey: "saas.notifications.subjects.complimentary_access_granted",
     togglePermission: "default",
   },
 );
@@ -150,7 +128,7 @@ export const invitationEmailFailedSubject = NotificationSubject(
   "saas.invitation_email_failed",
   {
     category: SaasCategory,
-    labelKey: SUBJECT_KEYS.invitationEmailFailed,
+    labelKey: "saas.notifications.subjects.invitation_email_failed",
     togglePermission: "forbidden",
   },
 );
@@ -158,7 +136,7 @@ export const automationNotificationSubject = NotificationSubject(
   "saas.automation",
   {
     category: SaasCategory,
-    labelKey: SUBJECT_KEYS.automation,
+    labelKey: "saas.notifications.subjects.automation",
     togglePermission: "default",
   },
 );

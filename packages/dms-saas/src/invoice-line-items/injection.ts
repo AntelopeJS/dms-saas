@@ -42,11 +42,6 @@ export interface InvoiceInjectionTarget {
   context: InvoiceLineItemsContext;
 }
 
-interface ProviderResolution {
-  lineItems: InvoiceLineItem[];
-  failures: number;
-}
-
 /** A cycle renewal draft: the only invoice usage lines are injected into. */
 export function canInjectIntoInvoice(invoice: Stripe.Invoice): boolean {
   if (invoice.billing_reason !== CYCLE_RENEWAL_BILLING_REASON) return false;
@@ -90,29 +85,28 @@ export async function buildInjectionTarget(
 }
 
 /**
- * Run one provider for a quote, turning a throw — or an answer other than
- * `ready`, which a quote cannot wait for — into a logged failure count.
+ * Run one provider for a quote, returning `null` on a throw or any answer
+ * other than `ready`, which a quote cannot wait for.
  */
 export async function resolveProviderLineItems(
   provider: InvoiceLineItemsProvider,
   context: InvoiceLineItemsContext,
-): Promise<ProviderResolution> {
+): Promise<InvoiceLineItem[] | null> {
   try {
     const resolution = normalizeInvoiceLineItemsResolution(
       await provider.resolve(context),
     );
-    if (resolution.status === "ready")
-      return { lineItems: resolution.lines, failures: 0 };
+    if (resolution.status === "ready") return resolution.lines;
     Logging.Info(
       `${LOG_PREFIX} provider '${provider.id}' is ${resolution.status} on invoice ${context.invoiceId}: ${resolution.reason}`,
     );
-    return { lineItems: [], failures: 1 };
+    return null;
   } catch (error) {
     Logging.Error(
       `${LOG_PREFIX} provider '${provider.id}' failed on invoice ${context.invoiceId}`,
       error,
     );
-    return { lineItems: [], failures: 1 };
+    return null;
   }
 }
 

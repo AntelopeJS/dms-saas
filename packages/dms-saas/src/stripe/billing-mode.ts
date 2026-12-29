@@ -1,8 +1,3 @@
-/** How Stripe computes a subscription's prorations and invoices. */
-interface SubscriptionBillingMode {
-  type: "classic";
-}
-
 /**
  * Since API version 2025-09-30.clover a new subscription defaults to the
  * `flexible` billing mode, which never resets the billing cycle anchor on a
@@ -12,6 +7,6 @@ interface SubscriptionBillingMode {
  * `classic`, and its plan-change flows rely on that, so new ones stay
  * `classic` too. A subscription's mode cannot be moved back to `classic`.
  */
-export const SUBSCRIPTION_BILLING_MODE: SubscriptionBillingMode = {
+export const SUBSCRIPTION_BILLING_MODE = {
   type: "classic",
-};
+} as const;

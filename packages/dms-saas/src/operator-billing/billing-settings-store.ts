@@ -14,17 +14,9 @@ const DEFAULT_MONEY_BACK_WINDOW_DAYS = 14;
 const DEFAULT_REFUND_MODE: RefundProrataMode = "full";
 
 /** The billing rules the Billing rules & legal page edits. */
-export type BillingRules = Pick<
+export type BillingRules = Omit<
   BillingSettings,
-  | "autoSuspendEnabled"
-  | "autoSuspendDelayDays"
-  | "dataRetentionDaysAfterCancellation"
-  | "maxFreeWorkspacesPerCard"
-  | "moneyBackGuaranteeEnabled"
-  | "moneyBackGuaranteeWindowDays"
-  | "moneyBackGuaranteeMode"
-  | "autoProrataOnCancelEnabled"
-  | "stripeTaxCode"
+  "_id" | "plansSyncedAt" | "updatedAt"
 >;
 
 /**
@@ -55,11 +47,7 @@ function defaultBillingSettings(now: Date): BillingSettings {
   };
 }
 
-/**
- * Writes the default settings once, so the row exists before anyone saves.
- *
- * @param model The billing settings model
- */
+/** Writes the default settings once, so the row exists before anyone saves. */
 export async function ensureBillingSettingsRow(
   model: BillingSettingsModel = GetModel(BillingSettingsModel),
 ): Promise<void> {
@@ -74,8 +62,6 @@ export async function ensureBillingSettingsRow(
 /**
  * The billing settings: the saved row, written with the defaults on start.
  * The defaults stand in only until that first write lands.
- *
- * @param model The billing settings model
  */
 export async function loadBillingSettings(
   model: BillingSettingsModel = GetModel(BillingSettingsModel),

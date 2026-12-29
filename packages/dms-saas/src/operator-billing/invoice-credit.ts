@@ -74,7 +74,6 @@ export interface LoadedInvoice {
  * Reads an invoice across workspaces, refusing a credit-note projection row.
  *
  * @param invoiceModel Cross-instance invoice model
- * @param invoiceId Row id of the invoice
  */
 export async function loadInvoice(
   invoiceModel: InvoiceModel,
@@ -125,8 +124,6 @@ function creditedAmount(
 /**
  * What can still be credited on the invoice, read from the mirror and from
  * Stripe: the status Stripe reports now, the credits both know of.
- *
- * @param loaded The invoice and its workspace
  */
 export async function resolveCreditAllowance(loaded: LoadedInvoice): Promise<{
   allowance: CreditAllowance;
@@ -194,8 +191,6 @@ async function workspaceContext(tenantId: string) {
 /**
  * The credit note dialog's data: the invoice, what was credited and what is
  * left, the card a refund goes back to and when a balance credit is used.
- *
- * @param loaded The invoice and its workspace
  */
 export async function buildCreditNotePreview(
   loaded: LoadedInvoice,

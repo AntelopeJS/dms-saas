@@ -27,13 +27,11 @@ const MODES_BY_STATUS: Partial<
   open: ["reduce_amount_due"],
 };
 
-const BLOCK_REASON_BY_STATUS: Partial<
-  Record<CreditableStatus, CreditBlockReason>
-> = {
-  draft: "draft",
-  void: "void",
-  uncollectible: "uncollectible",
-};
+const BLOCK_REASON_BY_STATUS = new Map<CreditableStatus, CreditBlockReason>([
+  ["draft", "draft"],
+  ["void", "void"],
+  ["uncollectible", "uncollectible"],
+]);
 
 const ISSUED_CREDIT_NOTE_STATUS = "issued";
 
@@ -69,9 +67,6 @@ export function sumIssuedCredits(
 /**
  * What can still be credited on an invoice: only paid and open invoices, up
  * to their total less the credit notes already issued against them.
- *
- * @param invoice The invoice row
- * @param credited Sum of the credit notes already issued against it
  */
 export function creditAllowance(
   invoice: CreditableInvoice,
@@ -93,9 +88,7 @@ function resolveBlockReason(
   creditable: number,
 ): CreditBlockReason | null {
   if (!Object.hasOwn(MODES_BY_STATUS, status)) {
-    return Object.hasOwn(BLOCK_REASON_BY_STATUS, status)
-      ? (BLOCK_REASON_BY_STATUS[status] ?? "void")
-      : "void";
+    return BLOCK_REASON_BY_STATUS.get(status) ?? "void";
   }
   return creditable > 0 ? null : "fully_credited";
 }

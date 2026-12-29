@@ -57,7 +57,7 @@ export function readStripeId(
   return value?.id ?? null;
 }
 
-function sumAmounts(amounts: TaxAmount[] | null | undefined): number {
+export function sumAmounts(amounts: TaxAmount[] | null | undefined): number {
   return (amounts ?? []).reduce((total, entry) => total + entry.amount, 0);
 }
 

@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import type { InvoiceLineItemsProvider } from "@antelopejs/interface-dms-saas/invoice-line-items";
 import { fromPartial, type PartialDeep } from "@total-typescript/shoehorn";
-import type Stripe from "stripe";
+import Stripe from "stripe";
 import { afterEach, beforeEach, type MockInstance, vi } from "vitest";
 import { setRuntimeConfig } from "../../src/config/runtime";
 import {
@@ -157,8 +157,12 @@ export function previewInvoice(
 }
 
 /** An error carrying the `code` Stripe's errors do. */
-export function stripeError(code: string): Error {
-  return Object.assign(new Error(`Stripe ${code}`), { code });
+export function stripeError(code: string): Stripe.errors.StripeError {
+  return new Stripe.errors.StripeInvalidRequestError({
+    code,
+    message: `Stripe ${code}`,
+    type: "invalid_request_error",
+  });
 }
 
 export function registerProvider(

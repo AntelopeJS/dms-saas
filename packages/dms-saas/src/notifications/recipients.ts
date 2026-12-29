@@ -179,28 +179,16 @@ export async function notifyTenantOwners(
   );
 }
 
-async function resolvePlatformOwners(
-  excludeUserId?: string,
-): Promise<string[]> {
-  const userModel = GetModel(UserModel);
-  const rows = await userModel.table
-    .filter((user) => user.key("owner").eq(true))
-    .run();
-  const ids: string[] = [];
-  for (const row of rows) {
-    const user = UserModel.fromDatabase(row);
-    if (user && user._id !== excludeUserId) ids.push(user._id);
-  }
-  return ids;
-}
-
 export async function notifyAllPlatformOwners(
   subject: NotificationSubjectInfo,
   payload: SaasNotificationPayload,
   excludeUserId?: string,
 ): Promise<void> {
   await deliverNotification(
-    () => resolvePlatformOwners(excludeUserId),
+    async () =>
+      (await GetModel(UserModel).getOwners())
+        .filter((user) => user._id !== excludeUserId)
+        .map((user) => user._id),
     subject,
     payload,
   );

@@ -18,6 +18,7 @@ import { getStripeClient } from "./client";
 import {
   readCreditNoteLineTax,
   readCreditNoteRefundId,
+  readStripeId,
 } from "./payload-shapes";
 import {
   asCustomerId,
@@ -28,16 +29,8 @@ import {
   NO_COLLECTION_STATE,
   upsertInvoice,
 } from "./webhook-shared";
-import { isString } from "../utils/primitive-guards";
 
 const CREDIT_NOTE_ICON = "i-ph-receipt";
-
-function resolveCreditNoteInvoiceId(
-  creditNote: Stripe.CreditNote,
-): string | null {
-  if (isString(creditNote.invoice)) return creditNote.invoice;
-  return creditNote.invoice?.id ?? null;
-}
 
 function toCreditNoteLine(
   line: Stripe.CreditNoteLineItem,
@@ -77,11 +70,6 @@ async function resolveCreditNoteLines(
  * that promises the least about how the credit was settled.
  */
 const FALLBACK_CREDIT_NOTE_TYPE: CreditNoteType = "mixed";
-const KNOWN_CREDIT_NOTE_TYPES: ReadonlySet<string> = new Set(CREDIT_NOTE_TYPES);
-
-function isCreditNoteType(value: string): value is CreditNoteType {
-  return KNOWN_CREDIT_NOTE_TYPES.has(value);
-}
 
 /**
  * How a credit note after payment reached the customer: Stripe types it
@@ -102,9 +90,10 @@ function resolveSettlementType(
 function resolveCreditNoteType(creditNote: Stripe.CreditNote): CreditNoteType {
   const settlement = resolveSettlementType(creditNote);
   if (settlement) return settlement;
-  return isCreditNoteType(creditNote.type)
-    ? creditNote.type
-    : FALLBACK_CREDIT_NOTE_TYPE;
+  return (
+    CREDIT_NOTE_TYPES.find((type) => type === creditNote.type) ??
+    FALLBACK_CREDIT_NOTE_TYPE
+  );
 }
 
 function resolveCreditNoteTax(creditNote: Stripe.CreditNote): number {
@@ -268,7 +257,7 @@ async function mirrorCreditNoteFromEvent(
   const creditNote = await getStripeClient().creditNotes.retrieve(
     eventCreditNote.id,
   );
-  const stripeInvoiceId = resolveCreditNoteInvoiceId(creditNote);
+  const stripeInvoiceId = readStripeId(creditNote.invoice);
   if (!stripeInvoiceId) {
     throw new Error(`Stripe credit note ${creditNote.id} has no invoice`);
   }

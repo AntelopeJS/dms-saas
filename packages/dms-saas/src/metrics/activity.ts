@@ -67,11 +67,8 @@ interface DocumentLook {
   title: string;
 }
 
-interface ActionLook {
+interface ActionLook extends DocumentLook {
   kind: EntryKind;
-  icon: string;
-  tone: Tone;
-  title: string;
 }
 
 const KEY_PREFIX = "$saas.activity";
@@ -109,17 +106,11 @@ const INVITATION_SENT_LOOK: DocumentLook = {
   title: "invitation_sent",
 };
 
-const INVITATION_SEND_LOOKS = new Map<string, DocumentLook>([
-  ["sent", INVITATION_SENT_LOOK],
-  [
-    "failed",
-    {
-      icon: "i-ph-warning",
-      tone: "warning",
-      title: "invitation_email_failed",
-    },
-  ],
-]);
+const INVITATION_FAILED_LOOK: DocumentLook = {
+  icon: "i-ph-warning",
+  tone: "warning",
+  title: "invitation_email_failed",
+};
 
 /**
  * The first e-mail of an owner invitation reads by its outcome: the operator
@@ -128,8 +119,9 @@ const INVITATION_SEND_LOOKS = new Map<string, DocumentLook>([
 const invitationSendLook: ActionLookOf = {
   kind: "lifecycle",
   of: (action) =>
-    INVITATION_SEND_LOOKS.get(detailString(action, "emailDelivery")) ??
-    INVITATION_SENT_LOOK,
+    detailString(action, "emailDelivery") === "failed"
+      ? INVITATION_FAILED_LOOK
+      : INVITATION_SENT_LOOK,
 };
 
 const ACTION_LOOKS: Partial<
@@ -222,13 +214,6 @@ function titleKey(options: ActivityOptions, name: string): string {
   return key(`${titles}.${name}`);
 }
 
-function linkTo(
-  options: ActivityOptions,
-  tenantId: string,
-): string | undefined {
-  return options.linkOf?.(tenantId);
-}
-
 function documentEntry(
   document: Invoice,
   sources: ActivitySources,
@@ -253,7 +238,7 @@ function documentEntry(
         workspace: sources.names.get(tenantId) ?? "—",
       },
       date: at.toISOString(),
-      to: linkTo(options, tenantId),
+      to: options.linkOf?.(tenantId),
     },
   };
 }
@@ -300,7 +285,7 @@ function actionEntry(
         email: detailString(action, "email"),
       },
       date: at.toISOString(),
-      to: linkTo(options, action.tenantId),
+      to: options.linkOf?.(action.tenantId),
     },
   };
 }
@@ -320,7 +305,7 @@ function workspaceEntry(
       title: titleKey(options, "workspace_created"),
       params: { workspace: workspace.name },
       date: at.toISOString(),
-      to: linkTo(options, workspace._id),
+      to: options.linkOf?.(workspace._id),
     },
   };
 }

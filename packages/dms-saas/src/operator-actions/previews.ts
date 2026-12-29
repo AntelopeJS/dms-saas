@@ -196,12 +196,7 @@ function complimentaryPlans(
   return shouldAddCurrent ? [currentPlan, ...offered] : offered;
 }
 
-/**
- * The Stripe subscription it ends and the MRR it stops, with the plans on offer.
- *
- * @param tenantId Workspace the dialog is for
- * @param locale Reader's locale the plan names are read in
- */
+/** The Stripe subscription it ends and the MRR it stops, with the plans on offer. */
 export async function loadComplimentaryImpact(
   tenantId: string,
   locale: string,

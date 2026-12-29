@@ -6,6 +6,7 @@ import type {
 } from "@antelopejs/interface-dms-saas/billing";
 import type Stripe from "stripe";
 import { LINE_KEY_METADATA } from "../invoice-line-items";
+import { sumAmounts } from "../stripe/payload-shapes";
 import type { PricedUpcomingInvoice } from "../stripe/upcoming-invoice";
 
 const MS_PER_SECOND = 1000;
@@ -19,16 +20,8 @@ export interface PreviewPricingContext {
   computedAt: Date;
 }
 
-interface TaxedAmount {
-  amount: number;
-}
-
 function toIsoDate(seconds: number): string {
   return new Date(seconds * MS_PER_SECOND).toISOString();
-}
-
-function sumAmounts(amounts: TaxedAmount[] | null | undefined): number {
-  return (amounts ?? []).reduce((total, entry) => total + entry.amount, 0);
 }
 
 /**

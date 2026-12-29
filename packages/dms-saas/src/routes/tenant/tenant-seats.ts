@@ -29,7 +29,6 @@ import {
   listWorkspaceOwnerContacts,
 } from "../../workspaces/owner-contact";
 
-/** A workspace owner a member is told to ask for more seats. */
 interface SeatQuotaResult extends SeatUsage {
   maxMembers: number | null;
   planName: string | null;

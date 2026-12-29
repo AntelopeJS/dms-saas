@@ -57,11 +57,11 @@ async function quoteProviderLines(
   provider: InvoiceLineItemsProvider,
   context: InvoiceLineItemsContext,
 ): Promise<QuotedInvoiceItem[] | null> {
-  const resolution = await resolveProviderLineItems(provider, context);
-  if (resolution.failures > 0) return null;
+  const lineItems = await resolveProviderLineItems(provider, context);
+  if (!lineItems) return null;
   const selection = selectInvoiceLineItemsToCreate(
     provider.id,
-    resolution.lineItems,
+    lineItems,
     new Set(),
   );
   reportSkippedLineItems(provider.id, context.invoiceId, selection.skipped);

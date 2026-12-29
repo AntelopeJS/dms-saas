@@ -21,8 +21,6 @@ const NEVER_PUBLISHED: LegalDocumentVersion = {
  * The version and publication date of every document of a row; every
  * document is unpublished before the row exists. A row saved before documents
  * had versions holds the first one of each text, out since its last save.
- *
- * @param row The stored legal documents, if any
  */
 export function readLegalDocumentVersions(
   row: VersionedLegalDocuments | null | undefined,
@@ -56,9 +54,7 @@ function nextVersion(
  * The versions once `texts` are saved: a document whose text changed gets the
  * next version, published `now`; an emptied one is unpublished.
  *
- * @param row The stored legal documents, if any
  * @param texts The texts being saved; a document left out is unchanged
- * @param now When the save happens
  */
 export function bumpLegalDocumentVersions(
   row: VersionedLegalDocuments | null | undefined,
