@@ -207,11 +207,15 @@ export class workspacesDataAPI extends DataController(
   @Access(AccessMode.ReadOnly)
   declare mrrMinor: number;
 
-  /** What the footer totals: the MRR billed in the reporting currency. */
+  /**
+   * What the footer totals and the MRR view compares: the MRR billed in the
+   * reporting currency.
+   */
   @Listable()
   @Column({
     name: `${COLUMN}.reporting_mrr`,
     type: new DefaultDataTypes.NumberType(),
+    filterable: true,
     isVisible: false,
   })
   @Access(AccessMode.ReadOnly)

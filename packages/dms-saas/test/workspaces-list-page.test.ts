@@ -21,6 +21,7 @@ const DIRECTORY_COLUMNS = [
   "billingState",
   "planName",
   "mrrMinor",
+  "reportingMrr",
   "ownerName",
   "ownerStatus",
   "ownerNeverJoined",

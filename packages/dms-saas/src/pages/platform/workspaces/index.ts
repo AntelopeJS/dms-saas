@@ -28,8 +28,8 @@ const ROW_API = "/api/saas/workspaces/{{row._id}}";
 const ROW_DETAIL = `${WORKSPACES_PAGE_PATH}/{{row._id}}?action=`;
 const HEADLINE_FIGURES = 4;
 const PAGE_SIZE = 25;
-/** MRR is stored in minor units: 500.00 in the reporting currency. */
-const MRR_OVER_500_MINOR = "50000";
+/** Major units of the reporting currency, as `reportingMrr` is stored. */
+const MRR_OVER_500 = "500";
 
 /** Past due is the queue operators work through: the menu shows its size. */
 const STATUS_TABS: TableViewTab[] = WORKSPACE_STATUS_ORDER.map((state) => ({
@@ -91,8 +91,8 @@ const VIEWS: TableViewView[] = [
     count: true,
     filters: [
       {
-        accessorKey: "mrrMinor",
-        value: MRR_OVER_500_MINOR,
+        accessorKey: "reportingMrr",
+        value: MRR_OVER_500,
         mode: "greater_than",
       },
     ],

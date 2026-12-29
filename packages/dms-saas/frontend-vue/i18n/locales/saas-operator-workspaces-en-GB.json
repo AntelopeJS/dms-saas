@@ -59,7 +59,7 @@
 				"past_due_7_days": "Past due for more than 7 days",
 				"trials_ending": "Trials ending in 14 days",
 				"owner_never_joined": "Owner never joined",
-				"mrr_over_500": "MRR over 500"
+				"mrr_over_500": "MRR over 500 in the reporting currency"
 			},
 			"empty": {
 				"first_run_title": "No workspace yet",

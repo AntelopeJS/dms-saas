@@ -38,13 +38,13 @@ export const listRuleJourneys = [
       await tab.goto("/modules/saas/customers/workspaces");
       await ctx.verify("the largest MRR comes first", [tab.shows(/Edge 501[\s\S]*Edge 500[\s\S]*Edge 499/, { timeoutMs: 60_000 })]);
       await ctx.verify("the views carry their counts: MRR over 500 holds one workspace, the others none", [
-        tab.visible({ role: "button", name: "MRR over 500 1" }, { timeoutMs: 30_000 }),
+        tab.visible({ role: "button", name: "MRR over 500 in the reporting currency 1" }, { timeoutMs: 30_000 }),
         tab.visible({ role: "button", name: "Past due for more than 7 days 0" }, { timeoutMs: 10_000 }),
         tab.visible({ role: "button", name: "Trials ending in 14 days 0" }, { timeoutMs: 10_000 }),
         tab.visible({ role: "button", name: "Owner never joined 0" }, { timeoutMs: 10_000 }),
         tab.visible({ role: "button", name: "Active 3" }, { timeoutMs: 10_000 }),
       ]);
-      await tab.click({ role: "button", name: "MRR over 500 1" });
+      await tab.click({ role: "button", name: "MRR over 500 in the reporting currency 1" });
       await ctx.verify("MRR over 500 lists only the 501 workspace", [tab.shows(/Edge 501/, { timeoutMs: 30_000 }), tab.shows(/Edge 500|Edge 499/, { timeoutMs: 5_000, not: true })]);
     },
   },
