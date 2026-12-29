@@ -2,10 +2,10 @@
 import { computed } from 'vue'
 import {
 	isLiveBoolean,
-	isLiveNumber,
 	liveValue,
 	useLiveFormValues,
 } from '../build/composables/useLiveFormValues'
+import { isNumber } from '../build/type-guards'
 
 /** The settings the timeline is computed from, as the page loaded them. */
 interface CustomerTimelineInput {
@@ -48,13 +48,13 @@ const settings = computed<CustomerTimelineInput>(() => {
 			live.value,
 			'autoSuspendDelayDays',
 			loaded?.autoSuspendDelayDays ?? DEFAULT_DELAY_DAYS,
-			isLiveNumber,
+			isNumber,
 		),
 		dataRetentionDaysAfterCancellation: liveValue(
 			live.value,
 			'dataRetentionDaysAfterCancellation',
 			loaded?.dataRetentionDaysAfterCancellation ?? DEFAULT_RETENTION_DAYS,
-			isLiveNumber,
+			isNumber,
 		),
 	}
 })

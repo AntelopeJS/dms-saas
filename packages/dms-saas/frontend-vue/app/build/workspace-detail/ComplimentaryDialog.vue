@@ -5,7 +5,6 @@ import FormRows from '../components/FormRows.vue'
 import { nextUtcDay } from '../../composables/useDaysLeft'
 import { formatMinorUnits } from '../../composables/useMoneyFormat'
 import { PLAN_UNLIMITED } from '../plan-catalog'
-import { planPriceLabel } from './planPrice'
 import type { ComplimentaryImpact } from './types'
 
 /**
@@ -36,10 +35,21 @@ const selectedPlan = computed(() =>
 	impact.value?.plans.find((plan) => plan.id === planId.value),
 )
 const planItems = computed(() =>
-	(impact.value?.plans ?? []).map((plan) => ({
-		value: plan.id,
-		label: `${plan.name} · ${planPriceLabel(plan, t, locale.value)}`,
-	})),
+	(impact.value?.plans ?? []).map((plan) => {
+		const price = formatMinorUnits(
+			plan.unitAmountMinor,
+			plan.currency,
+			locale.value,
+		)
+		const priceLabel = t(
+			`saas.workspace.plan_price.${plan.billingMode}_${plan.interval}`,
+			{ price },
+		)
+		return {
+			value: plan.id,
+			label: `${plan.name} · ${priceLabel}`,
+		}
+	}),
 )
 const daysLeft = computed(() =>
 	freeUntil.value ? countDaysUntil(freeUntil.value, new Date()) : null,

@@ -5,17 +5,14 @@ import type {
 	TenantPlanFeature,
 } from './useTenantPlan'
 import {
-	isFeatureNumber,
-	isFeatureText,
 	isPlanFeatureValue,
 	ownFeatureValue,
 	PLAN_UNLIMITED,
 	type PlanFeatureValue,
 } from '../build/plan-catalog'
-import { isApiFailure } from '../build/api-failure'
+import { UPGRADE_QUERY_PARAM } from '../build/public/routes'
 
-/** Query parameter naming the plan to review on arrival on the billing page. */
-export const UPGRADE_QUERY_PARAM = 'upgrade'
+export { UPGRADE_QUERY_PARAM }
 
 const INCOMPATIBLE_CODE = 'saas.errors.plan.incompatible'
 
@@ -124,7 +121,7 @@ function readIncompatibilities(
 export function readPlanChangeIncompatibilities(
 	error: unknown,
 ): PlanChangeIncompatibility[] | null {
-	return isApiFailure(error) ? readIncompatibilities(error.data) : null
+	return isRecord(error) ? readIncompatibilities(error.data) : null
 }
 
 /** The query of the page, as the router hands it over. */
@@ -140,7 +137,8 @@ type UpgradeQuery = Record<
 export function readUpgradeParam(
 	query: UpgradeQuery | null | undefined,
 ): string | null {
-	const raw = query?.[UPGRADE_QUERY_PARAM]
+	if (!query || !Object.hasOwn(query, UPGRADE_QUERY_PARAM)) return null
+	const raw = query[UPGRADE_QUERY_PARAM]
 	const values: (string | null | undefined)[] = Array.isArray(raw) ? raw : [raw]
 	const planId = values.find(
 		(value): value is string =>
@@ -182,10 +180,10 @@ export function splitOfferedPlans(
 function rankOfValue(value: PlanFeatureValue): number {
 	if (value === null || value === false) return 0
 	if (value === true) return 1
-	if (isFeatureNumber(value)) {
+	if (isNumber(value)) {
 		return value === PLAN_UNLIMITED ? UNLIMITED_RANK : Math.max(value, 0)
 	}
-	return isFeatureText(value) && value.trim() ? 1 : 0
+	return isText(value) && value.trim() ? 1 : 0
 }
 
 /**

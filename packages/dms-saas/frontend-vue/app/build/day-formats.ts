@@ -15,3 +15,9 @@ export const LABEL_DAY_FORMAT: Intl.DateTimeFormatOptions = {
 	day: 'numeric',
 	month: 'short',
 }
+
+/** A day with its year in a compact label ("11 Oct 2026"). */
+export const LABEL_DATE_FORMAT: Intl.DateTimeFormatOptions = {
+	...LABEL_DAY_FORMAT,
+	year: 'numeric',
+}

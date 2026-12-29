@@ -1,12 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { LABEL_DAY_FORMAT } from '../build/day-formats'
 
 const UNPAID_STATUSES = new Set(['past_due', 'suspended'])
 const KEY_PREFIX = 'saas.tenant_billing.payment_method'
-const DAY_FORMAT: Intl.DateTimeFormatOptions = {
-	day: 'numeric',
-	month: 'short',
-}
 
 const billing = useBillingStatus()
 const { data, status: readStatus } = billing
@@ -27,7 +24,7 @@ const complimentaryAccess = computed(() =>
 	resolveComplimentaryAccess(plan.value),
 )
 const declinedOn = computed(() =>
-	formatDate(unpaidInvoice.value?.failedAt, locale.value, DAY_FORMAT),
+	formatDate(unpaidInvoice.value?.failedAt, locale.value, LABEL_DAY_FORMAT),
 )
 const cardDetail = computed(() => {
 	if (!card.value) return ''
@@ -37,15 +34,7 @@ const cardDetail = computed(() => {
 })
 
 function payWithAnotherCard(): void {
-	const unpaid = unpaidInvoice.value
-	if (!unpaid) return
-	openPayment({
-		invoiceId: unpaid.invoiceId,
-		number: unpaid.number,
-		amount: unpaid.amount,
-		currency: unpaid.currency,
-		hostedInvoiceUrl: unpaid.hostedInvoiceUrl,
-	})
+	if (unpaidInvoice.value) openPayment(unpaidInvoice.value)
 }
 </script>
 

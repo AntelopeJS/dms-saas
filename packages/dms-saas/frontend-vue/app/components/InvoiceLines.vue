@@ -1,12 +1,7 @@
 <script setup lang="ts">
 import type { InvoiceLine } from '../composables/useInvoiceLines'
 import { computed } from 'vue'
-
-const LINE_PERIOD_FORMAT: Intl.DateTimeFormatOptions = {
-	day: 'numeric',
-	month: 'short',
-	year: 'numeric',
-}
+import { LABEL_DATE_FORMAT } from '../build/day-formats'
 
 const props = defineProps<{
 	modelValue?: InvoiceLine[] | string | null
@@ -21,9 +16,9 @@ const lines = computed(() =>
 )
 
 function formatPeriod(line: InvoiceLine): string | null {
-	const start = formatDate(line.periodStart, locale.value, LINE_PERIOD_FORMAT)
+	const start = formatDate(line.periodStart, locale.value, LABEL_DATE_FORMAT)
 	if (!start) return null
-	const end = formatDate(line.periodEnd, locale.value, LINE_PERIOD_FORMAT)
+	const end = formatDate(line.periodEnd, locale.value, LABEL_DATE_FORMAT)
 	return end ? `${start} → ${end}` : start
 }
 </script>

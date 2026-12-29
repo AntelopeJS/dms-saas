@@ -52,7 +52,6 @@ const reason = computed(() =>
 			<DmsStatusPill :label="badge" tone="neutral" size="sm" dot="none" />
 		</div>
 
-		<!-- v-show keeps the Stripe element mounted while the step is hidden. -->
 		<UFormField
 			v-show="isVisible"
 			name="card"

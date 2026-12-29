@@ -17,11 +17,6 @@ export interface LegalDocumentsPayload {
 	versions: Record<LegalDocumentField, LegalDocumentVersion>
 }
 
-export interface LegalDocumentStamp {
-	version: number
-	updatedAt: string | null
-}
-
 export interface LegalHeading {
 	id: string
 	text: string
@@ -33,19 +28,6 @@ const HEADING_ID_PREFIX = 'section-'
 const NON_SLUG_CHARACTERS = /[^\p{Letter}\p{Number}]+/gu
 const EDGE_DASHES = /^-+|-+$/g
 const WORD_SEPARATOR = /\s+/
-/**
- * Version and publication date of one document.
- *
- * @param payload Legal documents payload
- * @param field Document to stamp
- */
-export function legalDocumentStamp(
-	payload: LegalDocumentsPayload,
-	field: LegalDocumentField,
-): LegalDocumentStamp {
-	const published = payload.versions[field]
-	return { version: published.version, updatedAt: published.publishedAt }
-}
 
 /**
  * A unique anchor id for a heading, readable in the address bar.

@@ -21,9 +21,5 @@ export interface PageMetadata {
 export function workspaceSwitchLandingPath(
 	metadata: PageMetadata | undefined,
 ): string | undefined {
-	return metadata &&
-		Object.hasOwn(metadata, 'workspaceScoped') &&
-		metadata.workspaceScoped === true
-		? HOME_PATH
-		: undefined
+	return metadata?.workspaceScoped === true ? HOME_PATH : undefined
 }

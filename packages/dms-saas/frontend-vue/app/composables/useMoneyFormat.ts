@@ -1,12 +1,10 @@
+import { isNumber } from '../build/type-guards'
+
 const FALLBACK_CURRENCY = 'EUR'
 
 export interface MajorUnitsFormatOptions {
 	/** Render a whole amount without decimals, e.g. `€20` instead of `€20.00`. */
 	hideWholeAmountDecimals?: boolean
-}
-
-function isAmount(value: number | null | undefined): value is number {
-	return typeof value === 'number'
 }
 
 export function formatMajorUnits(
@@ -15,7 +13,7 @@ export function formatMajorUnits(
 	locale: string,
 	options: MajorUnitsFormatOptions = {},
 ): string {
-	if (!isAmount(amount)) return '—'
+	if (!isNumber(amount)) return '—'
 	const hasDecimalsToHide =
 		options.hideWholeAmountDecimals === true && Number.isInteger(amount)
 	return new Intl.NumberFormat(locale, {
@@ -31,7 +29,7 @@ export function formatMinorUnits(
 	currency: string | null | undefined,
 	locale: string,
 ): string {
-	if (!isAmount(amount)) return '—'
+	if (!isNumber(amount)) return '—'
 	return formatMajorUnits(fromMinorUnits(amount, currency), currency, locale)
 }
 

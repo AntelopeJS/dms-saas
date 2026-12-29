@@ -180,7 +180,7 @@ async function confirm(): Promise<void> {
 	try {
 		await identity.save(draft.value)
 		const result = await changePlan(plan._id)
-		if (result.checkoutUrl && typeof window !== 'undefined') {
+		if (result.checkoutUrl) {
 			window.location.href = result.checkoutUrl
 			return
 		}

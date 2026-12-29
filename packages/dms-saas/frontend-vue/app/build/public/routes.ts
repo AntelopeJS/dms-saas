@@ -2,6 +2,7 @@ import type {
 	DmsSaasPublicRuntimeConfig,
 	DmsSaasPublicScreenId,
 } from '../../types/runtime-config'
+import { BILLING_PATH } from '../workspace-paths'
 
 /**
  * The DMS's sign-in page is its `auth` page; `/auth/login` is only the route
@@ -10,14 +11,12 @@ import type {
 export const LOGIN_PATH = '/auth'
 export const REGISTER_PATH = '/register'
 export const PRICING_PATH = '/pricing'
-export const HOME_PATH = '/'
-export const BILLING_PATH = '/settings/workspace/billing'
 
 /**
  * Query parameter of the Billing page naming the plan a new workspace owner
  * chose on Pricing: the page opens its upgrade review on it.
  */
-const BILLING_UPGRADE_PARAM = 'upgrade'
+export const UPGRADE_QUERY_PARAM = 'upgrade'
 
 /**
  * Query parameter of the Billing page asking it to open the plan comparison:
@@ -112,7 +111,7 @@ export function isSelfRegistrationOpen(
 
 /** Where a new workspace owner reviews the paid plan chosen on Pricing. */
 export function billingUpgradePath(planId: string): string {
-	return `${BILLING_PATH}?${BILLING_UPGRADE_PARAM}=${encodeURIComponent(planId)}`
+	return `${BILLING_PATH}?${UPGRADE_QUERY_PARAM}=${encodeURIComponent(planId)}`
 }
 
 /** The Billing page with its plan comparison open. */

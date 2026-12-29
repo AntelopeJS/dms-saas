@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { type OtherWorkspace, workspaceInitials } from './access'
-import { HOME_PATH } from './routes'
+import { HOME_PATH } from '../workspace-paths'
 
 /** The caller's other workspaces, each one switch away. */
 interface OtherWorkspacesProps {

@@ -23,7 +23,6 @@ const props = defineProps<{
 	currentPlan: OfferedPlanView | null
 	currentPlanName: string | null
 	features: TenantPlanFeature[]
-	allowBack: boolean
 	/** The workspace was cancelled: choosing a plan reopens it. */
 	isResubscription?: boolean
 }>()
@@ -489,7 +488,6 @@ onMounted(() => void loadPreview())
 
 		<div class="flex justify-end gap-2">
 			<UButton
-				v-if="allowBack"
 				color="neutral"
 				variant="ghost"
 				icon="i-ph-arrow-left"

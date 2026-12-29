@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { LABEL_DATE_FORMAT } from '../build/day-formats'
 
 /** A legal document's published version, as the page loaded it. */
 interface LegalDocumentRelease {
@@ -11,11 +12,6 @@ interface LegalDocumentRelease {
 const props = defineProps<{ modelValue?: LegalDocumentRelease | null }>()
 
 const TEXT = 'saas.operator_billing.billing_rules.legal'
-const DAY_FORMAT: Intl.DateTimeFormatOptions = {
-	day: 'numeric',
-	month: 'short',
-	year: 'numeric',
-}
 
 const { t, locale } = useI18n()
 
@@ -26,7 +22,7 @@ const summary = computed(() => {
 	if (!release?.publishedAt) return t(`${TEXT}.never_published`)
 	return t(`${TEXT}.published`, {
 		version: release.version,
-		date: formatDate(release.publishedAt, locale.value, DAY_FORMAT),
+		date: formatDate(release.publishedAt, locale.value, LABEL_DATE_FORMAT),
 	})
 })
 

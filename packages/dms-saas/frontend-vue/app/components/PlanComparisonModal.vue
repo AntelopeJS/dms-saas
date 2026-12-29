@@ -6,6 +6,7 @@ import type {
 	TenantPlanFeature,
 } from '../composables/useTenantPlan'
 import { computed, ref, watch } from 'vue'
+import { LABEL_DAY_FORMAT } from '../build/day-formats'
 import { ownFeatureValue } from '../build/plan-catalog'
 import PlanChangeReview from '../build/PlanChangeReview.vue'
 import type { PlanInterval } from '../composables/usePlanIntervalLabel'
@@ -32,10 +33,6 @@ const props = defineProps<{
 const emit = defineEmits<{ changed: []; upgrade: [plan: OfferedPlanView] }>()
 
 const KEY_PREFIX = 'saas.tenant_billing.plan_change'
-const DAY_FORMAT: Intl.DateTimeFormatOptions = {
-	day: 'numeric',
-	month: 'short',
-}
 
 const { isOpen: open, reviewPlanId } = usePlanComparison()
 const { t, locale } = useI18n()
@@ -182,7 +179,7 @@ function finishReview(): void {
 
 const footnote = computed(() =>
 	t(`${KEY_PREFIX}.timing`, {
-		date: formatDate(props.renewalDate, locale.value, DAY_FORMAT) ?? '—',
+		date: formatDate(props.renewalDate, locale.value, LABEL_DAY_FORMAT) ?? '—',
 	}),
 )
 
@@ -269,7 +266,6 @@ const tableColumns = computed<TableColumn<ComparisonRow>[]>(() => [
 				:current-plan-name="currentPlanName"
 				:features="features"
 				:is-resubscription="isResubscription"
-				allow-back
 				@back="reviewPlanId = null"
 				@done="finishReview"
 			/>

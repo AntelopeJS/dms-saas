@@ -9,6 +9,7 @@ import type {
 	WorkspaceOverview,
 } from '../build/workspace-detail/types'
 import { workspaceInitials } from '../build/public/access'
+import { isText } from '../build/type-guards'
 
 /**
  * The head of a workspace's page: who it is (tile, name, status, plan,
@@ -166,10 +167,6 @@ const QUERY_ACTIONS = new Map<string, () => void>([
 	['complimentary', () => openDialog('complimentary')],
 ])
 
-function isQueryText(value: unknown): value is string {
-	return typeof value === 'string'
-}
-
 /**
  * The list's row menu opens a dialog here: run it once the workspace is
  * loaded (the server may have rendered it already), then drop the query so a
@@ -179,7 +176,7 @@ async function runRequestedAction(
 	current: WorkspaceOverview | null,
 ): Promise<void> {
 	const requested = route.query[ACTION_QUERY]
-	if (!current || !isQueryText(requested)) return
+	if (!current || !isText(requested)) return
 	const { [ACTION_QUERY]: _action, ...query } = route.query
 	await router.replace({ query })
 	if (current.status === 'cancelled') return

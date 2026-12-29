@@ -1,13 +1,5 @@
 const CHOSEN_PLAN_STORAGE_KEY = 'dms-saas-chosen-plan'
 
-function sessionStore(): Storage | null {
-	try {
-		return typeof window === 'undefined' ? null : window.sessionStorage
-	} catch {
-		return null
-	}
-}
-
 /**
  * Keeps the plan chosen on Pricing across the OAuth round-trip: the provider
  * sends the visitor back to "Set up your first workspace", which has no
@@ -17,11 +9,10 @@ function sessionStore(): Storage | null {
  * @param reference Slug or id of the chosen plan; null forgets it
  */
 export function rememberChosenPlan(reference: string | null): void {
-	const store = sessionStore()
-	if (!store) return
 	try {
-		if (reference) store.setItem(CHOSEN_PLAN_STORAGE_KEY, reference)
-		else store.removeItem(CHOSEN_PLAN_STORAGE_KEY)
+		if (reference)
+			window.sessionStorage.setItem(CHOSEN_PLAN_STORAGE_KEY, reference)
+		else window.sessionStorage.removeItem(CHOSEN_PLAN_STORAGE_KEY)
 	} catch {
 		return
 	}
@@ -30,7 +21,7 @@ export function rememberChosenPlan(reference: string | null): void {
 /** The plan chosen on Pricing earlier in this tab, if any. */
 export function readChosenPlan(): string | null {
 	try {
-		return sessionStore()?.getItem(CHOSEN_PLAN_STORAGE_KEY) ?? null
+		return window.sessionStorage.getItem(CHOSEN_PLAN_STORAGE_KEY)
 	} catch {
 		return null
 	}

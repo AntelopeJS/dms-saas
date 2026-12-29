@@ -7,7 +7,6 @@ export interface WorkspaceOverview {
 	isSuspendedByOperator: boolean
 	planName: string | null
 	isComplimentary: boolean
-	freeUntil: string | null
 	ownerName: string | null
 	ownerEmail: string | null
 	ownerStatus: string
@@ -15,11 +14,6 @@ export interface WorkspaceOverview {
 	stripeCustomerId: string | null
 	stripeCustomerUrl: string | null
 	hasStripeSubscription: boolean
-	members: number
-	platformSupport: number
-	pendingInvitations: number
-	seats: number
-	maxMembers: number | null
 }
 
 /** The next invoice of a workspace, as Stripe previews it. */
@@ -33,16 +27,10 @@ interface NextInvoiceRef {
 interface EligibleUpgradePlan {
 	id: string
 	name: string
-	price: number
-	currency: string
-	interval: string
-	maxMembers: number
 }
 
 /** `GET …/:id/operator-options`. */
 export interface OperatorOptions {
-	currentPlanId: string | null
-	currentPlanName: string | null
 	currency: string | null
 	customerBalanceCents: number | null
 	hasStripeCustomer: boolean
@@ -99,26 +87,21 @@ export interface ComplimentaryImpact {
 
 /** A plan as the upgrade preview shows it. */
 interface UpgradePlanTerms {
-	id: string
 	name: string
 	unitAmountMinor: number
-	currency: string
 	interval: string
-	billingMode: string
 }
 
 /** One line of the invoice Stripe previews for an upgrade. */
 interface UpgradePreviewLine {
 	description: string | null
 	amountMinor: number
-	isProration: boolean
 }
 
 /** `GET …/:id/upgrade-preview?planId=`. */
 export interface UpgradePreview {
 	current: UpgradePlanTerms
 	target: UpgradePlanTerms
-	seats: number
 	currency: string
 	lines: UpgradePreviewLine[]
 	subtotalMinor: number
@@ -126,7 +109,6 @@ export interface UpgradePreview {
 	taxRatePercent: number | null
 	taxCountry: string | null
 	isReverseCharge: boolean
-	totalMinor: number
 	amountDueMinor: number
 	isChargedNow: boolean
 	billingDate: string

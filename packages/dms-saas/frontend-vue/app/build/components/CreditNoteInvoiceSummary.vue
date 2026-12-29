@@ -1,14 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { CreditNotePreview } from '../composables/useCreditNoteDraft'
+import { LABEL_DAY_FORMAT } from '../day-formats'
 
 const props = defineProps<{ preview: CreditNotePreview }>()
 
 const TEXT = 'saas.operator_billing.credit_modal'
-const LINE_PERIOD_FORMAT: Intl.DateTimeFormatOptions = {
-	day: 'numeric',
-	month: 'short',
-}
 
 const { t, locale } = useI18n()
 const { formatMinorUnits } = useMoneyFormat()
@@ -16,7 +13,7 @@ const { formatMinorUnits } = useMoneyFormat()
 const currency = computed(() => props.preview.invoice.currency)
 const money = (amount: number) => formatMinorUnits(amount, currency.value)
 const day = (value: string | null) =>
-	formatDate(value, locale.value, LINE_PERIOD_FORMAT) ?? ''
+	formatDate(value, locale.value, LABEL_DAY_FORMAT) ?? ''
 
 function linePeriod(start: string | null, end: string | null): string {
 	if (!start) return ''

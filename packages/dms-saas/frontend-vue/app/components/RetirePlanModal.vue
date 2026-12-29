@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { isRecord } from '../build/type-guards'
 import { computed, onMounted, ref, watch } from 'vue'
+import { LABEL_DAY_FORMAT } from '../build/day-formats'
 import FormFieldRow from '../build/components/FormFieldRow.vue'
 import FormRows from '../build/components/FormRows.vue'
 import RetirePlanDiff from '../build/components/RetirePlanDiff.vue'
@@ -107,10 +108,7 @@ function money(amount: number, currency: string): string {
 
 function formatDay(value: string | null): string {
 	return value
-		? new Date(value).toLocaleDateString(locale.value, {
-				month: 'short',
-				day: 'numeric',
-			})
+		? new Date(value).toLocaleDateString(locale.value, LABEL_DAY_FORMAT)
 		: '—'
 }
 

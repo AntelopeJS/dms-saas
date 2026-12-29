@@ -1,12 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { LABEL_DATE_FORMAT } from '../build/day-formats'
 
 const KEY_PREFIX = 'saas.tenant_billing.billing_info'
-const DAY_FORMAT: Intl.DateTimeFormatOptions = {
-	day: 'numeric',
-	month: 'short',
-	year: 'numeric',
-}
 const DRAFT_FIELDS: (keyof BillingIdentityDraft)[] = [
 	'customerType',
 	'companyName',
@@ -61,7 +57,7 @@ const changeLabels = computed(() =>
 	changedFields.value.map((field) => t(`${KEY_PREFIX}.field_labels.${field}`)),
 )
 const savedLabel = computed(() =>
-	formatDate(savedAt.value, locale.value, DAY_FORMAT),
+	formatDate(savedAt.value, locale.value, LABEL_DATE_FORMAT),
 )
 
 /**

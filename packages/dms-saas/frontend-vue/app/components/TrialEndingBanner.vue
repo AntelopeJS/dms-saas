@@ -1,12 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { LABEL_DAY_FORMAT } from '../build/day-formats'
+import { BILLING_PATH } from '../build/workspace-paths'
 
 const KEY_PREFIX = 'saas.tenant_billing.trial'
-const BILLING_PATH = '/settings/workspace/billing'
-const DAY_FORMAT: Intl.DateTimeFormatOptions = {
-	day: 'numeric',
-	month: 'short',
-}
 
 const { data: plan } = useTenantPlan()
 const billingStatus = useMountedData(useBillingStatus({ server: false }).data)
@@ -26,7 +23,7 @@ const headline = computed(() =>
 		`${KEY_PREFIX}.ends`,
 		{
 			plan: plan.value?.current?.name ?? '',
-			date: formatDate(trialEndsAt.value, locale.value, DAY_FORMAT) ?? '',
+			date: formatDate(trialEndsAt.value, locale.value, LABEL_DAY_FORMAT) ?? '',
 			days: daysLeft.value,
 		},
 		daysLeft.value,

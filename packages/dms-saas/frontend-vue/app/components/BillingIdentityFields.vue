@@ -311,7 +311,6 @@ function cluster(className: string): ClusterBindings {
 						:id="id"
 						v-model="draft.billingEmail"
 						:aria-label="$t(`${KEY_PREFIX}.billing_email`)"
-						type="email"
 						autocomplete="email"
 						:disabled="isLocked"
 						class="w-full"

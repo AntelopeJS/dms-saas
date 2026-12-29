@@ -10,7 +10,6 @@ import {
 } from './plan-permissions'
 
 const props = defineProps<{
-	planName: string
 	parentName: string | null
 	tree: PermissionNode[]
 	own: string[]
@@ -114,7 +113,11 @@ function apply(): void {
 <template>
 	<UModal
 		v-model:open="open"
-		:title="$t('saas.catalog.editor.permissions.title', { name: planName })"
+		:title="
+			$t('saas.catalog.editor.permissions.title', {
+				name: $t('saas.catalog.editor.access.this_plan'),
+			})
+		"
 		:description="
 			parentName
 				? $t('saas.catalog.editor.permissions.description_parent', {
@@ -219,7 +222,7 @@ function apply(): void {
 								color="primary"
 								variant="soft"
 							>
-								{{ planName }}
+								{{ $t('saas.catalog.editor.access.this_plan') }}
 							</UBadge>
 						</li>
 					</ul>

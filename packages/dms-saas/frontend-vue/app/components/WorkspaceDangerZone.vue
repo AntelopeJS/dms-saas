@@ -1,16 +1,12 @@
 <script setup lang="ts">
 import { computed, h } from 'vue'
+import { LABEL_DATE_FORMAT } from '../build/day-formats'
 import { DATA_EXPORT_PATH, HOME_PATH } from '../build/workspace-paths'
 
 const DELETE_ENDPOINT = '/api/saas/workspaces/current/delete'
 const CONFIRMATION_MISMATCH =
 	'saas.errors.workspace.delete_confirmation_mismatch'
 const KEYS = 'saas.workspace.general'
-const DATE_FORMAT: Intl.DateTimeFormatOptions = {
-	day: 'numeric',
-	month: 'short',
-	year: 'numeric',
-}
 
 const { t, locale } = useI18n()
 const { $authFetch } = useAuthFetch()
@@ -26,7 +22,8 @@ const { data: overview, status } = workspaceOverview
 
 const destroyedOn = computed(
 	() =>
-		formatDate(overview.value?.destroyedAt, locale.value, DATE_FORMAT) ?? '—',
+		formatDate(overview.value?.destroyedAt, locale.value, LABEL_DATE_FORMAT) ??
+		'—',
 )
 
 const deleteSummary = computed(() => {

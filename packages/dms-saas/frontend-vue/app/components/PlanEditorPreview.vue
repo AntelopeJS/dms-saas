@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { isObject, isText } from '../build/type-guards'
+import { isRecord, isText } from '../build/type-guards'
 import { computed } from 'vue'
 import { useLiveFormSnapshot } from '../build/composables/useLiveFormValues'
 import {
 	cardFeatures,
 	cardPriceSuffixKey,
+	EMPTY_PLAN_CATALOG,
 	formatPlanAmount,
 	isPlanFeatureValue,
-	type PlanCatalog,
 	type PlanFeatureValue,
 	PLANS_ENDPOINT,
 	PLAN_UNLIMITED,
@@ -41,7 +41,6 @@ type SyncState = 'synced' | 'out_of_sync' | 'off_stripe' | 'not_configured'
 
 interface EditorContext {
 	workspaceCount: number
-	trialingCount: number
 	stripeProductId: string | null
 	stripeProductUrl: string | null
 	stripePriceId: string | null
@@ -68,27 +67,19 @@ const props = defineProps<{
 	formKey?: string
 }>()
 
-const EMPTY_CATALOG: PlanCatalog = {
-	plans: [],
-	features: [],
-	newPlanPermissions: [],
-}
-
 function isAmount(value: unknown): value is number | string {
 	return typeof value === 'number' || typeof value === 'string'
 }
 
 function isPlanText(value: unknown): value is PlanText {
-	return isObject(value) && Object.values(value).every(isText)
+	return isRecord(value) && Object.values(value).every(isText)
 }
 
 function isPlanAccess(value: unknown): value is PlanAccess {
 	return (
-		isObject(value) &&
-		'parentPlanId' in value &&
+		isRecord(value) &&
 		(value.parentPlanId === null || isText(value.parentPlanId)) &&
-		'extraFeatures' in value &&
-		isObject(value.extraFeatures) &&
+		isRecord(value.extraFeatures) &&
 		Object.values(value.extraFeatures).every(isPlanFeatureValue)
 	)
 }
@@ -152,12 +143,9 @@ const formComponentId = computed(() =>
 		? siblingComponentId(props.componentId, props.formKey ?? 'form')
 		: undefined,
 )
-const live = useLiveFormSnapshot(
-	() => formComponentId.value,
-	(formValues) => parsePlanDraft(new Map(Object.entries(formValues))),
-)
+const live = useLiveFormSnapshot(() => formComponentId.value, parsePlanDraft)
 const planCatalog = usePlanCatalog()
-const catalog = computed(() => planCatalog.data.value ?? EMPTY_CATALOG)
+const catalog = computed(() => planCatalog.data.value ?? EMPTY_PLAN_CATALOG)
 const reads = [planCatalog, savedPlan, editorContext]
 const hasError = computed(() =>
 	reads.some((read) => read.status.value === 'error'),
@@ -279,8 +267,6 @@ const isPriceChanged = computed(() => {
 	)
 })
 
-const productUrl = computed(() => context.value?.stripeProductUrl ?? undefined)
-
 async function load(): Promise<void> {
 	await Promise.all(reads.map((read) => read.refresh()))
 }
@@ -388,8 +374,8 @@ async function load(): Promise<void> {
 				</dt>
 				<dd class="font-label truncate text-xs">
 					<ULink
-						v-if="productUrl"
-						:to="productUrl"
+						v-if="context.stripeProductUrl"
+						:to="context.stripeProductUrl"
 						target="_blank"
 						class="text-primary"
 					>

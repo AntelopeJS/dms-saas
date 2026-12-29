@@ -4,7 +4,6 @@ import {
 	headingAnchor,
 	type LegalDocumentsPayload,
 	type LegalHeading,
-	legalDocumentStamp,
 	readingMinutes,
 	resolveLegalBackTarget,
 } from '../build/public/legal'
@@ -57,8 +56,8 @@ const current = computed(() => findLegalDocument(props.documentField))
 const related = computed(() =>
 	LEGAL_DOCUMENTS.filter((entry) => entry.field !== props.documentField),
 )
-const stamp = computed(() =>
-	payload.value ? legalDocumentStamp(payload.value, props.documentField) : null,
+const stamp = computed(
+	() => payload.value?.versions[props.documentField] ?? null,
 )
 
 /** Anchors every heading of the stored HTML so the contents can link to it. */
@@ -91,10 +90,10 @@ const LegalDocumentBody: FunctionalComponent = () =>
 
 const metaLine = computed(() => {
 	const parts: string[] = []
-	if (stamp.value?.updatedAt) {
+	if (stamp.value?.publishedAt) {
 		parts.push(
 			t('saas.public.legal.last_updated', {
-				date: formatDay(stamp.value.updatedAt),
+				date: formatDay(stamp.value.publishedAt),
 			}),
 		)
 	}
@@ -117,11 +116,9 @@ const metaLine = computed(() => {
 })
 
 function relatedMeta(field: LegalDocumentField): string | null {
-	const updatedAt = payload.value
-		? legalDocumentStamp(payload.value, field).updatedAt
-		: null
-	return updatedAt
-		? t('saas.public.legal.updated_on', { date: formatDay(updatedAt) })
+	const publishedAt = payload.value?.versions[field].publishedAt
+	return publishedAt
+		? t('saas.public.legal.updated_on', { date: formatDay(publishedAt) })
 		: null
 }
 
@@ -252,11 +249,14 @@ onMounted(() => {
 						<LegalDocumentBody />
 					</div>
 				</DmsCardPanel>
-				<p v-if="stamp?.version && stamp.updatedAt" class="text-muted text-xs">
+				<p
+					v-if="stamp?.version && stamp.publishedAt"
+					class="text-muted text-xs"
+				>
 					{{
 						$t('saas.public.legal.effective', {
 							version: String(stamp.version),
-							date: formatDay(stamp.updatedAt),
+							date: formatDay(stamp.publishedAt),
 						})
 					}}
 				</p>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { LABEL_DATE_FORMAT } from '../build/day-formats'
 
 const KEYS = 'saas.workspace.data_export.history'
 const SKELETON_ROWS = 3
@@ -9,11 +10,6 @@ const MOMENT_FORMAT: Intl.DateTimeFormatOptions = {
 	year: 'numeric',
 	hour: '2-digit',
 	minute: '2-digit',
-}
-const DAY_FORMAT: Intl.DateTimeFormatOptions = {
-	day: 'numeric',
-	month: 'short',
-	year: 'numeric',
 }
 
 /** What a row says about its archive; `expired` outlives every status. */
@@ -58,7 +54,7 @@ function format(
 }
 
 function availability(entry: ExportHistoryEntry): string {
-	const date = format(entry.expiresAt, DAY_FORMAT)
+	const date = format(entry.expiresAt, LABEL_DATE_FORMAT)
 	const texts: Record<ExportRowState, string> = {
 		ready: t(`${KEYS}.available_until`, { date }),
 		partial: t(`${KEYS}.available_until`, { date }),
