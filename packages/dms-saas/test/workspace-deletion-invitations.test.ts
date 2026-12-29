@@ -53,7 +53,7 @@ async function workspaceWithInvitations(): Promise<string> {
 }
 
 describe("workspace deletion", () => {
-  it("cancels the pending invitations through the DMS, as the confirmation announces", async () => {
+  it("cancels the pending invitations through the DMS and records who deleted it and when", async () => {
     const tenantId = await workspaceWithInvitations();
 
     await expect(requestWorkspaceDeletion(tenantId, "owner")).resolves.toEqual({
@@ -63,7 +63,12 @@ describe("workspace deletion", () => {
 
     await expect(
       GetModel(TenantSubscriptionModel, tenantId).findOne(),
-    ).resolves.toMatchObject({ _id: tenantId, status: "cancelled" });
+    ).resolves.toMatchObject({
+      _id: tenantId,
+      status: "cancelled",
+      deletionRequestedBy: "owner",
+      deletionRequestedAt: ANY_DATE,
+    });
     await expect(GetModel(UserInviteModel, tenantId).getAll()).resolves.toEqual(
       [],
     );
@@ -71,19 +76,5 @@ describe("workspace deletion", () => {
       { inviteId: "invite-1", reason: "cancelled" },
       { inviteId: "invite-2", reason: "cancelled" },
     ]);
-  });
-
-  it("records which owner deleted the workspace, and when", async () => {
-    const tenantId = await workspaceWithInvitations();
-
-    await requestWorkspaceDeletion(tenantId, "owner");
-
-    await expect(
-      GetModel(TenantSubscriptionModel, tenantId).findOne(),
-    ).resolves.toMatchObject({
-      status: "cancelled",
-      deletionRequestedBy: "owner",
-      deletionRequestedAt: ANY_DATE,
-    });
   });
 });

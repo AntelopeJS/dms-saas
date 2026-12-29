@@ -5,11 +5,11 @@ import { UserModel, type User } from "@antelopejs/interface-dms/auth/db";
 import { applyTenantOwnership } from "@antelopejs/interface-dms/tenant-ownership";
 import { beforeAll, describe, expect, it } from "vitest";
 import { setRuntimeConfig } from "../src/config";
-import { PlanModel } from "../src/db";
 import { SaasWorkspaceDetailController } from "../src/routes/platformOwner/workspace-detail";
-import { SaasWorkspacesAdminController } from "../src/routes/platformOwner/workspaces-admin";
 import { useMongoDatabase } from "./helpers/mongo";
-import { planRow } from "./helpers/plan-row";
+import { adminController } from "./helpers/operator-workspaces";
+import { insertPlan } from "./helpers/plans";
+import { insertPlatformOwner } from "./helpers/seat-users";
 
 useMongoDatabase();
 
@@ -18,45 +18,6 @@ beforeAll(() => {
     stripe: { secretKey: "unused", webhookSecret: "", publishableKey: "" },
   });
 });
-
-function adminController(): SaasWorkspacesAdminController {
-  const controller = new SaasWorkspacesAdminController();
-  controller.planModel = GetModel(PlanModel);
-  controller.tenantModel = GetModel(TenantModel);
-  controller.userModel = GetModel(UserModel);
-  return controller;
-}
-
-async function insertPlan(name: string): Promise<string> {
-  const planId = randomUUID();
-  await GetModel(PlanModel).insert(
-    planRow({
-      _id: planId,
-      name,
-      price: 0,
-      currency: "eur",
-      interval: "month",
-      billingMode: "flat",
-      isActive: true,
-      isDeleted: false,
-    }),
-  );
-  return planId;
-}
-
-async function insertPlatformOwner(): Promise<User> {
-  const userId = randomUUID();
-  await GetModel(UserModel).insert({
-    _id: userId,
-    email: `${userId}@platform.test`,
-    name: "Paula Platform",
-    language: "en",
-    owner: true,
-  });
-  const user = await GetModel(UserModel).get(userId);
-  if (!user) throw new Error("Expected the platform owner");
-  return user;
-}
 
 async function createWorkspace(): Promise<string> {
   const tenantId = randomUUID();
@@ -119,7 +80,10 @@ describe("operator actions in the workspace's activity", () => {
   it("shows a complimentary grant with the plan and who granted it", async () => {
     const operator = await insertPlatformOwner();
     const tenantId = await createWorkspace();
-    const planId = await insertPlan("Team");
+    const { _id: planId } = await insertPlan({
+      _id: randomUUID(),
+      name: "Team",
+    });
 
     await adminController().grantFreeAccess(operator, tenantId, { planId });
 

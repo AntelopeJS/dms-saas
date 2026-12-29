@@ -6,7 +6,12 @@ import {
 } from "@antelopejs/interface-database";
 import * as queries from "@antelopejs/interface-database/query";
 import { GetModel } from "@antelopejs/interface-database-decorators";
-import { SessionModel, UserModel } from "@antelopejs/interface-dms/auth/db";
+import { generateTenantAssignmentToken } from "@antelopejs/interface-dms/auth";
+import {
+  SessionModel,
+  type User,
+  UserModel,
+} from "@antelopejs/interface-dms/auth/db";
 import {
   RoleModel,
   TenantMemberModel,
@@ -245,6 +250,20 @@ export function buildRegisterBody(input: RegisterBodyInput = {}) {
     paymentMethodId: "pm_test",
     ...input,
   };
+}
+
+/** The body of an OAuth registration completion for `user`. */
+export async function buildFinalizeBody(
+  user: User,
+  input: RegisterBodyInput = {},
+) {
+  const {
+    email: _email,
+    password: _password,
+    ...shared
+  } = buildRegisterBody(input);
+  const { token } = await generateTenantAssignmentToken(user);
+  return { ...shared, tenant_assignment_token: token };
 }
 
 /** The registration controller with the fields the API module computes. */

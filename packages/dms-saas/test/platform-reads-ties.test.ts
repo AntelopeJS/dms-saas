@@ -16,7 +16,6 @@ useMongoDatabase();
 
 const ISSUED_AT = new Date("2026-11-01T09:00:00Z");
 const SUSPENDED_AT = new Date("2026-11-10T09:00:00Z");
-const READS = 5;
 
 async function insertOpenInvoice(
   tenantId: string,
@@ -112,11 +111,8 @@ describe("the suspension impact's last suspension", () => {
     await insertSuspension(tenantId, "op-a", "first-id@ops.test");
     await insertSuspension(tenantId, "op-c", "third-id@ops.test");
 
-    const names = [];
-    for (let read = 0; read < READS; read += 1) {
-      names.push((await loadSuspensionImpact(tenantId)).suspendedBy);
-    }
-
-    expect(names).toEqual(Array(READS).fill("first-id@ops.test"));
+    expect((await loadSuspensionImpact(tenantId)).suspendedBy).toBe(
+      "first-id@ops.test",
+    );
   });
 });

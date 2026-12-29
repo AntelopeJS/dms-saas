@@ -183,4 +183,31 @@ describe("free to paid plan change requires a complete billing identity", () => 
       cancel_at_period_end: true,
     });
   });
+
+  it("refuses another plan while a downgrade is pending", async () => {
+    const now = new Date();
+    await expect(
+      change(
+        {
+          ...PAID,
+          guardedPlanChange: {
+            operationId: "downgrade",
+            policyName: "inventory",
+            targetPlanId: "free-plan",
+            stripeSubscriptionId: "subscription",
+            requestedAt: now,
+            effectiveAt: new Date(now.getTime() + 86_400_000),
+            barrierId: "barrier",
+            phase: "scheduled",
+            incompatibilities: [],
+          },
+        },
+        CUSTOMER_TYPE_ONLY,
+      ),
+    ).rejects.toMatchObject({
+      status: 409,
+      body: "saas.errors.plan.pending_downgrade",
+    });
+    expect(calls.updateSubscription).not.toHaveBeenCalled();
+  });
 });

@@ -79,6 +79,9 @@ describe("workspace logo", () => {
     const saved = await save(workspace, { logo: FIRST_LOGO });
 
     expect(saved.logo).toEqual(FIRST_LOGO);
+    await expect(
+      GetModel(TenantModel).get(workspace.tenantId),
+    ).resolves.toMatchObject({ name: workspace.tenantId });
     await expect(storedLogo(workspace)).resolves.toEqual(FIRST_LOGO);
     await expect(switcherLogo(workspace)).resolves.toMatch(
       /\/workspace-logos%2Ffirst\.png$/,
@@ -117,17 +120,6 @@ describe("workspace logo", () => {
     await save(workspace, { name: "Acme" });
 
     expect(fileSaves).toHaveLength(savesBefore);
-    await expect(storedLogo(workspace)).resolves.toEqual(FIRST_LOGO);
-  });
-
-  it("rejects a logo change that needs the unchanged name sent along", async () => {
-    const workspace = await createOwnedWorkspace();
-
-    await save(workspace, { logo: FIRST_LOGO });
-
-    await expect(
-      GetModel(TenantModel).get(workspace.tenantId),
-    ).resolves.toMatchObject({ name: workspace.tenantId });
     await expect(storedLogo(workspace)).resolves.toEqual(FIRST_LOGO);
   });
 

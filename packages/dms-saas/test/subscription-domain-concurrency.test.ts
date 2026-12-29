@@ -20,6 +20,7 @@ import {
   type OperatorActionRequest,
 } from "../src/operator-actions/journal";
 import { defined } from "./helpers/defined";
+import { latch } from "./helpers/latch";
 import { useMongoDatabase } from "./helpers/mongo";
 
 const CONTENDERS = 12;
@@ -220,16 +221,13 @@ describe("operator execution without timed takeover", () => {
     const model = GetModel(TenantSubscriptionModel, tenantId);
     const current = await subscription(model);
     const request = operatorRequest(tenantId);
-    let resume: () => void = () => undefined;
-    const paused = new Promise<void>((resolve) => {
-      resume = resolve;
-    });
+    const paused = latch();
     const effect = vi.fn(async () => {
       await model.beginTransition(current, {
         ...transition(),
         operationId: request.operationId,
       });
-      await paused;
+      await paused.promise;
       return { details: {}, effectiveAt: new Date() };
     });
     const first = executeOperatorAction(request, effect).catch(() => undefined);
@@ -249,7 +247,7 @@ describe("operator execution without timed takeover", () => {
         transition(),
       ),
     ).rejects.toThrow("different pending");
-    resume();
+    paused.resolve();
     await first;
     expect(effect).toHaveBeenCalledTimes(1);
     expect(

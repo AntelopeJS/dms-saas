@@ -35,6 +35,7 @@ import {
   tenantRequest,
   useDmsAuth,
 } from "./helpers/dms";
+import { latch } from "./helpers/latch";
 import { useMongoDatabase } from "./helpers/mongo";
 import { insertPlan } from "./helpers/plans";
 import { insertTenant } from "./helpers/workspaces";
@@ -180,21 +181,15 @@ async function seedFreeWorkspaceOnCard(): Promise<void> {
  * payment, until `release` is called; stops holding after the test.
  */
 function holdProvisioning() {
-  let release = () => {};
-  let signalReached = () => {};
-  const resumed = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  const reached = new Promise<void>((resolve) => {
-    signalReached = resolve;
-  });
+  const resumed = latch();
+  const reached = latch();
   const listener = async () => {
-    signalReached();
-    await resumed;
+    reached.resolve();
+    await resumed.promise;
   };
   RegisterHook(Hook.TENANT_BEING_PROVISIONED, listener);
   onTestFinished(() => UnregisterHook(Hook.TENANT_BEING_PROVISIONED, listener));
-  return { reached, release };
+  return { reached: reached.promise, release: () => resumed.resolve() };
 }
 
 describe("self-serve workspace creation card rules", () => {

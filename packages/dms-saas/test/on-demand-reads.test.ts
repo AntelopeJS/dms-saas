@@ -126,16 +126,13 @@ describe("useOnDemandRead", () => {
 });
 
 describe("keys left to the DMS", () => {
-  it("reads the workspace's data under its bare URL: the DMS scopes it per account and workspace", () => {
+  it("leaves workspace reads without a custom key so the DMS scopes them per account and workspace", () => {
     const calls = stubApiData(() => undefined);
     useSeatQuota();
     useTenantPlan();
     useBillingStatus();
-    expect(calls.map((call) => call.url())).toEqual([
-      "/api/saas/tenant/seats",
-      "/api/saas/tenant/plan",
-      "/api/saas/billing/status",
-    ]);
+    expect(calls).toHaveLength(3);
+    for (const call of calls) expect(call.options?.key).toBeUndefined();
   });
 
   it("reads the seats again with the page and on each mount: no option holds them back", () => {

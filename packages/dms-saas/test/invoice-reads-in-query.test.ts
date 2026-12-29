@@ -205,6 +205,23 @@ describe("invoice reads moved into the query", () => {
       expect(counts.invoices).toBe(expected);
     }
   });
+
+  it("finds the latest open invoice of a workspace and none for an empty one", async () => {
+    const tenantId = "tenant-latest-open";
+    await insertDocument(tenantId, { status: "open", issued: 20 });
+    const latestId = await insertDocument(tenantId, {
+      status: "open",
+      issued: 4,
+    });
+    await insertDocument(tenantId, { status: "paid", issued: 1 });
+
+    expect((await GetModel(InvoiceModel, tenantId).findLatestOpen())?._id).toBe(
+      latestId,
+    );
+    expect(
+      await GetModel(InvoiceModel, EMPTY).findLatestOpen(),
+    ).toBeUndefined();
+  });
 });
 
 describe("the lifetime revenue fact of a workspace", () => {

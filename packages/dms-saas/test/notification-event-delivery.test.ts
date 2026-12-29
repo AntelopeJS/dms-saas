@@ -1,9 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { ImplementInterface } from "@antelopejs/interface-core";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { TenantMemberModel } from "@antelopejs/interface-dms/db";
-import * as notifications from "@antelopejs/interface-dms/notifications";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   notifyTenantMembers,
   notifyTenantOwners,
@@ -11,34 +9,10 @@ import {
 import { freeWorkspaceExpiredSubject } from "../src/notifications/subjects";
 import { addTenantMember, createUser } from "./helpers/dms";
 import { useMongoDatabase } from "./helpers/mongo";
+import { implementNotificationCore } from "./helpers/notification-core";
 
 useMongoDatabase();
-
-const core = {
-  sendToUsers: vi.fn<typeof notifications.internal.SendToUsers>(),
-  sendToUser: vi.fn<typeof notifications.internal.SendToUser>(),
-};
-
-ImplementInterface(notifications, {
-  internal: {
-    RegisterNotificationCategory: {
-      register: () => undefined,
-      unregister: () => undefined,
-    },
-    RegisterNotificationSubject: {
-      register: () => undefined,
-      unregister: () => undefined,
-    },
-    RegisterNotificationEmailChannel: {
-      register: () => undefined,
-      unregister: () => undefined,
-    },
-    SendToUser: core.sendToUser,
-    SendToUsers: core.sendToUsers,
-    SendToRoles: vi.fn(),
-    SendToAll: vi.fn(),
-  },
-});
+const core = implementNotificationCore();
 
 const payload = {
   eventId: "expiry:subscription-a:2026-09-10",
@@ -77,10 +51,6 @@ async function createWorkspace() {
   for (const member of members) await addTenantMember(tenantId, member);
   return { tenantId, memberIds: members.map((member) => member._id) };
 }
-
-beforeEach(() => {
-  vi.resetAllMocks();
-});
 
 afterEach(() => {
   vi.restoreAllMocks();

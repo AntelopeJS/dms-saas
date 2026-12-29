@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { InvoiceModel, RefundModel, TenantSubscriptionModel } from "../src/db";
 import { handleChargeRefundUpdated } from "../src/stripe/webhook-handlers";
 import { upsertInvoice } from "../src/stripe/webhook-shared";
+import { latch } from "./helpers/latch";
 import { useMongoDatabase } from "./helpers/mongo";
 import { useSuiteStripe } from "./helpers/stripe";
 
@@ -81,16 +82,13 @@ function pagedInvoice(status: Stripe.Invoice.Status): Stripe.Invoice {
  */
 function holdLinePagesUntil(writers: number): () => boolean {
   let started = 0;
-  let release = (): void => undefined;
-  const allStarted = new Promise<void>((resolve) => {
-    release = resolve;
-  });
+  const allStarted = latch();
   vi.spyOn(stripe.write.invoices, "listLineItems").mockImplementation(() => {
     started += 1;
-    if (started === writers) release();
+    if (started === writers) allStarted.resolve();
     return fromPartial({
       autoPagingToArray: async () => {
-        await allStarted;
+        await allStarted.promise;
         return [];
       },
     });

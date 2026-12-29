@@ -3,6 +3,7 @@ import { ImplementInterface } from "@antelopejs/interface-core";
 import { GetDataControllerMeta } from "@antelopejs/interface-data-api";
 import { Parameters } from "@antelopejs/interface-data-api/components";
 import { GetModel } from "@antelopejs/interface-database-decorators";
+import { TableViewRoutes } from "@antelopejs/interface-dms/base";
 import * as tableView from "@antelopejs/interface-dms/base/table-view";
 import { TenantModel, tenantsTableName } from "@antelopejs/interface-dms/db";
 import * as permissions from "@antelopejs/interface-dms/permissions";
@@ -88,6 +89,14 @@ beforeAll(async () => {
 });
 
 describe("the workspaces table", () => {
+  it("mounts the DMS batch count route", () => {
+    expect(endpoints.countBatch?.callback.args).toBe(
+      TableViewRoutes.CountBatch.callback.args,
+    );
+    expect(endpoints.countBatch?.endpoint).toBe("/count/batch");
+    expect(endpoints.countBatch?.callback.method).toBe("get");
+  });
+
   it("counts the live workspaces of each status without reading the tenants", async () => {
     const readsBefore = gate.reads(tenantsTableName);
 

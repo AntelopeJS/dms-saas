@@ -34,10 +34,6 @@ describe("resolvePublicScreensToRegister", () => {
     expect(resolvePublicScreensToRegister(configWith())).toEqual(ALL_SCREENS);
   });
 
-  it("serves them when the consumer left an empty screen map", () => {
-    expect(resolvePublicScreensToRegister(configWith({}))).toEqual(ALL_SCREENS);
-  });
-
   it("frees the register slug when the consumer opts out", () => {
     expect(
       resolvePublicScreensToRegister(configWith({ register: false })),

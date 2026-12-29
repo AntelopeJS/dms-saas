@@ -1,3 +1,4 @@
+import { fromPartial } from "@total-typescript/shoehorn";
 import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defineComponent, h, ref, Suspense, type Ref } from "vue";
@@ -119,12 +120,14 @@ function expectNotice(title: string, color: string): void {
 }
 
 describe("billing refusal", () => {
-  it("warns about incomplete local billing details without sending a request", async () => {
+  async function mountBillingForm(
+    info: billing.BillingInfoResponse | null = null,
+  ) {
     vi.stubGlobal("useBillingStatus", () => ({
       data: ref({ isTenantOwner: true }),
     }));
     vi.stubGlobal("useBillingInfo", () => ({
-      data: ref(null),
+      data: ref(info),
       pending: ref(false),
       error: ref(null),
     }));
@@ -145,6 +148,11 @@ describe("billing refusal", () => {
       },
     );
     await flushPromises();
+    return wrapper;
+  }
+
+  it("warns about incomplete local billing details without sending a request", async () => {
+    const wrapper = await mountBillingForm();
     await wrapper.get("form").trigger("submit");
     await flushPromises();
 
@@ -164,10 +172,7 @@ describe("billing refusal", () => {
         { message: "error.read_only_demo", severity: "warning" },
         corePresented,
       );
-      vi.stubGlobal("useBillingStatus", () => ({
-        data: ref({ isTenantOwner: true }),
-      }));
-      const stored = {
+      const stored = fromPartial<billing.BillingInfoResponse>({
         customerType: "business",
         companyName: "Demo",
         billingEmail: "demo@example.com",
@@ -178,29 +183,8 @@ describe("billing refusal", () => {
           city: "Brussels",
         },
         missingFields: [],
-      };
-      vi.stubGlobal("useBillingInfo", () => ({
-        data: ref(stored),
-        pending: ref(false),
-        error: ref(null),
-      }));
-      const wrapper = mount(
-        defineComponent({
-          render: () =>
-            h(Suspense, null, { default: () => h(TenantBillingForm) }),
-        }),
-        {
-          global: {
-            mocks: { $t: translate },
-            stubs: {
-              DmsSectionPanel: Slot,
-              DmsSaasBillingIdentityFields: IdentityFields,
-              DmsSaveBar: true,
-            },
-          },
-        },
-      );
-      await flushPromises();
+      });
+      const wrapper = await mountBillingForm(stored);
       const fields = wrapper.getComponent(IdentityFields);
       fields.vm.$emit("update:modelValue", {
         ...fields.props("modelValue"),

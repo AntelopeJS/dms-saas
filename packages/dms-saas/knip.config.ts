@@ -23,6 +23,8 @@ export default {
   ignoreIssues: {
     "src/implementations/dms-saas/plan-changes.ts": ["exports"],
     "src/pages/platform/credit-notes.ts": ["exports"],
+    "src/pages/platform/plans/edit.ts": ["exports"],
+    "src/pages/platform/plans/migrations.ts": ["exports"],
     "src/pages/public/auth/no-workspace.ts": ["exports"],
     "src/pages/tenant/workspace-suspended.ts": ["exports"],
     "src/routes/platformOwner/billing-stats.ts": ["exports"],

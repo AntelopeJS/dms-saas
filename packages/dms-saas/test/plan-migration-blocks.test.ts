@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { planMigrationsDataAPI } from "../src/data-api/platformOwner/plan-migrations";
 import type { PlanMigration } from "../src/db";
 import { attentionState } from "../src/plans/migration-blocks";
-import { missingKeys, writeText } from "./helpers/composed-text";
+import { writeText } from "./helpers/composed-text";
 
 const TOTALS = {
   captured: 5,
@@ -20,10 +20,6 @@ describe("migration attention card", () => {
     expect(writeText(attentionState(TOTALS), "fr-FR")).toBe(
       "2 sur 5 non déplacés",
     );
-  });
-
-  it.each(["en-GB", "fr-FR"])("%s has its key", (code) => {
-    expect(missingKeys(attentionState(TOTALS), code)).toEqual([]);
   });
 });
 

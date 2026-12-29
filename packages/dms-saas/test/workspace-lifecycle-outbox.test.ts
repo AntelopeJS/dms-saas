@@ -136,13 +136,7 @@ describe("workspace lifecycle outbox", () => {
   });
 
   it("delivers once across concurrent reconcilers and skips a durable receipt on later reconciliation", async () => {
-    const effects = new Set<string>();
-    const consume = vi.fn(
-      async (message: tenantLifecycleInterface.TenantLifecycleMessage) => {
-        effects.add(message.operationId);
-        return { receiptId: "created" };
-      },
-    );
+    const consume = vi.fn(async () => ({ receiptId: "created" }));
     registerConsumer("created.consumer", consume, ["created"]);
     await beginWorkspaceCreation("tenant-123");
     await prepareWorkspaceCreated("tenant-123", null);
@@ -152,7 +146,6 @@ describe("workspace lifecycle outbox", () => {
       reconcileWorkspaceLifecycleDeliveries(),
     ]);
     expect(consume).toHaveBeenCalledOnce();
-    expect(effects.size).toBe(1);
     await reconcileWorkspaceLifecycleDeliveries();
     expect(consume).toHaveBeenCalledOnce();
   });
@@ -180,13 +173,9 @@ describe("workspace lifecycle outbox", () => {
   });
 
   it("replays a lost receipt with the same operation ID so consumers can deduplicate effects", async () => {
-    const effects = new Set<string>();
-    const consume = vi.fn(
-      async (message: tenantLifecycleInterface.TenantLifecycleMessage) => {
-        effects.add(message.operationId);
-        return { receiptId: message.operationId };
-      },
-    );
+    const consume = vi.fn(async (message: TenantLifecycleMessage) => ({
+      receiptId: message.operationId,
+    }));
     registerConsumer("created.consumer", consume, ["created"]);
     await beginWorkspaceCreation("tenant-123");
     await prepareWorkspaceCreated("tenant-123", null);
@@ -194,7 +183,6 @@ describe("workspace lifecycle outbox", () => {
     await deliverWorkspaceCreated("tenant-123");
     await reconcileWorkspaceLifecycleDeliveries();
     expect(consume).toHaveBeenCalledTimes(2);
-    expect(effects.size).toBe(1);
     expect(consume.mock.calls[0][0]).toEqual(consume.mock.calls[1][0]);
   });
 });

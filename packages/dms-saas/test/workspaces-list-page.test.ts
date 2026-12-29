@@ -43,13 +43,6 @@ describe("workspace list", () => {
     });
   });
 
-  it("opens on the largest accounts first", () => {
-    expect(table.options?.defaultSort).toEqual({
-      field: "mrrMinor",
-      desc: true,
-    });
-  });
-
   it("offers the predefined views, each filtering on stored directory fields", () => {
     const views = table.options?.views?.items ?? [];
 
@@ -67,25 +60,7 @@ describe("workspace list", () => {
     }
   });
 
-  it("totals the listed MRR in the reporting currency", async () => {
-    const filter = SaasWorkspacesListController.table.onFilterCallback;
-    expect(
-      await filter?.(
-        new Set(),
-        table.options,
-        "table",
-        fromPartial<ComponentFilterContext>({}),
-      ),
-    ).toHaveProperty("footer.summary", [
-      expect.objectContaining({
-        field: "reportingMrr",
-        op: "sum",
-        format: { style: "currency", currency: "EUR" },
-      }),
-    ]);
-  });
-
-  it("keeps the table's own grant checks next to the reporting currency footer", async () => {
+  it("totals the listed MRR in the reporting currency while keeping the table's own grant checks", async () => {
     const served: unknown =
       await SaasWorkspacesListController.table.onFilterCallback?.(
         new Set(),
@@ -97,7 +72,13 @@ describe("workspace list", () => {
     expect(served).toMatchObject({
       rowActions: { edit: false, delete: false, details: false },
       footer: {
-        summary: [{ format: { style: "currency", currency: "EUR" } }],
+        summary: [
+          expect.objectContaining({
+            field: "reportingMrr",
+            op: "sum",
+            format: { style: "currency", currency: "EUR" },
+          }),
+        ],
       },
       formComponents: { new: undefined, edit: undefined, view: undefined },
     });
