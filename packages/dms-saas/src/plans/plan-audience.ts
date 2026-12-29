@@ -6,7 +6,6 @@ export const ANY_PLAN_AUDIENCE: PlanAudience = "any";
 /**
  * Whether a plan is sold to a customer type: its own, or any type.
  *
- * @param plan The plan
  * @param customerType The workspace's customer type, when it has one
  */
 export function isPlanOfferedTo(
@@ -21,7 +20,6 @@ export function isPlanOfferedTo(
  * customer type was never matched to an audience, so every plan is open to
  * it; one with a type takes the plans sold to that type.
  *
- * @param plan The plan
  * @param customerType The workspace's customer type, when it has one
  */
 export function isPlanOpenToWorkspace(

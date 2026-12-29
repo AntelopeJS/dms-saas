@@ -59,18 +59,13 @@ function createInvoiceDatasetSource(
 ): ExportDatasetSource<Invoice> {
   const model = GetModel(InvoiceModel, tenantId);
   return {
+    ...createDatasetSource<Invoice>(InvoiceModel, tenantId),
     async listIds(): Promise<string[]> {
       const rows = await model.table
         .getAll("invoice", "documentType")
         .pluck("_id")
         .run();
       return rows.map((row) => row._id);
-    },
-    async fetchBatch(ids: string[]): Promise<Invoice[]> {
-      const rows = await model.table.getAll(ids).run();
-      return rows
-        .map((row) => InvoiceModel.fromDatabase(row))
-        .filter((row): row is Invoice => row !== undefined);
     },
   };
 }
@@ -139,11 +134,9 @@ function buildDatasets(tenantId: string): ExportDataset<ExportedRow>[] {
  * branding into the export archive, one NDJSON entry per collection, then the
  * logo file under `files/<storage key>`.
  *
- * Nothing is returned: a `TenantDataExportContribution` is serialized whole by
- * the archiver, which is what this contributor used to hand over and what
- * stops the export from scaling. Streaming instead keeps memory flat whatever
- * the workspace holds, and is the contract the volume dumps of the cloud
- * module need.
+ * Streams into the archive instead of returning an in-memory contribution so
+ * memory stays flat whatever the workspace holds, matching the contract the
+ * volume dumps of the cloud module need.
  *
  * Throws when no archive is handed over: a dms-base predating the archive
  * sink calls contributors with the tenant id alone, and failing on the

@@ -14,16 +14,10 @@ export function isDevMode(): boolean {
   return devMode;
 }
 
-/**
- * Overrides the cached development runtime flag.
- */
 export function setDevMode(enabled: boolean): void {
   devMode = enabled;
 }
 
-/**
- * Reads the runtime information once and caches its development flag.
- */
 export async function resolveDevMode(): Promise<void> {
   try {
     const runtimeInfo = await GetRuntimeInfo();

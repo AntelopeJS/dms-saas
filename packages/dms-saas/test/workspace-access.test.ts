@@ -17,7 +17,6 @@ import { workspaceInitials } from "../frontend-vue/app/build/public/access";
 import {
   buildAccessTimeline,
   resolveAccessBlockReason,
-  selectOtherWorkspaces,
   toAccessTimelineRules,
 } from "../src/routes/tenant/workspace-access";
 import {
@@ -36,7 +35,6 @@ useDmsAuth();
 
 const NOW = new Date("2026-10-07T12:00:00.000Z");
 const DAY = 86_400_000;
-const CURRENT_TENANT = "tenant-blocked";
 const RULES = { autoSuspendDelayDays: 14, dataRetentionDays: 30 };
 
 function subscription(
@@ -71,6 +69,7 @@ let OWNER: User;
 let MEMBER: User;
 let currentTenant = "";
 let acmeTenant = "";
+let freshTenant = "";
 
 /** Stores a workspace with the name and subscription given, its members and who is in. */
 async function insertWorkspace(
@@ -248,25 +247,6 @@ describe("buildAccessTimeline", () => {
   });
 });
 
-describe("selectOtherWorkspaces", () => {
-  it("leaves out the blocked workspace and the cancelled ones", () => {
-    const workspace = (
-      _id: string,
-      status: Parameters<typeof selectOtherWorkspaces>[0][number]["status"],
-    ) => ({ _id, status, name: _id, planName: null, isTenantOwner: false });
-    const rows = [
-      workspace(CURRENT_TENANT, "suspended"),
-      workspace("a", "active"),
-      workspace("b", "cancelled"),
-      workspace("c", null),
-    ];
-
-    expect(
-      selectOtherWorkspaces(rows, CURRENT_TENANT).map((row) => row._id),
-    ).toEqual(["a", "c"]);
-  });
-});
-
 async function seedAccessWorkspaces(): Promise<void> {
   OWNER = await createUser({
     email: "peter@initech.test",
@@ -275,9 +255,11 @@ async function seedAccessWorkspaces(): Promise<void> {
   MEMBER = await createUser({ email: "milton@initech.test", name: "Milton" });
   currentTenant = randomUUID();
   acmeTenant = randomUUID();
+  freshTenant = randomUUID();
   const goneTenant = randomUUID();
   await insertWorkspace(currentTenant, "Initech");
   await insertWorkspace(acmeTenant, "Acme", subscription({ status: "active" }));
+  await insertWorkspace(freshTenant, "Fresh");
   await insertWorkspace(
     goneTenant,
     "Gone",
@@ -286,6 +268,7 @@ async function seedAccessWorkspaces(): Promise<void> {
   await addTenantMember(currentTenant, OWNER, true);
   await addTenantMember(currentTenant, MEMBER);
   await addTenantMember(acmeTenant, OWNER);
+  await addTenantMember(freshTenant, OWNER);
   await addTenantMember(goneTenant, OWNER, true);
   await GetModel(InvoiceModel, currentTenant).insert({
     ...INVOICE,
@@ -319,15 +302,25 @@ describe("GET /api/saas/workspace-access", () => {
       dataDeletionAt: null,
     });
     expect(access.timeline[0]?.kind).toBe("invoice_issued");
-    expect(access.otherWorkspaces).toEqual([
-      {
-        _id: acmeTenant,
-        name: "Acme",
-        planName: "Business",
-        status: "active",
-        isTenantOwner: false,
-      },
-    ]);
+    expect(access.otherWorkspaces).toEqual(
+      expect.arrayContaining([
+        {
+          _id: acmeTenant,
+          name: "Acme",
+          planName: "Business",
+          status: "active",
+          isTenantOwner: false,
+        },
+        {
+          _id: freshTenant,
+          name: "Fresh",
+          planName: null,
+          status: null,
+          isTenantOwner: false,
+        },
+      ]),
+    );
+    expect(access.otherWorkspaces).toHaveLength(2);
   });
 
   it("tells a member whom to ask, without the invoice", async () => {

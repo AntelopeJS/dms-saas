@@ -1,16 +1,10 @@
 import { Controller, Get } from "@antelopejs/interface-api";
-import { GetModel, Model } from "@antelopejs/interface-database-decorators";
+import { Model } from "@antelopejs/interface-database-decorators";
 import { LegalDocumentsModel } from "../../db";
 import {
-  ensureLegalDocumentsRow,
   type PublishedLegalDocuments,
   readLegalDocuments,
 } from "../../operator-billing";
-
-/** Writes the empty legal documents once, at start. */
-export async function ensureLegalDocumentsSingleton(): Promise<void> {
-  await ensureLegalDocumentsRow(GetModel(LegalDocumentsModel));
-}
 
 /**
  * The published legal documents, readable by anyone: the three texts and,

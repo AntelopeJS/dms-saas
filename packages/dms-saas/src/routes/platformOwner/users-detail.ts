@@ -21,11 +21,6 @@ import {
 } from "../../users";
 import type { ItemsPayload } from "./block-payloads";
 
-/** The segments a user belongs to, for the user page's Segments tab. */
-interface UserSegmentMatches {
-  items: UserSegmentMatch[];
-}
-
 /** Invoices and credit notes of the workspaces the user owns. */
 async function countBilledDocuments(
   workspaces: readonly UserWorkspace[],
@@ -83,7 +78,7 @@ export class SaasUsersDetailController extends Controller("/api/saas/users") {
   async getSegments(
     @AuthOwnerOnly() _actor: User,
     @Parameter("id") id: string,
-  ): Promise<UserSegmentMatches> {
+  ): Promise<ItemsPayload<UserSegmentMatch>> {
     return { items: await loadUserSegmentMatches(id) };
   }
 }

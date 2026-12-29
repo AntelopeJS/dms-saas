@@ -156,7 +156,6 @@ export async function confirmOwnerUpgrade(
 export class SaasTenantPlanAuthenticationController extends Controller(
   "/api/saas/tenant/plan/authentication",
 ) {
-  /** Settles the upgrade once the owner is done with the 3D Secure challenge. */
   @Post("/")
   async confirmUpgrade(
     @AuthTenantOwner({ bypassTenantAccessGate: true }) _user: User,

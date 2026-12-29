@@ -64,7 +64,6 @@ function sumOf(
  * holding workspaces (the ones to retire).
  *
  * @param plans Plans of the catalogue, deleted ones left out
- * @param usage Usage of the catalogue
  */
 export function summariseCatalogue(
   plans: SummarisedPlan[],
@@ -141,8 +140,6 @@ function legacyItem(summary: CatalogueSummary): StatGroupItem {
 /**
  * The catalogue's figures as a `StatGroup` reads them: plans on sale,
  * workspaces, normalised MRR, legacy plans still holding workspaces.
- *
- * @param summary The catalogue summary
  */
 export function catalogueStatItems(summary: CatalogueSummary): StatGroupItem[] {
   return [

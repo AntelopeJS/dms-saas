@@ -16,7 +16,6 @@ import {
   type BlockText,
   Column,
   DefaultDisplays,
-  Exported,
   Searchable,
   Select,
   TableViewRoutes,
@@ -40,10 +39,6 @@ import {
 /** The invoice fields its owner's status is read from. */
 type PaymentStatusRow = Pick<Invoice, "status" | "attemptCount">;
 
-interface PaymentStatusRowInstance {
-  table: PaymentStatusRow;
-}
-
 /**
  * Column sizes: sized so the columns and the inline "Pay invoice" fit the
  * settings page without truncating a header or a pill.
@@ -65,21 +60,6 @@ const PAYMENT_STATUS_TYPE = new DefaultDataTypes.SelectType({
     },
   ],
 });
-
-/** The invoice fields its document line is read from. */
-type DocumentRow = Pick<Invoice, "documentType" | "parentInvoiceNumber">;
-
-interface DocumentRowInstance {
-  table: DocumentRow;
-}
-
-function documentRowOf(self: DocumentRowInstance): DocumentRow {
-  return self.table;
-}
-
-function paymentStatusRowOf(self: PaymentStatusRowInstance): PaymentStatusRow {
-  return self.table;
-}
 
 /**
  * An open invoice Stripe already tried to charge reads "Payment failed" to its
@@ -115,14 +95,12 @@ export class tenantInvoicesDataAPI extends DataController(
 
   @Select()
   @Listable()
-  @Exported()
   @Access(AccessMode.ReadOnly)
   declare _id: string;
 
   @Select()
   @Listable()
   @Sortable()
-  @Exported()
   @Column({
     name: "$saas.invoices.column.type",
     type: new BillingDocumentType(),
@@ -136,7 +114,6 @@ export class tenantInvoicesDataAPI extends DataController(
   @Listable()
   @Searchable()
   @Sortable()
-  @Exported()
   @Column({
     name: "$saas.invoices.column.number",
     type: new DefaultDataTypes.StringType(),
@@ -151,7 +128,7 @@ export class tenantInvoicesDataAPI extends DataController(
   @Listable(["documentType", "parentInvoiceNumber"])
   @Access(AccessMode.ReadOnly)
   get documentLine(): BlockText {
-    return billingDocumentLine(documentRowOf(this));
+    return billingDocumentLine(this.table);
   }
 
   @Select()
@@ -166,7 +143,6 @@ export class tenantInvoicesDataAPI extends DataController(
   @Select()
   @Listable()
   @Sortable()
-  @Exported()
   @Column({
     name: "$saas.invoices.column.period",
     type: new BillingPeriodType(),
@@ -183,7 +159,6 @@ export class tenantInvoicesDataAPI extends DataController(
   @Select()
   @Listable()
   @Sortable()
-  @Exported()
   @Column({
     name: `${TENANT_COLUMN}.excl_vat`,
     type: new MoneyCentsType(),
@@ -194,7 +169,6 @@ export class tenantInvoicesDataAPI extends DataController(
 
   @Select()
   @Listable()
-  @Exported()
   @Column({
     name: `${TENANT_COLUMN}.vat`,
     type: new MoneyCentsType(),
@@ -206,7 +180,6 @@ export class tenantInvoicesDataAPI extends DataController(
   @Select()
   @Listable()
   @Sortable()
-  @Exported()
   @Column({
     name: `${TENANT_COLUMN}.total`,
     type: new MoneyCentsType(),
@@ -217,7 +190,6 @@ export class tenantInvoicesDataAPI extends DataController(
 
   @Select()
   @Listable()
-  @Exported()
   @Access(AccessMode.ReadOnly)
   declare amount: number;
 
@@ -232,7 +204,6 @@ export class tenantInvoicesDataAPI extends DataController(
   @Select()
   @Listable()
   @Sortable()
-  @Exported()
   @Column({
     name: "$saas.invoices.column.status",
     type: statusType("invoice"),
@@ -252,7 +223,7 @@ export class tenantInvoicesDataAPI extends DataController(
   })
   @Access(AccessMode.ReadOnly)
   get paymentStatus(): string {
-    return invoicePaymentStatus(paymentStatusRowOf(this));
+    return invoicePaymentStatus(this.table);
   }
 
   @Select()
@@ -285,7 +256,6 @@ export class tenantInvoicesDataAPI extends DataController(
   @Select()
   @Listable()
   @Sortable()
-  @Exported()
   @Column({
     name: "$saas.invoices.column.issued_at",
     type: new DefaultDataTypes.DateType(),

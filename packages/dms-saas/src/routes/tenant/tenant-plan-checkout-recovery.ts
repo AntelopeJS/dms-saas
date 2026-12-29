@@ -96,11 +96,8 @@ async function retrieveRecordedSession(
     : null;
 }
 
-function isUnrecordedPastTtl(
-  transition: SubscriptionTransition,
-  now: Date,
-): boolean {
-  const age = now.getTime() - new Date(transition.requestedAt).getTime();
+function isUnrecordedPastTtl(transition: SubscriptionTransition): boolean {
+  const age = Date.now() - new Date(transition.requestedAt).getTime();
   return age >= UNRECORDED_CHECKOUT_TTL_MS;
 }
 
@@ -142,11 +139,10 @@ async function releaseCheckoutTransition(
 async function findAbandonment(
   subscription: TenantSubscription,
   transition: SubscriptionTransition,
-  now: Date,
 ): Promise<CheckoutAbandonment> {
   const session = await retrieveRecordedSession(subscription, transition);
   if (session) return { isAbandoned: session.status === "expired", session };
-  return { isAbandoned: isUnrecordedPastTtl(transition, now), session };
+  return { isAbandoned: isUnrecordedPastTtl(transition), session };
 }
 
 /**
@@ -162,14 +158,12 @@ async function findAbandonment(
 export async function releaseAbandonedCheckout(
   subscription: TenantSubscription,
   model: TenantSubscriptionModel,
-  now = new Date(),
 ): Promise<TenantSubscription> {
   const transition = pendingCheckoutTransition(subscription);
   if (!transition) return subscription;
   const { isAbandoned, session } = await findAbandonment(
     subscription,
     transition,
-    now,
   );
   if (!isAbandoned) return subscription;
   return releaseCheckoutTransition(subscription, model, session);
@@ -249,7 +243,6 @@ export async function cancelPendingCheckout(
   subscription: TenantSubscription | undefined,
   model: TenantSubscriptionModel,
   operationId: string | null,
-  now = new Date(),
 ): Promise<CancelCheckoutResult> {
   const transition = pendingCheckoutTransition(subscription);
   if (!subscription || !transition) return { released: false };
@@ -257,7 +250,7 @@ export async function cancelPendingCheckout(
     return { released: false };
   const session = await retrieveRecordedSession(subscription, transition);
   if (session) return cancelRecordedSession(subscription, model, session);
-  if (!isUnrecordedPastTtl(transition, now))
+  if (!isUnrecordedPastTtl(transition))
     throw new HTTPResult(HTTP_CONFLICT, CHECKOUT_IN_PROGRESS_KEY);
   await releaseCheckoutTransition(subscription, model, null);
   return { released: true };

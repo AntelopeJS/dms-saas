@@ -30,8 +30,8 @@ import {
   resolveDevMode,
   setRuntimeConfig,
 } from "./config";
-import { registerSaasCrons } from "./crons";
-import { registerSaasHookListeners } from "./hooks";
+import { registerSaasCrons } from "./crons/register";
+import { registerSaasHookListeners } from "./hooks/register";
 import * as billingImplementation from "./implementations/dms-saas/billing";
 import * as billingEmailsImplementation from "./implementations/dms-saas/billing-emails";
 import * as invoiceLineItemsImplementation from "./implementations/dms-saas/invoice-line-items";

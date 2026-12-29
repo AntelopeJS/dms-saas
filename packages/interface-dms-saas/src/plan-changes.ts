@@ -31,21 +31,11 @@ export interface PlanChangeIncompatibility {
 }
 
 /** Shown in the plan-change confirmation; the change stays allowed. */
-export interface PlanChangeNotice {
+export interface PlanChangeNotice extends Omit<
+  PlanChangeIncompatibility,
+  "severity"
+> {
   severity: "notice";
-  /**
-   * Also the i18n key the plan-change confirmation shows, filled with
-   * `params`, when the application registered that key.
-   */
-  code: string;
-  /** Filled into the translation of `code`; ignored by `message`. */
-  params?: PlanChangeMessageParams;
-  /**
-   * Shown when no translation is registered for `code`, and what an API
-   * client reads.
-   */
-  message: string;
-  resource?: string;
 }
 
 /** One entry a policy returns. Any entry that is not a notice refuses the change. */

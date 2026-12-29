@@ -11,6 +11,7 @@ import { HttpMethod } from "@antelopejs/interface-dms/base/types/http";
 import { SegmentConditionsType } from "../../../utils";
 import { SaasSegmentsController } from "./index";
 import { SEGMENTS_PAGE_PATH } from "../paths";
+import { blockMeta } from "../../block-meta";
 
 const SEGMENTS_API = "/api/saas/segments";
 const NAME_MAX_LENGTH = 120;
@@ -70,11 +71,9 @@ const BASE_FORM: FormProps = {
   backTo: SEGMENTS_PAGE_PATH,
 };
 
-const preview = CustomComponent("DmsSaasSegmentLivePreview").meta({
-  name: "$saas.permissions.users.segment_preview",
-  description: "$saas.permissions.users.segment_preview_description",
-  icon: "i-ph-eye",
-});
+const preview = CustomComponent("DmsSaasSegmentLivePreview").meta(
+  blockMeta("$saas.permissions.users", "segment_preview", "i-ph-eye"),
+);
 
 function editorLayout(form: FormProps) {
   return Grid({ gap: SPACING }).child(

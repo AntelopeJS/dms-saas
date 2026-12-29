@@ -33,7 +33,6 @@ const DELETED_WORKSPACE_DIRECTORY: WorkspaceDirectoryFields = {
   ownerEmail: null,
 };
 
-/** Data access for tenant billing access state. */
 export class TenantBillingStateModel extends BasicDataModel(
   TenantBillingState,
   tenantBillingStateTableName,

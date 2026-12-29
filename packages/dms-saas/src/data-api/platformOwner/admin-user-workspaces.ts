@@ -22,7 +22,6 @@ import { AuthOwnerOnly } from "@antelopejs/interface-dms/auth";
 import {
   Column,
   DefaultDisplays,
-  Exported,
   Searchable,
   Select,
   TableViewRoutes,
@@ -41,14 +40,6 @@ const NO_PLAN = "—";
 const NAME_COLUMN_SIZE = 185;
 const ROLE_COLUMN_SIZE = 150;
 const REGULAR_COLUMN_SIZE = 110;
-
-interface MembershipRowInstance {
-  table: TenantMember;
-}
-
-function tenantIdOf(self: MembershipRowInstance): string {
-  return getRowInstance(self.table);
-}
 
 /** The workspaces a user belongs to, with their place in each. */
 @RegisterDataController()
@@ -69,7 +60,6 @@ export class adminUserWorkspacesDataAPI extends DataController(
 
   @Select()
   @Listable()
-  @Exported()
   @Access(AccessMode.ReadOnly)
   declare _id: string;
 
@@ -86,7 +76,6 @@ export class adminUserWorkspacesDataAPI extends DataController(
 
   @Listable(["_instance"])
   @Searchable()
-  @Exported()
   @Sortable({ noIndex: true })
   @Column({
     name: "$saas.users.workspaces.column.workspace",
@@ -102,7 +91,6 @@ export class adminUserWorkspacesDataAPI extends DataController(
   @Select()
   @Listable()
   @Sortable()
-  @Exported()
   @Column({
     name: "$saas.users.workspaces.column.role",
     type: new DefaultDataTypes.BooleanType(),
@@ -121,7 +109,6 @@ export class adminUserWorkspacesDataAPI extends DataController(
   declare isTenantOwner: boolean;
 
   @Listable(["_instance"])
-  @Exported()
   @Sortable({ noIndex: true })
   @Column({
     name: "$saas.users.workspaces.column.status",
@@ -140,7 +127,6 @@ export class adminUserWorkspacesDataAPI extends DataController(
   declare billingState: string;
 
   @Listable(["_instance"])
-  @Exported()
   @Column({
     name: "$saas.users.workspaces.column.plan",
     type: new DefaultDataTypes.StringType(),
@@ -148,7 +134,7 @@ export class adminUserWorkspacesDataAPI extends DataController(
   })
   @Access(AccessMode.ReadOnly)
   get plan(): PromiseLike<string> {
-    return GetModel(TenantSubscriptionModel, tenantIdOf(this))
+    return GetModel(TenantSubscriptionModel, getRowInstance(this.table))
       .findOne()
       .then(async (subscription) => {
         if (!subscription?.planId) return NO_PLAN;
@@ -160,7 +146,6 @@ export class adminUserWorkspacesDataAPI extends DataController(
   @Select()
   @Listable()
   @Sortable()
-  @Exported()
   @Column({
     name: "$saas.users.workspaces.column.joined_at",
     type: new DefaultDataTypes.DateType(),

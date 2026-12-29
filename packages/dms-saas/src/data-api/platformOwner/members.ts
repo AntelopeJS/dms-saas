@@ -19,7 +19,6 @@ import { User } from "@antelopejs/interface-dms/auth/db";
 import {
   Column,
   DefaultDisplays,
-  Exported,
   Searchable,
   Select,
   TableViewRoutes,
@@ -54,7 +53,6 @@ export class membersDataAPI extends DataController(
 
   @Select()
   @Listable()
-  @Exported()
   @Access(AccessMode.ReadOnly)
   declare _id: string;
 
@@ -70,7 +68,6 @@ export class membersDataAPI extends DataController(
 
   @Listable(["userId"])
   @Searchable()
-  @Exported()
   @Sortable({ noIndex: true })
   @Column({
     name: `${COLUMN}.member`,
@@ -96,7 +93,6 @@ export class membersDataAPI extends DataController(
 
   @Listable(["userId"])
   @Searchable()
-  @Exported()
   @Sortable({ noIndex: true })
   @Column({
     name: `${COLUMN}.email`,
@@ -115,7 +111,6 @@ export class membersDataAPI extends DataController(
 
   @Select()
   @Listable()
-  @Exported()
   @Column({
     name: `${COLUMN}.role`,
     type: new DefaultDataTypes.BooleanType(),
@@ -135,7 +130,6 @@ export class membersDataAPI extends DataController(
   @Select()
   @Listable()
   @Sortable()
-  @Exported()
   @Column({
     name: `${COLUMN}.joined`,
     type: new DefaultDataTypes.DateType(),
@@ -144,7 +138,6 @@ export class membersDataAPI extends DataController(
   declare joinedAt: Date;
 
   @Listable(["userId"])
-  @Exported()
   @Sortable({ noIndex: true })
   @Column({
     name: `${COLUMN}.last_active`,

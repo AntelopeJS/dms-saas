@@ -3,13 +3,15 @@ import { assert } from "@antelopejs/interface-api-util";
 import { CROSS_INSTANCE } from "@antelopejs/interface-database";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { UserModel } from "@antelopejs/interface-dms/auth/db";
-import { TenantModel } from "@antelopejs/interface-dms/db";
 import {
   FeatureModel,
+  type Plan,
   type PlanMigration,
   PlanModel,
   TenantSubscriptionModel,
 } from "../../db";
+import { workspaceNames } from "../../metrics/activity-sources";
+import { findPlanByPrice } from "../../plan-changes/applied-upgrade";
 import { localizeFeature } from "../../plans";
 import type { FeatureNames } from "../../plans/migration-blocks";
 import {
@@ -48,14 +50,6 @@ async function planRef(
   };
 }
 
-async function workspaceNames(
-  tenantIds: string[],
-): Promise<Map<string, string>> {
-  const tenants = await GetModel(TenantModel).getMany(tenantIds);
-  const names = new Map(tenants.map((tenant) => [tenant._id, tenant.name]));
-  return new Map(tenantIds.map((id) => [id, names.get(id) ?? id]));
-}
-
 function capturedTenantIds(migration: PlanMigration): string[] {
   return (
     migration.snapshot?.tenantIds ??
@@ -88,8 +82,6 @@ async function peopleNames(userIds: string[]): Promise<Map<string, string>> {
  * A migration with everything its detail blocks name: its plans, the names
  * of its workspaces and of the operators it mentions, its counts and what it
  * allows.
- *
- * @param migration The migration
  */
 export async function loadMigrationContext(
   migration: PlanMigration,
@@ -168,19 +160,17 @@ export function uncertainView(
  */
 async function planByStripePrice(
   price: Stripe.Price,
-): Promise<MigrationPlanRef | null> {
-  const plans = await GetModel(PlanModel).findNotDeleted();
-  const plan = plans.find(
-    (row) =>
-      row.paymentProviderRefs?.stripePriceId === price.id ||
-      row._id === price.metadata.planId,
-  );
-  return plan ? planRef(plan._id, plan.name) : null;
+): Promise<Plan | undefined> {
+  const matched = await findPlanByPrice(price.id);
+  if (matched) return matched;
+  if (!price.metadata.planId) return undefined;
+  const plan = await GetModel(PlanModel).get(price.metadata.planId);
+  return plan && !plan.isDeleted ? plan : undefined;
 }
 
 function stripeSide(
   migration: PlanMigration,
-  plan: MigrationPlanRef | null,
+  plan: Plan | undefined,
 ): StripeSide {
   if (!plan) return "other";
   if (plan._id === migration.toPlanId) return "target";
@@ -219,7 +209,7 @@ async function readStripePlan(
       return endedReading(migration, reading);
     }
     const price = subscription.items.data[0]?.price;
-    const plan = price ? await planByStripePrice(price) : null;
+    const plan = price ? await planByStripePrice(price) : undefined;
     return {
       ...reading,
       stripePlan: stripeSide(migration, plan),
@@ -233,9 +223,6 @@ async function readStripePlan(
 /**
  * Which plan Stripe bills a workspace on right now, next to the one the DMS
  * holds, to settle an uncertain move on a reading rather than a guess.
- *
- * @param migration The migration
- * @param tenantId The workspace
  */
 export async function readStripe(
   migration: PlanMigration,

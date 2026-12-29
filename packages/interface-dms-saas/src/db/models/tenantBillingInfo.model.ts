@@ -5,7 +5,6 @@ import {
 } from "../tables/tenantBillingInfo.table";
 import { lastUpdated } from "./last-updated";
 
-/** Data access for tenant billing identities. */
 export class TenantBillingInfoModel extends BasicDataModel(
   TenantBillingInfo,
   tenantBillingInfoTableName,

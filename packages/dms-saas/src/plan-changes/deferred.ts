@@ -21,11 +21,13 @@ import {
 } from "./pending-target";
 import { applyPlanDowngradeCleanup } from "../workers/plan-migration";
 import { hasPlanChangePolicy } from "../implementations/dms-saas/plan-changes";
+import { billedPriceId, findPlanByPrice } from "./applied-upgrade";
 import {
   cancelGuardedFreeChange,
   scheduleGuardedFreeChange,
 } from "./guarded-free";
 import { reconcileGuardedFreeChange } from "./guarded-landing";
+import { newChangeIntent } from "./immediate";
 
 const ACTIVE_STATUS = "active" as const;
 const CANCELLED_STATUS = "cancelled" as const;
@@ -95,13 +97,8 @@ export async function scheduleDeferredPlanChange(
   }
   if (!subscription.stripeSubscriptionId) return null;
   const model = GetModel(TenantSubscriptionModel, tenantId);
-  const operationId = randomUUID();
-  await model.beginTransition(subscription, {
-    operationId,
-    kind: "change_plan",
-    targetPlanId: targetPlan._id,
-    requestedAt: new Date(),
-  });
+  const intent = newChangeIntent(targetPlan);
+  await model.beginTransition(subscription, intent);
   await releasePendingOnStripe(subscription);
   const effectiveAt = await establishPendingTarget(
     tenantId,
@@ -110,7 +107,7 @@ export async function scheduleDeferredPlanChange(
   );
   await model.completeTransition(
     subscription._id,
-    operationId,
+    intent.operationId,
     toPendingPatch(targetPlan._id, effectiveAt),
   );
   return effectiveAt;
@@ -156,13 +153,8 @@ async function commitPendingPlan(
   patch: Partial<TenantSubscription>,
 ): Promise<void> {
   const model = GetModel(TenantSubscriptionModel, tenantId);
-  const operationId = randomUUID();
-  await model.beginTransition(subscription, {
-    operationId,
-    kind: "change_plan",
-    targetPlanId: pendingPlan._id,
-    requestedAt: new Date(),
-  });
+  const intent = newChangeIntent(pendingPlan);
+  await model.beginTransition(subscription, intent);
   await applyPlanDowngradeCleanup(tenantId, pendingPlan);
   await syncStripeSeatQuantity({
     tenantId,
@@ -171,9 +163,9 @@ async function commitPendingPlan(
       "stripeSubscriptionId" in patch
         ? (patch.stripeSubscriptionId ?? null)
         : subscription.stripeSubscriptionId,
-    idempotencyKey: `seat-sync:deferred:${operationId}`,
+    idempotencyKey: `seat-sync:deferred:${intent.operationId}`,
   });
-  await model.completeTransition(subscription._id, operationId, {
+  await model.completeTransition(subscription._id, intent.operationId, {
     planId: pendingPlan._id,
     ...toPendingPatch(null, null),
     ...patch,
@@ -204,12 +196,6 @@ async function loadPendingPlan(
   if (isBeingDeleted(subscription)) return undefined;
   const planModel = GetModel(PlanModel);
   return planModel.get(subscription.pendingPlanId);
-}
-
-function toActivePriceId(
-  stripeSubscription: Stripe.Subscription,
-): string | null {
-  return stripeSubscription.items.data[0]?.price?.id ?? null;
 }
 
 /**
@@ -250,7 +236,7 @@ async function adoptBilledPlan(
   subscription: TenantSubscription,
   stripeSubscription: Stripe.Subscription,
 ): Promise<void> {
-  const activePriceId = toActivePriceId(stripeSubscription);
+  const activePriceId = billedPriceId(stripeSubscription);
   if (!activePriceId) return;
   const planModel = GetModel(PlanModel);
   const currentPlan = subscription.planId
@@ -263,12 +249,9 @@ async function adoptBilledPlan(
   const fresh = await getStripeClient().subscriptions.retrieve(
     stripeSubscription.id,
   );
-  const freshPriceId = toActivePriceId(fresh);
+  const freshPriceId = billedPriceId(fresh);
   if (!freshPriceId || freshPriceId === currentPriceId) return;
-  const plans = await planModel.findNotDeleted();
-  const billedPlan = plans.find(
-    (plan) => plan.paymentProviderRefs?.stripePriceId === freshPriceId,
-  );
+  const billedPlan = await findPlanByPrice(freshPriceId);
   if (!billedPlan) return;
   const model = GetModel(TenantSubscriptionModel, tenantId);
   await model.update(subscription._id, {

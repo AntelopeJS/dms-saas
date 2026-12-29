@@ -15,6 +15,7 @@ import {
   PLAN_MIGRATIONS_PAGE_PATH,
   WORKSPACES_PAGE_PATH,
 } from "../paths";
+import { blockMeta } from "../../block-meta";
 
 const TEXTS = "$saas.catalog.plans";
 const PERMISSIONS = "$saas.permissions.catalog";
@@ -35,11 +36,9 @@ const PAGE_SIZE = 8;
  */
 const PLAN_CARD_SKELETON_HEIGHT = "580px";
 
-const retirePlanModal = CustomComponent("DmsSaasRetirePlanModal").meta({
-  name: `${PERMISSIONS}.retire_plan`,
-  description: `${PERMISSIONS}.retire_plan_description`,
-  icon: "i-ph-archive",
-});
+const retirePlanModal = CustomComponent("DmsSaasRetirePlanModal").meta(
+  blockMeta(PERMISSIONS, "retire_plan", "i-ph-archive"),
+);
 
 type PlanTableOptions = NonNullable<
   Parameters<typeof TableView<typeof plansDataAPI>>[1]
@@ -172,11 +171,7 @@ export class SaasPlansController extends PageController(
     fetchUrl: `${PLANS_ENDPOINT}/summary`,
     skeletonCount: CATALOGUE_STAT_COUNT,
     label: `${TEXTS}.stats.label`,
-  }).meta({
-    name: `${PERMISSIONS}.stats`,
-    description: `${PERMISSIONS}.stats_description`,
-    icon: "i-ph-squares-four",
-  });
+  }).meta(blockMeta(PERMISSIONS, "stats", "i-ph-squares-four"));
 
   /**
    * The built-in duplicate action is off: "Duplicate as new plan" opens the

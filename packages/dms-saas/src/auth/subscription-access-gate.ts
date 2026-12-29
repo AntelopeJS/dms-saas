@@ -20,7 +20,6 @@ export const BLOCKING_STATUSES = new Set<TenantSubscriptionStatus>(
   BLOCKING_STATUS_LIST,
 );
 
-/** Whether a subscription status blocks the workspace's access. */
 export function isBlockingStatus(
   status: TenantSubscriptionStatus,
 ): status is BlockingStatus {

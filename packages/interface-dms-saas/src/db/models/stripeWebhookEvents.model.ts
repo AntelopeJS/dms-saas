@@ -2,16 +2,14 @@ import { randomUUID } from "node:crypto";
 import { BasicDataModel } from "@antelopejs/interface-database-decorators";
 import {
   StripeWebhookEvent,
+  type WebhookResult,
   stripeWebhookEventsTableName,
 } from "../tables/stripeWebhookEvents.table";
 
 const EPOCH_LOWER_BOUND = new Date(0);
 const TERMINAL_RESULTS = new Set(["success", "skipped"]);
 
-export type WebhookCompletion =
-  | "success"
-  | "skipped"
-  | "reconciliation_required";
+export type WebhookCompletion = Exclude<WebhookResult, "pending">;
 
 /** Durable webhook admission; uncertainty never authorizes another executor. */
 export class StripeWebhookEventModel extends BasicDataModel(

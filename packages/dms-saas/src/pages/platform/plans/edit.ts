@@ -17,6 +17,7 @@ import {
 import { PlanAccessType } from "../../../plans/plan-access-type";
 import { SaasPlansController } from "./index";
 import { PLANS_PAGE_PATH } from "../paths";
+import { blockMeta } from "../../block-meta";
 
 const PLANS_ENDPOINT = "/api/saas/plans";
 const TEXTS = "$saas.catalog.editor";
@@ -143,9 +144,7 @@ const PRICING_FIELDS: FormField[] = [
 const ACCESS_FIELDS: FormField[] = [
   {
     id: "inheritance",
-    type: new PlanAccessType({
-      permissionsTreeUrl: `${PLANS_ENDPOINT}/permissions-tree`,
-    }),
+    type: new PlanAccessType(),
   },
 ];
 
@@ -253,11 +252,7 @@ const PLAN_SECTIONS: FormSection[] = [
  */
 const preview = CustomComponent("DmsSaasPlanEditorPreview")
   .options({ formKey: FORM_KEY })
-  .meta({
-    name: `${PERMISSIONS}.editor_preview`,
-    description: `${PERMISSIONS}.editor_preview_description`,
-    icon: "i-ph-eye",
-  });
+  .meta(blockMeta(PERMISSIONS, "editor_preview", "i-ph-eye"));
 
 /** The editor's form beside its live preview, the preview dropping below. */
 function editorLayout(form: ReturnType<typeof Form>) {

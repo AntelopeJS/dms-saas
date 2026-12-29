@@ -48,18 +48,6 @@ interface DeleteParams {
   id: string | string[];
 }
 
-interface SegmentRowInstance {
-  table: Partial<Pick<Segment, "countHistory" | "estimatedCount">>;
-}
-
-function rowOf(self: SegmentRowInstance): SegmentRowInstance["table"] {
-  return self.table;
-}
-
-function historyOf(self: SegmentRowInstance): SegmentCountPoint[] {
-  return rowOf(self).countHistory ?? [];
-}
-
 function dayBefore(days: number, now: Date): string {
   return new Date(now.getTime() - days * MS_PER_DAY)
     .toISOString()
@@ -227,7 +215,10 @@ export class segmentsDataAPI extends DataController(
   @Access(AccessMode.ReadOnly)
   get weeklyChange(): CellSubline {
     return weeklyChangeLine(
-      weeklyCountChange(historyOf(this), rowOf(this).estimatedCount ?? 0),
+      weeklyCountChange(
+        this.table.countHistory ?? [],
+        this.table.estimatedCount ?? 0,
+      ),
     );
   }
 
@@ -240,7 +231,7 @@ export class segmentsDataAPI extends DataController(
   })
   @Access(AccessMode.ReadOnly)
   get countTrend(): number[] {
-    return historyOf(this).map((point) => point.count);
+    return (this.table.countHistory ?? []).map((point) => point.count);
   }
 
   @Select()

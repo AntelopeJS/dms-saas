@@ -432,9 +432,6 @@ export class SaasRegisterApiController extends Controller(
    * that replaced it. Registration lands on the default plan, unless the card
    * already backs every free workspace it may: the chosen paid plan then opens
    * it, waiting for its first payment (see `admitPendingPaymentRegistration`).
-   *
-   * @param reference Slug or id of the chosen plan, from `?plan=`
-   * @param language Reader's locale, for the feature labels
    */
   @Get("/plan")
   async describeRegistrationPlan(
@@ -543,9 +540,6 @@ export class SaasRegisterApiController extends Controller(
    * The tenant assignment token travels in the body, never in the query
    * string: it is the same 15-minute credential `finalize` consumes, and a URL
    * would hand it to every access log between the browser and the API.
-   *
-   * @param body Tenant assignment token relayed by the completion screen
-   * @returns Account e-mail, display name, and the provider it entered with
    */
   @Post("/pending")
   async describePendingRegistration(

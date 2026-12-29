@@ -79,11 +79,9 @@ export class SaasPlanMigrationsController extends PageController(
       title: `${TEXTS}.attention.empty_title`,
       description: `${TEXTS}.attention.empty_description`,
     },
-  }).meta({
-    name: `${PERMISSIONS}.migrations_attention`,
-    description: `${PERMISSIONS}.migrations_attention_description`,
-    icon: "i-ph-warning-circle",
-  });
+  }).meta(
+    blockMeta(PERMISSIONS, "migrations_attention", "i-ph-warning-circle"),
+  );
 
   static table = TableView(planMigrationsDataAPI, {
     caption: `${TEXTS}.caption`,
@@ -135,7 +133,6 @@ const ATTENTION_GROUP = "attention";
 /** Seconds between two reads of one block while workspaces move. */
 const LIVE_MAX_RATE = 5;
 
-/** Name, description and icon of a block as the roles editor lists it. */
 function detailMeta(key: string, icon: string) {
   return blockMeta(PERMISSIONS, `migration_${key}`, icon);
 }

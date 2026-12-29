@@ -80,8 +80,6 @@ function countOf(
  * The counts of a migration: captured, moved, not moved (uncertain, failed
  * or kept), and owners told: when notifying, the workspaces the run moved
  * itself. Settling an uncertain one by hand tells nobody.
- *
- * @param migration The migration
  */
 export function migrationTotals(migration: PlanMigration): MigrationTotals {
   const outcomes = effectiveOutcomes(migration);
@@ -108,9 +106,6 @@ export function migrationTotals(migration: PlanMigration): MigrationTotals {
  * Which operator actions a migration allows: none while it runs; settling
  * an uncertain workspace while one is; a retry once some workspace failed;
  * marking it reconciled once nothing is uncertain and something is left.
- *
- * @param migration The migration
- * @param totals Its counts
  */
 export function migrationAbilities(
   migration: PlanMigration,
@@ -131,7 +126,6 @@ export function migrationAbilities(
  * Every captured workspace with its outcome, the ones needing an operator
  * first. A workspace the executor has not reached yet reads `pending`.
  *
- * @param migration The migration
  * @param names Workspace names by id
  */
 export function migrationWorkspaces(

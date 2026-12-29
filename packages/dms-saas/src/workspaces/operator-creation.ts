@@ -113,7 +113,7 @@ const SUBSCRIPTION_TERMS: Record<
   }),
 };
 
-function asNonEmptyString(value: JsonValue | undefined): string | null {
+export function asNonEmptyString(value: JsonValue | undefined): string | null {
   return isString(value) && value.trim().length > 0 ? value.trim() : null;
 }
 

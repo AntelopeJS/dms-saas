@@ -8,15 +8,15 @@ import {
 } from "@antelopejs/interface-dms/hooks";
 import { emitAutomationEvent } from "../automation/events";
 import { recomputeAllTenantBillingStates } from "../billing-state";
-import { TenantBillingStateModel } from "../db";
+import { LegalDocumentsModel, TenantBillingStateModel } from "../db";
 import { reconcileWorkspaceLifecycleDeliveries } from "../operator-actions";
 import { SAAS_MODULE_ID } from "@antelopejs/interface-dms-saas/page-definitions";
 import { startPlanReconciliation } from "../plans/stripe-sync";
-import { ensureLegalDocumentsSingleton } from "../routes";
 import { resumePendingPlanMigrations } from "../workers";
 import { ensureDefaultSubscription } from "../workspaces/default-plan";
 import { exportSaasTenantData } from "./tenant-export";
 import { ensureBillingSettingsRow } from "../operator-billing/billing-settings-store";
+import { ensureLegalDocumentsRow } from "../operator-billing/legal-documents-store";
 import { throwRejections } from "../utils/rejection-reasons";
 import { eraseDeletedUser } from "../users/erasure";
 
@@ -88,7 +88,7 @@ export function registerSaasHookListeners(): void {
   });
   RegisterHook(Hook.DATABASE_INITIALIZED, async () => {
     await Promise.all([
-      ensureLegalDocumentsSingleton(),
+      ensureLegalDocumentsRow(GetModel(LegalDocumentsModel)),
       ensureBillingSettingsRow(),
     ]);
     const results = await Promise.allSettled([

@@ -7,6 +7,7 @@ import {
   FeatureModel,
   type FeatureValue,
   type Plan,
+  PLAN_UNLIMITED,
   PlanModel,
   SegmentModel,
   type TenantBillingState,
@@ -19,8 +20,6 @@ import {
 import { GetTenantPlanConstraints } from "../implementations/dms-saas/plan-changes";
 import { countOccupiedSeats } from "../plans/seat-capacity";
 import { getUpcomingInvoicePreview } from "../upcoming-invoice/preview";
-
-const UNLIMITED_MEMBERS = -1;
 
 function isoOrNull(date: Date | null | undefined): string | null {
   return date ? date.toISOString() : null;
@@ -162,7 +161,7 @@ function seatsLeft(
   maxMembers: number | null,
   occupiedSeats: number,
 ): number | null {
-  if (maxMembers === null || maxMembers === UNLIMITED_MEMBERS) return null;
+  if (maxMembers === null || maxMembers === PLAN_UNLIMITED) return null;
   return Math.max(0, maxMembers - occupiedSeats);
 }
 

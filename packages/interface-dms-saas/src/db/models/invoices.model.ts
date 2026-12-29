@@ -5,7 +5,6 @@ import { hasSelectedRow } from "./update-result";
 
 const STATUS_OPEN = "open";
 
-/** Data access for tenant invoices. */
 export class InvoiceModel extends BasicDataModel(Invoice, invoicesTableName) {
   /** Applies a non-terminal update without replacing a void status. */
   async updateUnlessVoided(

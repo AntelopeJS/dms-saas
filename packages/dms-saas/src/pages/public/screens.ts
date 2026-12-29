@@ -17,7 +17,6 @@ const PUBLIC_SCREEN_LOADERS = {
  * `false`, never by declaring a page on the same slug — page registration is
  * keyed by slug, so two declarations race instead of overriding.
  *
- * @param config Module configuration
  * @returns Ids of the screens to register, in declaration order
  */
 export function resolvePublicScreensToRegister(
@@ -31,8 +30,6 @@ export function resolvePublicScreensToRegister(
  *
  * Loading is deferred to this call: a page registers itself on import, so a
  * screen the consumer replaced must never be imported at module load.
- *
- * @param config Module configuration
  */
 export async function registerPublicScreens(
   config: DmsSaasConfig,

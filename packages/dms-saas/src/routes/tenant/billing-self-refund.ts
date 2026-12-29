@@ -435,12 +435,6 @@ export class SaasBillingSelfRefundController extends Controller(
     );
   }
 
-  /**
-   * Refunds the customer and cancels the subscription. The refund claim is
-   * released when the issue fails, so a partial failure (e.g. cancel succeeded
-   * but a credit note call threw) can be retried without cancelling or
-   * refunding twice: see {@link issueRefundAndCancel}.
-   */
   @Post("/refund-self")
   async requestSelfRefund(
     @AuthTenantOwner({ bypassTenantAccessGate: true }) _user: User,

@@ -210,14 +210,9 @@ describe("plans storing a feature", () => {
   const plans = [
     plan({ _id: "a", features: [{ featureId: "projects", value: 3 }] }),
     plan({ _id: "b", features: [{ featureId: "projects", value: 0 }] }),
-    plan({
-      _id: "gone",
-      isDeleted: true,
-      features: [{ featureId: "projects", value: 1 }],
-    }),
   ];
 
-  it("counts the plans storing a value of their own, deleted ones aside", () => {
+  it("counts the plans storing a value of their own", () => {
     expect(plansUsingFeature(plans, "projects")).toEqual(["a", "b"]);
     expect(featureUsage(plans).get("domains")).toBeUndefined();
   });

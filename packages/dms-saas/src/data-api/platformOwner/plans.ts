@@ -91,22 +91,14 @@ const PLAN_CATALOGUE_SCOPE = {
 } satisfies TableScope;
 const withCatalogueScope = withTableScope(PLAN_CATALOGUE_SCOPE);
 
-interface PlanRowInstance {
-  table: Plan;
-}
-
-function planOf(self: PlanRowInstance): Plan {
-  return self.table;
-}
-
 /** An amount in major units, written in the plan's own currency. */
 function planMoney(amount: number, currency: string): ComposedText {
   return valueText(moneyParam(toMinorUnits(amount, currency), currency));
 }
 
-async function usageOf(self: PlanRowInstance) {
+async function usageOf(planId: string) {
   const usage = await loadCatalogueUsage();
-  return usage.byPlan.get(planOf(self)._id);
+  return usage.byPlan.get(planId);
 }
 
 /**
@@ -191,7 +183,7 @@ export class plansDataAPI extends DataController(
   })
   @Access(AccessMode.ReadOnly)
   get saleStatus(): PlanSaleStatus {
-    return planOf(this).isActive ? "on_sale" : "legacy";
+    return this.table.isActive ? "on_sale" : "legacy";
   }
 
   @Select()
@@ -209,7 +201,7 @@ export class plansDataAPI extends DataController(
   @Listable(["price", "currency"])
   @Access(AccessMode.ReadOnly)
   get priceText(): ComposedText {
-    const plan = planOf(this);
+    const plan = this.table;
     return planMoney(plan.price, plan.currency);
   }
 
@@ -290,7 +282,7 @@ export class plansDataAPI extends DataController(
   @Listable(["maxMembers"])
   @Access(AccessMode.ReadOnly)
   get maxMembersText(): ComposedText {
-    const { maxMembers } = planOf(this);
+    const { maxMembers } = this.table;
     return maxMembers === PLAN_UNLIMITED
       ? composed("saas.catalog.plans.unlimited")
       : valueText(countParam(maxMembers));
@@ -305,7 +297,7 @@ export class plansDataAPI extends DataController(
   })
   @Access(AccessMode.ReadOnly)
   get workspaceCount(): Promise<number> {
-    return usageOf(this).then((usage) => usage?.workspaces ?? 0);
+    return usageOf(this.table._id).then((usage) => usage?.workspaces ?? 0);
   }
 
   /**
@@ -315,7 +307,7 @@ export class plansDataAPI extends DataController(
   @Listable(["_id"])
   @Access(AccessMode.ReadOnly)
   get boundWorkspaceCount(): Promise<number> {
-    return usageOf(this).then(
+    return usageOf(this.table._id).then(
       (usage) => (usage?.workspaces ?? 0) + (usage?.scheduled ?? 0),
     );
   }
@@ -323,25 +315,25 @@ export class plansDataAPI extends DataController(
   @Listable(["_id"])
   @Access(AccessMode.ReadOnly)
   get payingCount(): Promise<number> {
-    return usageOf(this).then((usage) => usage?.paying ?? 0);
+    return usageOf(this.table._id).then((usage) => usage?.paying ?? 0);
   }
 
   @Listable(["_id"])
   @Access(AccessMode.ReadOnly)
   get trialingCount(): Promise<number> {
-    return usageOf(this).then((usage) => usage?.trialing ?? 0);
+    return usageOf(this.table._id).then((usage) => usage?.trialing ?? 0);
   }
 
   @Listable(["_id"])
   @Access(AccessMode.ReadOnly)
   get seatCount(): Promise<number> {
-    return usageOf(this).then((usage) => usage?.seats ?? 0);
+    return usageOf(this.table._id).then((usage) => usage?.seats ?? 0);
   }
 
   @Listable(["_id"])
   @Access(AccessMode.ReadOnly)
   get memberCount(): Promise<number> {
-    return usageOf(this).then((usage) => usage?.members ?? 0);
+    return usageOf(this.table._id).then((usage) => usage?.members ?? 0);
   }
 
   @Listable(["_id", "currency"])
@@ -354,14 +346,14 @@ export class plansDataAPI extends DataController(
   })
   @Access(AccessMode.ReadOnly)
   get mrr(): Promise<number> {
-    return usageOf(this).then((usage) => usage?.mrr ?? 0);
+    return usageOf(this.table._id).then((usage) => usage?.mrr ?? 0);
   }
 
   @Listable(["_id", "currency"])
   @Access(AccessMode.ReadOnly)
   get mrrText(): Promise<ComposedText> {
-    const { currency } = planOf(this);
-    return usageOf(this).then((usage) => planMoney(usage?.mrr ?? 0, currency));
+    const { _id, currency } = this.table;
+    return usageOf(_id).then((usage) => planMoney(usage?.mrr ?? 0, currency));
   }
 
   @Listable(["_id", "currency"])
@@ -373,7 +365,7 @@ export class plansDataAPI extends DataController(
   @Access(AccessMode.ReadOnly)
   get mrrShare(): Promise<number> {
     return loadCatalogueUsage().then((usage) =>
-      planMrrShare(usage, planOf(this)),
+      planMrrShare(usage, this.table),
     );
   }
 
@@ -381,14 +373,14 @@ export class plansDataAPI extends DataController(
   @Access(AccessMode.ReadOnly)
   get resolvedFeatures(): Promise<PlanFeatureValue[]> {
     return GetModel(PlanModel)
-      .resolveInheritance(planOf(this))
+      .resolveInheritance(this.table)
       .then((resolved) => resolved.features);
   }
 
   @Listable(["paymentProviderRefs"])
   @Access(AccessMode.ReadOnly)
   get stripeProductId(): string | null {
-    return planOf(this).paymentProviderRefs?.stripeProductId ?? null;
+    return this.table.paymentProviderRefs?.stripeProductId ?? null;
   }
 
   /**
@@ -398,14 +390,14 @@ export class plansDataAPI extends DataController(
   @Listable(["price", "paymentProviderRefs"])
   @Access(AccessMode.ReadOnly)
   get isMissingStripePrice(): boolean {
-    const plan = planOf(this);
+    const plan = this.table;
     return plan.price > 0 && !plan.paymentProviderRefs?.stripePriceId;
   }
 
   @Listable(["paymentProviderRefs"])
   @Access(AccessMode.ReadOnly)
   get stripeProductUrl(): string | null {
-    const productId = planOf(this).paymentProviderRefs?.stripeProductId;
+    const productId = this.table.paymentProviderRefs?.stripeProductId;
     return productId ? stripeDashboardUrl(`products/${productId}`) : null;
   }
 

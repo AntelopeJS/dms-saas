@@ -6,6 +6,7 @@ import type {
   Plan,
   PlanBillingMode,
   PlanFeatureValue,
+  PlanLocalizedField,
   PlanLocalizedText,
 } from "../db";
 import { withPermissionAncestors } from "./plan-permission-tree";
@@ -82,23 +83,20 @@ const PLAN_WRITE_FIELDS = [
   "isActive",
 ] as const satisfies readonly (keyof Plan)[];
 
-/** The plan texts the operator writes once per locale. */
-type PlanTextField = "name" | "description" | "borderLabel";
-
 /**
  * A plan's texts with one value per locale, as the editor reads and writes
  * them. A text is never `null`: a localized field cannot be read back from
  * one, so an empty text holds empty values (`{ en: "" }`) or is left out.
  */
-export type PlanTexts = Partial<Record<PlanTextField, PlanLocalizedText>>;
+export type PlanTexts = Partial<Record<PlanLocalizedField, PlanLocalizedText>>;
 
 /** A plan write: its fields, texts written one value per locale. */
-export type PlanWrite = Omit<Partial<Plan>, PlanTextField> & PlanTexts;
+export type PlanWrite = Omit<Partial<Plan>, PlanLocalizedField> & PlanTexts;
 
 /** A plan write as the editor and the API send it. */
 export type PlanWriteBody = Omit<
   Partial<Pick<Plan, (typeof PLAN_WRITE_FIELDS)[number]>>,
-  PlanTextField
+  PlanLocalizedField
 > &
   PlanTexts & {
     inheritance?: PlanInheritanceInput | null;
@@ -161,18 +159,12 @@ export function pickPlanWrite(body: PlanWriteBody): PlanWrite {
   return out;
 }
 
-const PLAN_TEXT_FIELDS = [
-  "name",
-  "description",
-  "borderLabel",
-] as const satisfies readonly PlanTextField[];
-
 /**
  * A plan's texts as stored: one value per locale, or one plain text on a row
  * written before the field was localized.
  */
 export type StoredPlanTexts = Partial<
-  Record<PlanTextField, string | PlanLocalizedText>
+  Record<PlanLocalizedField, string | PlanLocalizedText>
 >;
 
 /**
@@ -182,7 +174,7 @@ export type StoredPlanTexts = Partial<
 export function planTexts(plan: Plan): StoredPlanTexts {
   plan.localize("*", PLAN_LOCALIZED_FIELDS);
   const texts: StoredPlanTexts = {};
-  for (const field of PLAN_TEXT_FIELDS) {
+  for (const field of PLAN_LOCALIZED_FIELDS) {
     const text = plan[field];
     if (text != null) texts[field] = text;
   }
@@ -195,7 +187,7 @@ export function planTexts(plan: Plan): StoredPlanTexts {
  */
 export function perLocaleTexts(stored: StoredPlanTexts): PlanTexts {
   const texts: PlanTexts = {};
-  for (const field of PLAN_TEXT_FIELDS) {
+  for (const field of PLAN_LOCALIZED_FIELDS) {
     const text = stored[field];
     if (text === undefined) continue;
     texts[field] = isString(text) ? { [PLAN_FALLBACK_LOCALE]: text } : text;

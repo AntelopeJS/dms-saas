@@ -64,7 +64,9 @@ export async function recordUnlessAlreadyApplied(
   );
 }
 
-async function findPlanByPrice(priceId: string | null): Promise<Plan | null> {
+export async function findPlanByPrice(
+  priceId: string | null,
+): Promise<Plan | null> {
   if (!priceId) return null;
   const plans = await GetModel(PlanModel).findNotDeleted();
   return (

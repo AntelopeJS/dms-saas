@@ -22,7 +22,6 @@ import {
   Column,
   type ComposedText,
   DefaultDisplays,
-  Exported,
   Searchable,
   Select,
   type TableViewGuards,
@@ -136,7 +135,6 @@ export class workspacesDataAPI extends DataController(
 
   @Select()
   @Listable()
-  @Exported()
   @Access(AccessMode.ReadOnly)
   declare _id: string;
 
@@ -146,7 +144,6 @@ export class workspacesDataAPI extends DataController(
   @Select()
   @Listable(["_id"])
   @Searchable()
-  @Exported()
   @Sortable({ noIndex: true })
   @Column({
     name: `${COLUMN}.workspace`,
@@ -160,7 +157,6 @@ export class workspacesDataAPI extends DataController(
   declare name: string;
 
   @Listable()
-  @Exported()
   @Sortable()
   @Column({
     name: `${COLUMN}.status`,
@@ -179,7 +175,6 @@ export class workspacesDataAPI extends DataController(
   declare planId: string | null;
 
   @Listable()
-  @Exported()
   @Sortable({ noIndex: true })
   @Column({
     name: `${COLUMN}.plan`,
@@ -192,7 +187,6 @@ export class workspacesDataAPI extends DataController(
   declare planName: string | null;
 
   @Listable()
-  @Exported()
   @Sortable()
   @Column({
     name: `${COLUMN}.mrr`,
@@ -223,7 +217,6 @@ export class workspacesDataAPI extends DataController(
 
   @Listable()
   @Searchable()
-  @Exported()
   @Sortable({ noIndex: true })
   @Column({
     name: `${COLUMN}.owner`,
@@ -240,7 +233,6 @@ export class workspacesDataAPI extends DataController(
 
   @Listable()
   @Searchable()
-  @Exported()
   @Column({
     name: `${COLUMN}.owner_email`,
     type: new DefaultDataTypes.EmailType(),
@@ -251,7 +243,6 @@ export class workspacesDataAPI extends DataController(
   declare ownerEmail: string | null;
 
   @Listable()
-  @Exported()
   @Column({
     name: `${COLUMN}.owner_status`,
     type: statusType("owner"),
@@ -272,7 +263,6 @@ export class workspacesDataAPI extends DataController(
   declare ownerNeverJoined: boolean;
 
   @Listable()
-  @Exported()
   @Sortable()
   @Column({
     name: `${COLUMN}.renews`,
@@ -386,7 +376,6 @@ export class workspacesDataAPI extends DataController(
   @Select()
   @Listable(["_id"])
   @Sortable({ noIndex: true })
-  @Exported()
   @Column({
     name: `${COLUMN}.created_at`,
     type: new DefaultDataTypes.DateType(),

@@ -103,11 +103,8 @@ function buildBillingInfoValues(
   vatVerificationStatus: VatVerificationStatus | null,
 ): BillingInfoValues {
   return {
-    customerType: identity.customerType,
-    companyName: identity.companyName,
-    vatNumber: identity.vatNumber,
+    ...identity,
     vatVerificationStatus,
-    billingEmail: identity.billingEmail,
     address: toTenantBillingAddress(identity.address),
     updatedAt: new Date(),
   };
@@ -213,17 +210,10 @@ export class SaasTenantBillingController extends Controller(
     identity: BillingIdentity,
   ): Promise<VatVerificationStatus | null> {
     await syncStripeCustomerBilling(customerId, {
-      customerType: identity.customerType,
-      companyName: identity.companyName,
+      ...identity,
       fallbackName,
-      billingEmail: identity.billingEmail,
-      address: identity.address,
     });
-    return reconcileStripeTaxId(customerId, {
-      customerType: identity.customerType,
-      vatNumber: identity.vatNumber,
-      address: identity.address,
-    });
+    return reconcileStripeTaxId(customerId, identity);
   }
 
   @Put("/billing-info")

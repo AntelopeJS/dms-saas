@@ -19,9 +19,6 @@ export interface ExternalIdentityEntry {
  *
  * The most recent login wins, so an account holding several providers names
  * the one that just came back from the round-trip.
- *
- * @param identities Identities bound to the account
- * @returns Provider id, or null for an account that signs in with a password
  */
 export function resolveEntryProvider(
   identities: readonly ExternalIdentityEntry[],

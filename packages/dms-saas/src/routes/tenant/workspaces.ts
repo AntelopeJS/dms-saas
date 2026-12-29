@@ -85,10 +85,13 @@ interface CreatedWorkspace {
   tenantId: string;
 }
 
-interface CurrentWorkspace {
+interface WorkspaceIdentity {
   _id: string;
   name: string;
   logo: DefaultDataTypes.ImageValue | null;
+}
+
+interface CurrentWorkspace extends WorkspaceIdentity {
   retentionDays: number;
 }
 
@@ -100,12 +103,6 @@ interface WorkspaceGlance {
 interface WorkspaceIdentityBody {
   name?: string;
   logo?: unknown;
-}
-
-interface WorkspaceIdentity {
-  _id: string;
-  name: string;
-  logo: DefaultDataTypes.ImageValue | null;
 }
 
 interface WorkspaceDeleteBody {

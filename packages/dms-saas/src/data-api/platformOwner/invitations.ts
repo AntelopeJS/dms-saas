@@ -17,9 +17,7 @@ import { AuthOwnerOnly } from "@antelopejs/interface-dms/auth";
 import {
   Column,
   DefaultDisplays,
-  Exported,
   Searchable,
-  Select,
   TableViewRoutes,
 } from "@antelopejs/interface-dms/base";
 import { DefaultDataTypes } from "@antelopejs/interface-dms/base/data-types/default-types";
@@ -33,14 +31,6 @@ const ROLE = "$saas.workspace_detail.members.role";
 
 /** An invitation about to lapse turns amber this many days ahead. */
 const EXPIRING_SOON_DAYS = 2;
-
-interface InviteRowInstance {
-  table: Pick<UserInvite, "expiresAt">;
-}
-
-function inviteRowOf(self: InviteRowInstance): Pick<UserInvite, "expiresAt"> {
-  return self.table;
-}
 
 /**
  * Invitations not accepted yet, across workspaces (scoped by `_instance`).
@@ -62,12 +52,10 @@ export class invitationsDataAPI extends DataController(
   @Model(UserInviteModel, CROSS_INSTANCE)
   declare model: UserInviteModel;
 
-  @Select()
   @Listable()
   @Access(AccessMode.ReadOnly)
   declare _id: string;
 
-  @Select()
   @Listable()
   @HiddenStringFilter()
   @Access(AccessMode.ReadOnly)
@@ -75,7 +63,6 @@ export class invitationsDataAPI extends DataController(
 
   @Listable()
   @Searchable()
-  @Exported()
   @Sortable()
   @Column({
     name: `${COLUMN}.email`,
@@ -87,7 +74,6 @@ export class invitationsDataAPI extends DataController(
   declare email: string;
 
   @Listable()
-  @Exported()
   @Column({
     name: `${COLUMN}.role`,
     type: new DefaultDataTypes.BooleanType(),
@@ -104,7 +90,6 @@ export class invitationsDataAPI extends DataController(
   declare asTenantOwner: boolean;
 
   @Listable(["expiresAt"])
-  @Exported()
   @Column({
     name: `${COLUMN}.status`,
     type: new StatusType({
@@ -116,12 +101,11 @@ export class invitationsDataAPI extends DataController(
   })
   @Access(AccessMode.ReadOnly)
   get status(): boolean {
-    return invitationStatusOf(inviteRowOf(this)) === "pending";
+    return invitationStatusOf(this.table) === "pending";
   }
 
   @Listable()
   @Sortable()
-  @Exported()
   @Column({
     name: `${COLUMN}.sent_at`,
     type: new DefaultDataTypes.DateType(),
@@ -132,7 +116,6 @@ export class invitationsDataAPI extends DataController(
 
   @Listable()
   @Sortable()
-  @Exported()
   @Column({
     name: `${COLUMN}.expires_at`,
     type: new DefaultDataTypes.DateType(),

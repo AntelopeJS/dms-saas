@@ -29,8 +29,6 @@ export interface SegmentEvaluationStats {
  * {@link SEGMENT_COUNT_HISTORY_DAYS} days kept.
  *
  * @param history The stored history; a row older than the history has none
- * @param count The members the evaluation found
- * @param evaluatedAt When it ran
  */
 export function appendSegmentCountPoint(
   history: readonly SegmentCountPoint[] | undefined,
@@ -54,7 +52,6 @@ type SegmentUpdateArguments =
   | KeyedSegmentUpdate
   | [patch: DeepPartial<Segment>, options?: ValidateOptions];
 
-/** Data access for reusable audience segments. */
 export class SegmentModel extends BasicDataModel(Segment, segmentsTableName) {
   /** Every edit invalidates computations based on the previous conditions. */
   async update(

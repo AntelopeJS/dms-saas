@@ -66,7 +66,6 @@ type TenantSubscriptionUpdateArguments =
   | KeyedTenantSubscriptionUpdate
   | [patch: DeepPartial<TenantSubscription>, options?: ValidateOptions];
 
-/** Data access for tenant subscription lifecycle state. */
 export class TenantSubscriptionModel extends BasicDataModel(
   TenantSubscription,
   tenantSubscriptionsTableName,
@@ -245,16 +244,12 @@ export class TenantSubscriptionModel extends BasicDataModel(
       .getAll(cardFingerprint, "cardFingerprint")
       .filter((row) => row.key("status").ne(STATUS_CANCELLED))
       .run();
-    return rows
-      .map((row) => TenantSubscriptionModel.fromDatabase(row))
-      .filter((row): row is TenantSubscription => row !== undefined);
+    return readSubscriptions(rows);
   }
 
   async findByPlan(planId: string): Promise<TenantSubscription[]> {
     const rows = await this.table.getAll(planId, "planId").run();
-    return rows
-      .map((row) => TenantSubscriptionModel.fromDatabase(row))
-      .filter((row): row is TenantSubscription => row !== undefined);
+    return readSubscriptions(rows);
   }
 
   async countByPlan(planId: string): Promise<number> {
@@ -264,9 +259,7 @@ export class TenantSubscriptionModel extends BasicDataModel(
   /** The subscriptions whose deferred plan change lands on `planId`. */
   async findByPendingPlan(planId: string): Promise<TenantSubscription[]> {
     const rows = await this.table.getAll(planId, "pendingPlanId").run();
-    return rows
-      .map((row) => TenantSubscriptionModel.fromDatabase(row))
-      .filter((row): row is TenantSubscription => row !== undefined);
+    return readSubscriptions(rows);
   }
 
   /**
@@ -293,18 +286,14 @@ export class TenantSubscriptionModel extends BasicDataModel(
     status: TenantSubscriptionStatus,
   ): Promise<TenantSubscription[]> {
     const rows = await this.table.getAll(status, "status").run();
-    return rows
-      .map((row) => TenantSubscriptionModel.fromDatabase(row))
-      .filter((row): row is TenantSubscription => row !== undefined);
+    return readSubscriptions(rows);
   }
 
   async findCancelledOrPastDue(): Promise<TenantSubscription[]> {
     const rows = await this.table
       .getAll([STATUS_CANCELLED, STATUS_PAST_DUE], "status")
       .run();
-    return rows
-      .map((row) => TenantSubscriptionModel.fromDatabase(row))
-      .filter((row): row is TenantSubscription => row !== undefined);
+    return readSubscriptions(rows);
   }
 
   async findCancelledUpdatedBefore(
@@ -324,9 +313,7 @@ export class TenantSubscriptionModel extends BasicDataModel(
           ),
       )
       .run();
-    return rows
-      .map((row) => TenantSubscriptionModel.fromDatabase(row))
-      .filter((row): row is TenantSubscription => row !== undefined);
+    return readSubscriptions(rows);
   }
 
   async findPastDueSinceBefore(cutoff: Date): Promise<TenantSubscription[]> {
@@ -340,9 +327,7 @@ export class TenantSubscriptionModel extends BasicDataModel(
           .and(row.key("pastDueSince").lt(cutoff)),
       )
       .run();
-    return rows
-      .map((row) => TenantSubscriptionModel.fromDatabase(row))
-      .filter((row): row is TenantSubscription => row !== undefined);
+    return readSubscriptions(rows);
   }
 
   /** Commits the suspension and notification intent in one revision mutation. */
@@ -384,9 +369,7 @@ export class TenantSubscriptionModel extends BasicDataModel(
           .and(row.key("stripeSubscriptionId").eq(null)),
       )
       .run();
-    return rows
-      .map((row) => TenantSubscriptionModel.fromDatabase(row))
-      .filter((row): row is TenantSubscription => row !== undefined);
+    return readSubscriptions(rows);
   }
 
   async findFreeEndingBetween(
@@ -404,9 +387,7 @@ export class TenantSubscriptionModel extends BasicDataModel(
           .and(row.key("stripeSubscriptionId").eq(null)),
       )
       .run();
-    return rows
-      .map((row) => TenantSubscriptionModel.fromDatabase(row))
-      .filter((row): row is TenantSubscription => row !== undefined);
+    return readSubscriptions(rows);
   }
 
   /** Commits expiry and its retryable notification without a cross-record crash window. */
@@ -445,9 +426,7 @@ export class TenantSubscriptionModel extends BasicDataModel(
     const rows = await this.table
       .filter((row) => row.key("cronNotification").key("kind").eq(kind))
       .run();
-    return rows
-      .map((row) => TenantSubscriptionModel.fromDatabase(row))
-      .filter((row): row is TenantSubscription => row !== undefined);
+    return readSubscriptions(rows);
   }
 
   /** Acknowledges only the exact intent observed by the delivery attempt. */
@@ -510,6 +489,12 @@ export class TenantSubscriptionModel extends BasicDataModel(
   async deleteAll(): Promise<void> {
     await this.table.delete().run();
   }
+}
+
+function readSubscriptions(rows: unknown[]): TenantSubscription[] {
+  return rows
+    .map((row) => TenantSubscriptionModel.fromDatabase(row))
+    .filter((row): row is TenantSubscription => row !== undefined);
 }
 
 function isKeyedUpdate(

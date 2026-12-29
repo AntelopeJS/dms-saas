@@ -4,10 +4,7 @@ import type {
   TableViewOptionsSerialized,
 } from "@antelopejs/interface-dms/base";
 import { CustomComponent } from "@antelopejs/interface-dms/base/custom";
-import type {
-  ComponentBuilder,
-  ComponentFilter,
-} from "@antelopejs/interface-dms/component";
+import type { ComponentBuilder } from "@antelopejs/interface-dms/component";
 import { getReportingCurrency } from "../../../config";
 import { type BlockPermissionMeta, blockMeta } from "../../block-meta";
 
@@ -26,25 +23,13 @@ interface CurrencyOptions {
 }
 
 /**
- * Adds a per-request transform after the filter the builder already carries,
- * so a table's own grant checks on row actions, forms, buttons, tabs and views
- * keep running first.
- */
-function chainOnFilter<T extends object>(
-  builder: ComponentBuilder<T>,
-  transform: ComponentFilter<T>,
-): ComponentBuilder<T> {
-  return builder.chainFilter(transform);
-}
-
-/**
  * Money cards report in the deployment's reporting currency, read per request
  * since the configuration is only known once the module is constructed.
  */
 export function inReportingCurrency<T extends CurrencyOptions>(
   builder: ComponentBuilder<T>,
 ): ComponentBuilder<T> {
-  return chainOnFilter(builder, (_permissions, options) => ({
+  return builder.chainFilter((_permissions, options) => ({
     ...options,
     currencyCode: getReportingCurrency(),
   }));
@@ -67,7 +52,7 @@ function inReportingCurrencyFormat(
 export function withReportingCurrencyTotals(
   builder: ComponentBuilder<TableViewOptionsSerialized>,
 ): ComponentBuilder<TableViewOptionsSerialized> {
-  return chainOnFilter(builder, (_permissions, options) =>
+  return builder.chainFilter((_permissions, options) =>
     options.footer?.summary
       ? {
           ...options,

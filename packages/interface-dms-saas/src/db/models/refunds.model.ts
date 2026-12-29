@@ -1,7 +1,6 @@
 import { BasicDataModel } from "@antelopejs/interface-database-decorators";
 import { Refund, refundsTableName } from "../tables/refunds.table";
 
-/** Data access for tenant refunds. */
 export class RefundModel extends BasicDataModel(Refund, refundsTableName) {
   async findOneByStripeRefund(
     stripeRefundId: string,
