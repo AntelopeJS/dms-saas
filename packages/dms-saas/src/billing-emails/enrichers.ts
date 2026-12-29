@@ -62,7 +62,11 @@ function boundedBlock(
     : { paragraphs: texts };
 }
 
-async function withTimeout<T>(work: Promise<T>, timeoutMs: number): Promise<T> {
+/** The answer of `work`, or a rejection once it took `timeoutMs`. */
+export async function withTimeout<T>(
+  work: Promise<T>,
+  timeoutMs: number,
+): Promise<T> {
   let timer: NodeJS.Timeout | undefined;
   const timeout = new Promise<never>((_resolve, reject) => {
     timer = setTimeout(
