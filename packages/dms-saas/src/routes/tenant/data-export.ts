@@ -20,7 +20,6 @@ import {
   type ExportJobTicket,
   getExportJobStatus,
   listExportJobs,
-  type StartTenantExportJobOptions,
   startTenantExportJob,
 } from "@antelopejs/interface-dms/base";
 import { DATA_EXPORT_PAGE_PATH } from "../../pages/tenant/data-export";
@@ -70,21 +69,6 @@ function isRunning(job: ExportJobSummary, nowMs: number): boolean {
   );
 }
 
-type ExportDeliveryOptions = Pick<
-  StartTenantExportJobOptions,
-  "delivery" | "deliveryPath"
->;
-
-/**
- * The e-mailed link points back at the export page, which downloads the job it
- * carries. With no path to point at there is nothing to deliver, so the export
- * falls back to the download-only default instead of failing the request.
- */
-function resolveDelivery(): ExportDeliveryOptions {
-  if (!DATA_EXPORT_PAGE_PATH) return {};
-  return { delivery: EMAIL_DELIVERY, deliveryPath: DATA_EXPORT_PAGE_PATH };
-}
-
 export class SaasDataExportController extends Controller(
   "/api/saas/data-export",
 ) {
@@ -112,7 +96,8 @@ export class SaasDataExportController extends Controller(
       user,
       scope: DATA_EXPORT_SCOPE,
       filename: `${EXPORT_FILENAME_PREFIX}-${tenantId}`,
-      ...resolveDelivery(),
+      delivery: EMAIL_DELIVERY,
+      deliveryPath: DATA_EXPORT_PAGE_PATH,
     });
   }
 

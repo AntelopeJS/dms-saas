@@ -39,7 +39,6 @@ interface SeatQuotaResult extends SeatUsage {
 }
 
 function offersMoreSeats(candidate: Plan, current: Plan): boolean {
-  if (candidate._id === current._id) return false;
   if (candidate.maxMembers === PLAN_UNLIMITED) return true;
   return candidate.maxMembers > current.maxMembers;
 }

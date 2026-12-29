@@ -262,10 +262,8 @@ export function withPlanSwitch(
   context: NextInvoiceContext,
 ): NextInvoiceRows {
   if (rows.items.length > 0) {
-    const contextStart = rows.items.findIndex(
-      (row) => row.label === `${KEY_PREFIX}.total`,
-    );
-    const at = contextStart < 0 ? rows.items.length : contextStart + 1;
+    const at =
+      rows.items.findIndex((row) => row.label === `${KEY_PREFIX}.total`) + 1;
     return {
       ...rows,
       items: [

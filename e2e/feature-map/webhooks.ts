@@ -15,7 +15,6 @@ export const covers = [
   "packages/dms-saas/src/crons/reconcile-workspace-lifecycle.ts",
   "packages/dms-saas/src/crons/subscription-notifications.ts",
   "packages/dms-saas/src/crons/recompute-billing-state.ts",
-  "packages/dms-saas/src/crons/index.ts",
   "packages/dms-saas/src/crons/reconcile-invoice-line-injections.ts",
   "packages/dms-saas/src/crons/reconcile-guarded-downgrades.ts",
   "packages/dms-saas/src/notifications/**",

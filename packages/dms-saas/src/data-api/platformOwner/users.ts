@@ -37,10 +37,6 @@ const SEGMENTS_COLUMN_SIZE = 190;
 const REGULAR_COLUMN_SIZE = 155;
 const DATE_COLUMN_SIZE = 125;
 
-interface UserRowInstance {
-  table: { _id: string };
-}
-
 /** How many workspaces a user owns and belongs to without owning. */
 interface UserWorkspaceCounts {
   owned: number;
@@ -48,10 +44,6 @@ interface UserWorkspaceCounts {
 }
 
 const NO_WORKSPACE: UserWorkspaceCounts = { owned: 0, member: 0 };
-
-function userIdOf(self: UserRowInstance): string {
-  return self.table._id;
-}
 
 /** The three workspace getters read the same row, so they share one lookup. */
 const countsByRow = new WeakMap<object, Promise<UserWorkspaceCounts>>();
@@ -74,12 +66,6 @@ const readWorkspaceCounts = batchRead(async (userIds) => {
   return counts;
 });
 
-async function loadWorkspaceCounts(
-  userId: string,
-): Promise<UserWorkspaceCounts> {
-  return (await readWorkspaceCounts(userId)) ?? NO_WORKSPACE;
-}
-
 const WORKSPACE_SPLIT_KINDS = [
   "owned",
   "member",
@@ -100,13 +86,13 @@ function workspaceSplit(counts: UserWorkspaceCounts): ComposedText | null {
   );
 }
 
-function rowWorkspaceCounts(
-  self: UserRowInstance,
-): Promise<UserWorkspaceCounts> {
-  let lookup = countsByRow.get(self);
+function rowWorkspaceCounts(row: User): Promise<UserWorkspaceCounts> {
+  let lookup = countsByRow.get(row);
   if (!lookup) {
-    lookup = loadWorkspaceCounts(userIdOf(self));
-    countsByRow.set(self, lookup);
+    lookup = readWorkspaceCounts(row._id).then(
+      (counts) => counts ?? NO_WORKSPACE,
+    );
+    countsByRow.set(row, lookup);
   }
   return lookup;
 }
@@ -245,14 +231,16 @@ export class saasUsersDataAPI extends DataController(
   })
   @Access(AccessMode.ReadOnly)
   get workspaces(): PromiseLike<number> {
-    return rowWorkspaceCounts(this).then(({ owned, member }) => owned + member);
+    return rowWorkspaceCounts(this.table).then(
+      ({ owned, member }) => owned + member,
+    );
   }
 
   /** The workspace count, none for a user without a workspace. */
   @Listable(["_id"])
   @Access(AccessMode.ReadOnly)
   get workspacesFigure(): PromiseLike<number | null> {
-    return rowWorkspaceCounts(this).then(
+    return rowWorkspaceCounts(this.table).then(
       ({ owned, member }) => owned + member || null,
     );
   }
@@ -261,7 +249,7 @@ export class saasUsersDataAPI extends DataController(
   @Listable(["_id"])
   @Access(AccessMode.ReadOnly)
   get workspacesSplit(): PromiseLike<ComposedText | null> {
-    return rowWorkspaceCounts(this).then(workspaceSplit);
+    return rowWorkspaceCounts(this.table).then(workspaceSplit);
   }
 
   @Listable(["_id"])
@@ -276,7 +264,7 @@ export class saasUsersDataAPI extends DataController(
   })
   @Access(AccessMode.ReadOnly)
   get segments(): PromiseLike<string[]> {
-    return segmentNamesOf(userIdOf(this)).then((names) => names ?? []);
+    return segmentNamesOf(this.table._id).then((names) => names ?? []);
   }
 
   @Select()

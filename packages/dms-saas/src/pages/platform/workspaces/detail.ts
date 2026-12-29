@@ -47,12 +47,6 @@ const TAB_ITEMS: TabItem[] = [
   { label: `${D}.tabs.activity`, icon: "i-ph-pulse", slot: "activity" },
 ];
 
-/** A link opening a tab of this page: the query its `Tab` keeps, by index. */
-function tabLink(slot: string): string {
-  const index = TAB_ITEMS.findIndex((item) => item.slot === slot);
-  return `?${TAB_STATE_KEY}=${index}`;
-}
-
 const ROUTE_FILTER_TENANT = { id: { field: "_instance" } };
 
 /** The workspace is the page: its column would repeat on every row. */
@@ -147,7 +141,7 @@ const overview = VStack({ spacing: "1.5rem", alignment: "stretch" })
       actions: [
         {
           label: `${D}.invoices.see_all`,
-          to: tabLink("invoices"),
+          to: `?${TAB_STATE_KEY}=invoices`,
           icon: "i-ph-arrow-right",
         },
       ],
@@ -176,7 +170,7 @@ const overview = VStack({ spacing: "1.5rem", alignment: "stretch" })
       actions: [
         {
           label: `${D}.activity.see_all`,
-          to: tabLink("activity"),
+          to: `?${TAB_STATE_KEY}=activity`,
           icon: "i-ph-arrow-right",
         },
       ],

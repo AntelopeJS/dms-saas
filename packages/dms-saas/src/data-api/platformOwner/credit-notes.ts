@@ -38,7 +38,6 @@ import {
   creditNoteIssuer,
   creditNoteMemo,
   creditNoteReason,
-  creditNoteRow,
 } from "./credit-note-rows";
 import { HiddenStringFilter } from "@antelopejs/interface-dms-saas/hidden-filter";
 import {
@@ -128,14 +127,14 @@ export class creditNotesDataAPI extends DataController(
   @Listable(["type"])
   @Access(AccessMode.ReadOnly)
   get typeIcon(): string | null {
-    return TYPE_ICONS[creditNoteRow(this).type] ?? null;
+    return TYPE_ICONS[this.table.type] ?? null;
   }
 
   @Listable(["_instance", "invoiceId"])
   @Exported(["_instance", "invoiceId"])
   @Access(AccessMode.ReadOnly)
   get invoiceNumber(): PromiseLike<string | null> {
-    const row = creditNoteRow(this);
+    const row = this.table;
     return creditedInvoiceNumber(getRowInstance(row), row.invoiceId);
   }
 
@@ -224,14 +223,14 @@ export class creditNotesDataAPI extends DataController(
   })
   @Access(AccessMode.ReadOnly)
   get reasonCode(): string | null {
-    return creditNoteReason(creditNoteRow(this));
+    return creditNoteReason(this.table);
   }
 
   @Listable(["metadata", "memo"])
   @Exported(["metadata", "memo"])
   @Access(AccessMode.ReadOnly)
   get internalMemo(): string | null {
-    return creditNoteMemo(creditNoteRow(this));
+    return creditNoteMemo(this.table);
   }
 
   @Listable(["metadata"])
@@ -247,7 +246,7 @@ export class creditNotesDataAPI extends DataController(
   })
   @Access(AccessMode.ReadOnly)
   get issuedBy(): string | null {
-    return creditNoteIssuer(creditNoteRow(this));
+    return creditNoteIssuer(this.table);
   }
 
   @Select()

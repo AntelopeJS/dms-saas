@@ -104,7 +104,6 @@ async function run(): Promise<void> {
     start,
     end,
   );
-  if (ending.length === 0) return;
 
   for (const sub of ending) {
     await notifyCurrentSubscription(sub).catch((error: unknown) => {

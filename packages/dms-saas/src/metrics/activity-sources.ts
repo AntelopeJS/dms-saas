@@ -19,7 +19,7 @@ const INVOICE_DOCUMENT_TYPE = "invoice";
 const FEED_AT = "feedAt";
 
 /** The names of the workspaces a feed mentions. */
-async function workspaceNames(
+export async function workspaceNames(
   tenantIds: string[],
 ): Promise<Map<string, string>> {
   const unique = [...new Set(tenantIds)];

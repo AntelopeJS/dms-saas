@@ -215,16 +215,24 @@ export function memberCapDiff(
   };
 }
 
-function permissionChanges(from: string[], to: string[]): PermissionChange[] {
+function permissionDiff(
+  from: string[],
+  to: string[],
+): PlanMigrationPermissionDiff {
   const fromSet = new Set(from);
   const toSet = new Set(to);
+  return {
+    removed: from.filter((id) => !toSet.has(id)),
+    added: to.filter((id) => !fromSet.has(id)),
+    unchanged: from.filter((id) => toSet.has(id)),
+  };
+}
+
+function permissionChanges(from: string[], to: string[]): PermissionChange[] {
+  const { removed, added } = permissionDiff(from, to);
   return [
-    ...from
-      .filter((id) => !toSet.has(id))
-      .map((id) => ({ id, kind: "lost" as const })),
-    ...to
-      .filter((id) => !fromSet.has(id))
-      .map((id) => ({ id, kind: "gained" as const })),
+    ...removed.map((id) => ({ id, kind: "lost" as const })),
+    ...added.map((id) => ({ id, kind: "gained" as const })),
   ];
 }
 
@@ -237,21 +245,6 @@ interface MigrationJobInput {
   fromAccess: ResolvedPlanInheritance;
   toAccess: ResolvedPlanInheritance;
   catalogue: Feature[];
-}
-
-function permissionDiff(
-  from: string[],
-  to: string[],
-): PlanMigrationPermissionDiff {
-  const changes = permissionChanges(from, to);
-  const idsOf = (kind: PlanChangeKind) =>
-    changes.filter((row) => row.kind === kind).map((row) => row.id);
-  const toSet = new Set(to);
-  return {
-    removed: idsOf("lost"),
-    added: idsOf("gained"),
-    unchanged: from.filter((id) => toSet.has(id)),
-  };
 }
 
 /** The executor sets the workspace count once it froze the snapshot. */

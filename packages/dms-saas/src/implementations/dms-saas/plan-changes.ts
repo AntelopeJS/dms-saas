@@ -167,9 +167,7 @@ export async function GetTenantPlanConstraints(
       : (subscription.pendingPlanChangeAt ?? null),
     blocked:
       isGuardedPlanChangeBlocked(subscription) ||
-      ["pending_payment", "suspended", "cancelled"].includes(
-        subscription.status,
-      ),
+      BLOCKING_STATUSES.has(subscription.status),
     admissionBlocked:
       change?.phase === "preparing" ||
       change?.phase === "effective" ||

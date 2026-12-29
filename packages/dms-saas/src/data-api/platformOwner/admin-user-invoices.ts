@@ -24,7 +24,6 @@ import type { User } from "@antelopejs/interface-dms/auth/db";
 import {
   Column,
   DefaultDisplays,
-  Exported,
   Searchable,
   Select,
   TableViewRoutes,
@@ -135,7 +134,6 @@ export class adminUserInvoicesDataAPI extends DataController(
 
   @Select()
   @Listable()
-  @Exported()
   @Access(AccessMode.ReadOnly)
   declare _id: string;
 
@@ -152,7 +150,6 @@ export class adminUserInvoicesDataAPI extends DataController(
 
   @Listable(["_instance"])
   @Searchable()
-  @Exported()
   @Sortable({ noIndex: true })
   @Column({
     name: "$saas.users.billing.column.workspace",
@@ -168,7 +165,6 @@ export class adminUserInvoicesDataAPI extends DataController(
   @Listable()
   @Searchable()
   @Sortable()
-  @Exported()
   @Column({
     name: "$saas.users.billing.column.number",
     type: new DefaultDataTypes.StringType(),
@@ -180,7 +176,6 @@ export class adminUserInvoicesDataAPI extends DataController(
 
   @Select()
   @Listable()
-  @Exported()
   @Column({
     name: "$saas.users.billing.column.type",
     type: new BillingDocumentType(),
@@ -191,7 +186,6 @@ export class adminUserInvoicesDataAPI extends DataController(
   @Select()
   @Listable()
   @Sortable()
-  @Exported()
   @Column({
     name: "$saas.users.billing.column.period",
     type: new BillingPeriodType(),
@@ -202,7 +196,6 @@ export class adminUserInvoicesDataAPI extends DataController(
   @Select()
   @Listable()
   @Sortable()
-  @Exported()
   @Column({
     name: "$saas.users.billing.column.status",
     type: statusType("invoice"),
@@ -215,7 +208,6 @@ export class adminUserInvoicesDataAPI extends DataController(
   @Select()
   @Listable()
   @Sortable()
-  @Exported()
   @Column({
     name: "$saas.users.billing.column.total",
     type: new MoneyCentsType(),
@@ -226,7 +218,6 @@ export class adminUserInvoicesDataAPI extends DataController(
   @Select()
   @Listable()
   @Sortable()
-  @Exported()
   @Column({
     name: "$saas.users.billing.column.issued_at",
     type: new DefaultDataTypes.DateType(),

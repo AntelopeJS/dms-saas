@@ -71,13 +71,6 @@ export interface PublicBillingRules {
   maxFreeWorkspacesPerCard: number;
 }
 
-/**
- * Projects a plan for the public screens.
- *
- * @param catalogued Plan read from the catalogue
- * @param featureValues Its feature values, inheritance resolved
- * @param locale Reader's locale its texts are read in
- */
 function toPublicPlan(
   catalogued: Plan,
   featureValues: TenantPlanView["featureValues"],
@@ -104,11 +97,6 @@ function toPublicPlan(
   };
 }
 
-/**
- * Reads the public part of the billing rules.
- *
- * @param settings Billing settings singleton
- */
 export function toPublicBillingRules(
   settings: BillingSettings,
 ): PublicBillingRules {
@@ -140,7 +128,6 @@ function plansByReference(
  * names the first plan that has it.
  *
  * @param plans Plans the visitor may pick from, the oldest first
- * @param reference Slug or id from the `plan` query parameter
  */
 export function findPlanByReference(
   plans: Plan[],
@@ -154,7 +141,6 @@ export function findPlanByReference(
  * replaced it once it is retired.
  *
  * @param publicPlans Public plans on sale, the oldest first
- * @param reference Slug or id from the `plan` query parameter
  */
 export async function findLinkedPlan(
   publicPlans: Plan[],
@@ -175,7 +161,6 @@ export async function findLinkedPlan(
  * worded in the reader's locale.
  *
  * @param plans Plans to show, in any order
- * @param locale Reader's locale
  */
 export async function loadPublicPlanCatalog(
   plans: Plan[],
@@ -197,7 +182,6 @@ export async function loadPublicPlanCatalog(
   };
 }
 
-/** The public billing rules as currently saved. */
 export async function loadPublicBillingRules(): Promise<PublicBillingRules> {
   return toPublicBillingRules(await loadBillingSettings());
 }

@@ -76,18 +76,6 @@ const VALUE_TYPE_COLUMN_SIZE = 150;
 const UNIT_COLUMN_SIZE = 85;
 const ORDER_COLUMN_SIZE = 110;
 
-interface FeatureRowInstance {
-  table: Feature;
-}
-
-function featureRowOf(self: FeatureRowInstance): Feature {
-  return self.table;
-}
-
-function featureIdOf(self: FeatureRowInstance): string {
-  return featureRowOf(self)._id;
-}
-
 const loadFeatureUsage = shareRead(async () =>
   featureUsage(await GetModel(PlanModel).findNotDeleted()),
 );
@@ -141,7 +129,7 @@ export class featuresDataAPI extends DataController(
   @Listable(["valueType"])
   @Access(AccessMode.ReadOnly)
   get valueTypeIcon(): string | null {
-    return VALUE_TYPE_LOOKS[featureRowOf(this).valueType]?.icon ?? null;
+    return VALUE_TYPE_LOOKS[this.table.valueType]?.icon ?? null;
   }
 
   @Select()
@@ -224,13 +212,13 @@ export class featuresDataAPI extends DataController(
   })
   @Access(AccessMode.ReadOnly)
   get usedBy(): Promise<number> {
-    return countPlansUsing(featureIdOf(this));
+    return countPlansUsing(this.table._id);
   }
 
   @Listable(["_id"])
   @Access(AccessMode.ReadOnly)
   get usedByText(): Promise<ComposedText> {
-    return countPlansUsing(featureIdOf(this)).then((count) =>
+    return countPlansUsing(this.table._id).then((count) =>
       count === 0
         ? composed("saas.catalog.features.used_by_none")
         : composed("saas.catalog.features.used_by", {

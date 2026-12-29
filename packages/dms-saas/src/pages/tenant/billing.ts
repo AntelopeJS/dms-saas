@@ -31,7 +31,6 @@ const OVERVIEW_GAP = "1rem";
  */
 const OVERVIEW_MIN_COLUMN_WIDTH = "360px";
 
-/** Name, description and icon of a block as the roles editor lists it. */
 function permissionMeta(key: string, icon: string) {
   return blockMeta(PERMISSION_PREFIX, key, icon);
 }

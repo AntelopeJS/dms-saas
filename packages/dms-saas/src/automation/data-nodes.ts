@@ -7,12 +7,6 @@ import { automationNodeLabels } from "./labels";
 const FORMAT_MONEY_NODE_ID = "saas.format-money";
 const DEFAULT_LOCALE = "en-GB";
 
-interface FormatMoneyInput {
-  amountMinor: number;
-  currency: string;
-  locale?: string | null;
-}
-
 type FormatMoneyOutput = {
   text: string;
   amount: number;
@@ -27,6 +21,8 @@ const formatMoneyInput = z.object({
     .nullish()
     .transform((locale) => locale ?? DEFAULT_LOCALE),
 });
+
+type FormatMoneyInput = z.input<typeof formatMoneyInput>;
 
 /**
  * Writes an amount in Stripe's minor units, as every other node outputs it, as

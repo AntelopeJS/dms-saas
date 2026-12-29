@@ -24,6 +24,7 @@ import {
   countOccupiedSeats,
   ensurePlanStripeRefs,
   fitsWithinSeatLimit,
+  type SeatUsage,
   type TenantPlanFeature,
   type TenantPlanView,
 } from "../../plans";
@@ -146,16 +147,10 @@ export interface OfferedPlanView extends TenantPlanView {
   isOfferedToCustomerType: boolean;
 }
 
-/** Seats the workspace holds: members and pending invitations each take one. */
-interface SeatsInUse {
-  members: number;
-  pendingInvites: number;
-  occupied: number;
-}
-
 export interface CurrentPlanResult {
   current: Plan | null;
-  seats: SeatsInUse;
+  /** Seats the workspace holds: members and pending invitations each take one. */
+  seats: Omit<SeatUsage, "platformSupport">;
   available: OfferedPlanView[];
   features: TenantPlanFeature[];
   status: string | null;

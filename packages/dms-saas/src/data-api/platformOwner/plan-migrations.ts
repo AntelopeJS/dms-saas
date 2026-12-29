@@ -17,7 +17,6 @@ import {
   Column,
   type ComposedText,
   DefaultDisplays,
-  Exported,
   Searchable,
   Select,
   TableViewRoutes,
@@ -63,17 +62,9 @@ const STAGE_ITEMS = PLAN_MIGRATION_STAGES.map((value) => ({
   label: `${TEXTS}.stage.${value}`,
 }));
 
-interface MigrationRowInstance {
-  table: PlanMigration;
-}
-
 function listDateTime(date: Date): ComposedText {
   const at = new Date(date);
   return valueText(dateTimeParam(at, listDateFormat(at, new Date())));
-}
-
-function migrationOf(self: MigrationRowInstance): PlanMigration {
-  return self.table;
 }
 
 /**
@@ -99,7 +90,6 @@ export class planMigrationsDataAPI extends DataController(
 
   @Select()
   @Listable()
-  @Exported()
   @Access(AccessMode.ReadOnly)
   declare _id: string;
 
@@ -115,7 +105,7 @@ export class planMigrationsDataAPI extends DataController(
   })
   @Access(AccessMode.ReadOnly)
   get title(): string {
-    const migration = migrationOf(this);
+    const migration = this.table;
     return `${migration.fromPlanName} ${ARROW} ${migration.toPlanName}`;
   }
 
@@ -146,13 +136,12 @@ export class planMigrationsDataAPI extends DataController(
   @Listable(["reason"])
   @Access(AccessMode.ReadOnly)
   get reasonLabel(): ComposedText {
-    return composed(`${REASON_KEY}.${migrationOf(this).reason}`);
+    return composed(`${REASON_KEY}.${this.table.reason}`);
   }
 
   @Select()
   @Listable()
   @Sortable()
-  @Exported()
   @Column({
     name: `${TEXTS}.column.status`,
     type: statusType("migration"),
@@ -175,7 +164,6 @@ export class planMigrationsDataAPI extends DataController(
 
   @Select()
   @Listable()
-  @Exported()
   @Column({
     name: `${TEXTS}.column.progress`,
     type: new DefaultDataTypes.NumberType(),
@@ -191,7 +179,6 @@ export class planMigrationsDataAPI extends DataController(
 
   @Select()
   @Listable()
-  @Exported()
   @Access(AccessMode.ReadOnly)
   declare totalWorkspaces: number;
 
@@ -203,14 +190,14 @@ export class planMigrationsDataAPI extends DataController(
   @Listable(TOTALS_FIELDS)
   @Access(AccessMode.ReadOnly)
   get reachedCount(): number {
-    const totals = migrationTotals(migrationOf(this));
+    const totals = migrationTotals(this.table);
     return totals.moved + totals.notMoved;
   }
 
   @Listable(TOTALS_FIELDS)
   @Access(AccessMode.ReadOnly)
   get notMovedCount(): number {
-    return migrationTotals(migrationOf(this)).notMoved;
+    return migrationTotals(this.table).notMoved;
   }
 
   @Listable(["initiatedBy"])
@@ -222,7 +209,7 @@ export class planMigrationsDataAPI extends DataController(
   })
   @Access(AccessMode.ReadOnly)
   get startedBy(): PromiseLike<string> {
-    const userId = migrationOf(this).initiatedBy;
+    const userId = this.table.initiatedBy;
     return GetModel(UserModel)
       .get(userId)
       .then((user) => user?.name || user?.email || userId);
@@ -231,7 +218,6 @@ export class planMigrationsDataAPI extends DataController(
   @Select()
   @Listable()
   @Sortable()
-  @Exported()
   @Column({
     name: `${TEXTS}.column.started`,
     type: new DefaultDataTypes.DateType(),
@@ -244,7 +230,6 @@ export class planMigrationsDataAPI extends DataController(
   @Select()
   @Listable()
   @Sortable()
-  @Exported()
   @Column({
     name: `${TEXTS}.column.finished`,
     type: new DefaultDataTypes.DateType(),
@@ -261,19 +246,19 @@ export class planMigrationsDataAPI extends DataController(
   @Listable(["createdAt"])
   @Access(AccessMode.ReadOnly)
   get startedOn(): ComposedText {
-    return listDateTime(migrationOf(this).createdAt);
+    return listDateTime(this.table.createdAt);
   }
 
   @Listable(["completedAt"])
   @Access(AccessMode.ReadOnly)
   get finishedOn(): ComposedText | null {
-    const { completedAt } = migrationOf(this);
+    const { completedAt } = this.table;
     return completedAt ? listDateTime(completedAt) : null;
   }
 
   @Listable(["status"])
   @Access(AccessMode.ReadOnly)
   get isLive(): boolean {
-    return LIVE_STATUSES.includes(migrationOf(this).status);
+    return LIVE_STATUSES.includes(this.table.status);
   }
 }

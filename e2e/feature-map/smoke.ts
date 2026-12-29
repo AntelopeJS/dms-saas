@@ -7,7 +7,6 @@ export const covers = [
   "packages/dms-saas/src/frontend-module.ts",
   "packages/dms-saas/src/db/**",
   "packages/dms-saas/src/automation/**",
-  "packages/dms-saas/src/hooks/index.ts",
   "packages/dms-saas/src/hooks/register.ts",
   "packages/dms-saas/src/i18n/**",
   "packages/dms-saas/src/utils/**",

@@ -9,7 +9,6 @@ import {
   Put,
 } from "@antelopejs/interface-api";
 import { assert } from "@antelopejs/interface-api-util";
-import { Logging } from "@antelopejs/interface-core/logging";
 import { CROSS_INSTANCE } from "@antelopejs/interface-database";
 import { Model, toPlainData } from "@antelopejs/interface-database-decorators";
 import { GetPermissions } from "@antelopejs/interface-dms/permissions";
@@ -58,8 +57,8 @@ import {
 import {
   type PlanStripeSyncState,
   archivePlanStripeProduct,
+  ensurePlanStripeRefs,
   planStripeSyncState,
-  syncPlanStripeRefs,
 } from "../../plans/stripe-sync";
 import { stripeDashboardUrl } from "../../stripe/client";
 import {
@@ -69,6 +68,7 @@ import {
 } from "../../utils/content-language";
 import { isPlanAccess } from "../../plans/plan-access-type";
 import { withDefaultPlanChange } from "../../workspaces/default-plan";
+import type { ItemsPayload } from "./block-payloads";
 
 const HTTP_NOT_FOUND = 404;
 const HTTP_BAD_REQUEST = 400;
@@ -92,7 +92,6 @@ const PRICE_TERMS_FIELDS = [
 const PRICE_CHANGED_NOTICE = "$saas.catalog.editor.notice.price_changed";
 const STRIPE_NOT_SYNCED_NOTICE =
   "$saas.catalog.editor.notice.stripe_not_synced";
-const LOG_PREFIX = "[dms-saas:plans]";
 const INVALID_FEATURES_MESSAGE = "$saas.errors.plan.invalid_feature_value";
 const INVALID_MEMBER_CAP_MESSAGE = "$saas.errors.plan.invalid_member_cap";
 const INVALID_ACCESS_MESSAGE = "$saas.errors.plan.invalid_access";
@@ -134,11 +133,6 @@ function readableWrite(body: PlanWriteBody): PlanWriteBody {
 }
 
 type PlanWithWorkspaceCount = Partial<Plan> & { workspaceCount: number };
-
-/** The figures above the catalogue, as its `StatGroup` reads them. */
-interface CatalogueStats {
-  items: StatGroupItem[];
-}
 
 /** A plan the editor can build on, with its own and its resolved access. */
 interface PlanInheritanceOption {
@@ -235,32 +229,13 @@ function priceChangeNotice(
   };
 }
 
-type PlanWriteNotice = NonNullable<PlanWriteResult["notice"]>;
-
-/**
- * Syncs a plan just written with Stripe. The plan is stored either way: a
- * provider failure is logged and reported through the sync state, not
- * thrown, so the editor says what was saved and what was not. The next offer
- * of the plan, or the boot reconciliation, retries the sync.
- */
-async function syncWrittenPlan(plan: Plan, store: PlanModel): Promise<Plan> {
-  try {
-    return await syncPlanStripeRefs(plan, store);
-  } catch (error) {
-    Logging.Error(`${LOG_PREFIX} plan '${plan._id}' Stripe sync failed`, error);
-    return plan;
-  }
-}
-
 /**
  * The warning a write of a plan Stripe should bill, but does not, deserves:
  * until it holds a Stripe price, no workspace can subscribe to it.
- *
- * @param syncState Where the written plan stands with Stripe
  */
 export function stripeSyncNotice(
   syncState: PlanStripeSyncState,
-): PlanWriteNotice | undefined {
+): PlanWriteResult["notice"] {
   if (syncState === "synced" || syncState === "off_stripe") return undefined;
   return {
     title: STRIPE_NOT_SYNCED_NOTICE,
@@ -319,7 +294,9 @@ export class SaasPlansApiController extends Controller("/api/saas/plans") {
 
   /** The figures above the catalogue: plans on sale, workspaces, MRR, legacy. */
   @Get("/summary")
-  async summary(@AuthOwnerOnly() _user: User): Promise<CatalogueStats> {
+  async summary(
+    @AuthOwnerOnly() _user: User,
+  ): Promise<ItemsPayload<StatGroupItem>> {
     const [plans, usage] = await Promise.all([
       this.planModel.findNotDeleted(),
       loadCatalogueUsage(),
@@ -480,7 +457,7 @@ export class SaasPlansApiController extends Controller("/api/saas/plans") {
     const planId = inserted[0];
     const created = await this.planModel.get(planId);
     assert(created, HTTP_INTERNAL_ERROR, "saas.errors.plan.creation_failed");
-    const synced = await syncWrittenPlan(created, this.planModel);
+    const synced = await ensurePlanStripeRefs(created, this.planModel);
     return {
       _id: planId,
       notice: stripeSyncNotice(await planStripeSyncState(synced)),
@@ -527,7 +504,8 @@ export class SaasPlansApiController extends Controller("/api/saas/plans") {
       }),
     );
     const updated = await this.planModel.get(id);
-    const synced = updated && (await syncWrittenPlan(updated, this.planModel));
+    const synced =
+      updated && (await ensurePlanStripeRefs(updated, this.planModel));
     const syncNotice =
       synced && stripeSyncNotice(await planStripeSyncState(synced));
     return {

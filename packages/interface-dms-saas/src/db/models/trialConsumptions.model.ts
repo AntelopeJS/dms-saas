@@ -4,7 +4,6 @@ import {
   trialConsumptionsTableName,
 } from "../tables/trialConsumptions.table";
 
-/** Data access for consumed trial identities. */
 export class TrialConsumptionModel extends BasicDataModel(
   TrialConsumption,
   trialConsumptionsTableName,

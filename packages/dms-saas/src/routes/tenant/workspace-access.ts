@@ -79,7 +79,7 @@ export interface AccessTimelineRules {
   dataRetentionDays: number;
 }
 
-export interface OtherWorkspace {
+interface OtherWorkspace {
   _id: string;
   name: string;
   planName: string | null;
@@ -137,9 +137,6 @@ const SUSPENDED_STATUS: TenantSubscriptionStatus = "suspended";
  * follows a failed payment: there is no invoice to pay, a plan to choose. One
  * an operator decided leaves the owner neither, even once cancelled. A free
  * downgrade past its date closes the workspace until it lands.
- *
- * @param subscription The workspace's subscription
- * @param now Reference time
  */
 export function resolveAccessBlockReason(
   subscription: TenantSubscription | undefined,
@@ -168,11 +165,6 @@ function isDeletedByOwner(subscription: TenantSubscription): boolean {
   );
 }
 
-/**
- * The timeline rules of the billing settings.
- *
- * @param settings Billing settings singleton
- */
 export function toAccessTimelineRules(
   settings: BillingSettings,
 ): AccessTimelineRules {
@@ -191,9 +183,6 @@ function addDays(date: Date, days: number): Date {
 /**
  * The deletion date of a cancelled workspace: the retention cron deletes it
  * once its subscription has not changed for the retention period.
- *
- * @param subscription The workspace's subscription
- * @param rules Retention rule
  */
 export function resolveDataDeletionAt(
   subscription: TenantSubscription | undefined,
@@ -260,12 +249,6 @@ const TIMELINE_STEPS: Record<
  * still to come. The date of an automatic suspension follows from today's
  * delay: once that puts it after now, it is left out. The invoice step is only
  * given to the workspace owner.
- *
- * @param reason Why the workspace is blocked
- * @param subscription The workspace's subscription
- * @param rules Dunning and retention rules
- * @param invoice The unpaid invoice, for the workspace owner only
- * @param now Reference time
  */
 export function buildAccessTimeline(
   reason: AccessBlockReason,
@@ -282,18 +265,6 @@ export function buildAccessTimeline(
     })
     .filter((entry) => !(entry.kind === SUSPENDED_STATUS && entry.isUpcoming))
     .sort((left, right) => left.at.getTime() - right.at.getTime());
-}
-
-/** The caller's workspaces besides the blocked one, cancelled ones left out. */
-export function selectOtherWorkspaces(
-  workspaces: OtherWorkspace[],
-  currentTenantId: string,
-): OtherWorkspace[] {
-  return workspaces.filter(
-    (workspace) =>
-      workspace._id !== currentTenantId &&
-      workspace.status !== CANCELLED_STATUS,
-  );
 }
 
 interface BlockedWorkspaceState {
@@ -381,12 +352,12 @@ export class SaasWorkspaceAccessController extends Controller(
     const described = await Promise.all(
       others.map(async ({ tenantId, member }) => {
         const workspace = await this.describeWorkspace(tenantId);
-        return workspace
+        return workspace && workspace.status !== CANCELLED_STATUS
           ? [{ ...workspace, isTenantOwner: member.isTenantOwner }]
           : [];
       }),
     );
-    return selectOtherWorkspaces(described.flat(), currentTenantId);
+    return described.flat();
   }
 
   /**

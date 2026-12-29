@@ -5,11 +5,6 @@ import {
 } from "@antelopejs/interface-dms/base/data-types";
 import { z } from "zod";
 
-/** Options of {@link PlanAccessType}: where its editor reads the permissions. */
-export type PlanAccessTypeOptions = {
-  permissionsTreeUrl?: string;
-};
-
 const featureValueSchema = z.union([
   z.boolean(),
   z.number(),
@@ -43,16 +38,8 @@ export function isPlanAccess(
  */
 @RegisterDataType("saas:plan-access")
 export class PlanAccessType extends DataType {
-  constructor(public readonly options: PlanAccessTypeOptions = {}) {
-    super([], undefined, options);
-  }
-
   protected defaultInputComponent() {
-    return CustomComponent("DmsSaasPlanAccessEditor")
-      .options({
-        permissionsTreeUrl: this.options.permissionsTreeUrl,
-      })
-      .serializeSync();
+    return CustomComponent("DmsSaasPlanAccessEditor").serializeSync();
   }
 
   getValidation() {

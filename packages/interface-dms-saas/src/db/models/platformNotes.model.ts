@@ -20,7 +20,6 @@ export interface ListNotesResult {
   pageSize: number;
 }
 
-/** Data access for administrative platform notes. */
 export class PlatformNoteModel extends BasicDataModel(
   PlatformNote,
   platformNotesTableName,

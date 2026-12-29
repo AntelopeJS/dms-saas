@@ -8,8 +8,8 @@ import {
 } from "../db";
 import {
   isBilledState,
-  monthlyAmountMinor,
-  planUnitAmountMinor,
+  monthlyPlanAmountMinor,
+  type MrrPlanTerms,
 } from "../metrics/normalised-mrr";
 import { fromMinorUnits } from "../utils/money";
 import { shareRead } from "../utils/shared-read";
@@ -17,12 +17,6 @@ import { shareRead } from "../utils/shared-read";
 const TRIALING_STATE: BillingState = "trialing";
 const FREE_STATE: BillingState = "free";
 const CENTS_PRECISION = 100;
-
-/** The plan fields normalised MRR reads. */
-export type MrrPlan = Pick<
-  Plan,
-  "price" | "currency" | "interval" | "billingMode"
->;
 
 /** The billing fields normalised MRR reads. */
 export interface MrrSubscription {
@@ -86,18 +80,11 @@ export function isBilledSubscription(subscription: MrrSubscription): boolean {
  * What one billed workspace pays per month: a yearly price divided by 12, a
  * per-seat price times the seats billed.
  */
-export function normalisedMonthlyAmount(plan: MrrPlan, seats: number): number {
-  return fromMinorUnits(
-    monthlyAmountMinor(
-      {
-        unitAmountMinor: planUnitAmountMinor(plan),
-        interval: plan.interval,
-        billingMode: plan.billingMode,
-      },
-      seats,
-    ),
-    plan.currency,
-  );
+export function normalisedMonthlyAmount(
+  plan: MrrPlanTerms,
+  seats: number,
+): number {
+  return fromMinorUnits(monthlyPlanAmountMinor(plan, seats), plan.currency);
 }
 
 /** The usage of a plan no workspace holds nor is scheduled to switch to. */
@@ -114,7 +101,7 @@ export function emptyPlanUsage(): PlanUsage {
   };
 }
 
-function addRow(usage: PlanUsage, plan: MrrPlan, row: PlanUsageRow): void {
+function addRow(usage: PlanUsage, plan: MrrPlanTerms, row: PlanUsageRow): void {
   usage.workspaces += 1;
   usage.seats += row.seats;
   usage.members += row.members;
@@ -140,12 +127,9 @@ function addRow(usage: PlanUsage, plan: MrrPlan, row: PlanUsageRow): void {
  * ÷ 12, per seat × seats, trials, complimentary access and free plans
  * excluded). Rows of an unknown plan are
  * left out.
- *
- * @param plans Plans of the catalogue
- * @param rows One row per workspace subscription
  */
 export function summariseCatalogueUsage(
-  plans: Array<MrrPlan & Pick<Plan, "_id" | "currency">>,
+  plans: Array<MrrPlanTerms & Pick<Plan, "_id" | "currency">>,
   rows: PlanUsageRow[],
 ): CatalogueUsage {
   const plansById = new Map(plans.map((plan) => [plan._id, plan]));
@@ -174,9 +158,6 @@ export function summariseCatalogueUsage(
 
 /**
  * A plan's share of the MRR of the plans billed in its currency, from 0 to 1.
- *
- * @param usage Usage of the catalogue
- * @param plan The plan
  */
 export function planMrrShare(
   usage: CatalogueUsage,

@@ -99,8 +99,6 @@ async function writeFreeResumption(
  * record, and moves off the subscription Stripe ended onto a local free one, as
  * registration opens it. A paid plan goes through Checkout instead
  * (`tenant-plan-checkout.ts`), which reuses the same customer.
- *
- * @param request The owner's plan change, on a free plan
  */
 export async function resubscribeOnFreePlan(
   request: PlanChangeRequest,

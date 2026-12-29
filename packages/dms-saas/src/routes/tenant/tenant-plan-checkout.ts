@@ -44,8 +44,7 @@ import {
   releaseAbandonedCheckout,
   withCheckoutCancelMarker,
 } from "./tenant-plan-checkout-recovery";
-import { isString } from "../../utils/primitive-guards";
-import type { JsonValue } from "@antelopejs/interface-dms-saas/json";
+import { asNonEmptyString } from "../../workspaces/operator-creation";
 
 const HTTP_UNPROCESSABLE = 422;
 const HTTP_SERVICE_UNAVAILABLE = 503;
@@ -85,10 +84,6 @@ interface CheckoutSessionTarget {
 }
 
 const NO_TRIAL: TrialGrant = { days: 0, reservedIdentityId: null };
-
-function asNonEmptyString(value: JsonValue | undefined): string | null {
-  return isString(value) && value.trim().length > 0 ? value.trim() : null;
-}
 
 async function validateCheckoutRedirectInput(
   body: ChangePlanBody,
@@ -130,10 +125,6 @@ export async function isCheckoutTrialAvailable(
 /**
  * Whether choosing `plan` would start a trial. Only a Checkout opens one: a
  * change on a live Stripe subscription keeps whatever trial it already has.
- *
- * @param plan Plan offered in the comparison
- * @param subscription The workspace's subscription, if any
- * @param ownerEmail E-mail of the owner who would choose it
  */
 export async function isTrialOfferedOnChange(
   plan: Plan,
@@ -383,9 +374,6 @@ async function createAdmittedCheckout(
 }
 
 /**
- * Admit checkout before provider effects and retain intent until terminal
- * session evidence.
- *
  * The checkout intent is admitted as a subscription transition before any
  * Stripe call, and only the completion or expiry of the session it recorded
  * may clear it. Two paths clear it earlier, both only once Stripe provably

@@ -26,7 +26,6 @@ function sameGenerations(before: Segment[], after: Segment[]): boolean {
   );
 }
 
-/** Data access for materialized user segment memberships. */
 export class UserSegmentModel extends BasicDataModel(
   UserSegment,
   userSegmentsTableName,

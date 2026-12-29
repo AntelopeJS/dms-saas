@@ -3,7 +3,6 @@ import { GetModel } from "@antelopejs/interface-database-decorators";
 import {
   type CreditNote,
   CreditNoteModel,
-  type Invoice,
   type InvoiceLine,
   InvoiceModel,
   PlanModel,
@@ -13,15 +12,6 @@ import { sumIssuedCredits } from "../../operator-billing/credit-allowance";
 import { isString } from "../../utils/primitive-guards";
 import { getRowInstance } from "../../utils/row-instance";
 import { batchRead } from "../../utils/shared-read";
-
-interface InvoiceRowInstance {
-  table: Invoice;
-}
-
-/** The row a data controller getter is computed for. */
-export function invoiceRow(self: InvoiceRowInstance): Invoice {
-  return self.table;
-}
 
 const readPlanName = batchRead(async (tenantIds) => {
   const [workspaces, plans] = await Promise.all([

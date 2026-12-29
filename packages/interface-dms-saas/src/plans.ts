@@ -74,7 +74,6 @@ function monthlyCost(plan: Plan, seats: number): number {
  * once.
  *
  * @param current Plan the workspace leaves; without one, nothing is a downgrade
- * @param target Plan the workspace moves to
  * @param seats Seats the workspace uses; a per-seat price counts at least one
  */
 export function isDowngrade(
@@ -89,9 +88,6 @@ export function isDowngrade(
 /**
  * Unlocks a feature's localized texts in one locale, falling back to
  * the feature table's fallback locale where that one has no value.
- *
- * @param feature Feature read from the catalog
- * @param locale Reader's locale, e.g. `fr`
  */
 export function localizeFeature(feature: Feature, locale: string): Feature {
   return feature.localize(locale, FEATURE_LOCALIZED_FIELDS);
@@ -101,9 +97,6 @@ export function localizeFeature(feature: Feature, locale: string): Feature {
  * Unlocks a plan's localized texts (`name`, `description`, `borderLabel`)
  * in one locale, falling back to the plan table's fallback locale where that
  * one has no value.
- *
- * @param plan Plan read from the catalog
- * @param locale Reader's locale, e.g. `fr`
  */
 export function localizePlan(plan: Plan, locale: string): Plan {
   return plan.localize(locale, PLAN_LOCALIZED_FIELDS);
@@ -153,11 +146,6 @@ async function toPlanView(
  *
  * It keeps every plan it is given: the caller picks the ones the reader may see.
  * A failed read rejects.
- *
- * @param planModel Plan catalog
- * @param featureModel Feature catalog
- * @param plans Plans to compare
- * @param locale Locale the plan names and feature labels are read in
  */
 export async function buildTenantPlanCatalog(
   planModel: PlanModel,

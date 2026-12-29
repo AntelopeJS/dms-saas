@@ -10,15 +10,6 @@ import { isString } from "../../utils/primitive-guards";
 import { INSTANCE_FIELD } from "../../utils/row-instance";
 import { batchRead } from "../../utils/shared-read";
 
-interface CreditNoteRowInstance {
-  table: CreditNote;
-}
-
-/** The row a data controller getter is computed for. */
-export function creditNoteRow(self: CreditNoteRowInstance): CreditNote {
-  return self.table;
-}
-
 /**
  * Every reason a credit note can be listed with: the operator's, those of
  * the automatic flows, and Stripe's own where the module has no word.

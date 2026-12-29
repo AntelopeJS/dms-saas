@@ -6,9 +6,6 @@
  * exposes an `internal` proxy namespace, and two `internal` names cannot
  * coexist in one barrel. Their own subpaths remain the direct route to the
  * same symbols.
- *
- * `./db` stays out entirely. Importing it registers the SaaS tables, and a
- * consumer that only wants types should not pay for that.
  */
 export * from "./billing";
 export * from "./data-api";

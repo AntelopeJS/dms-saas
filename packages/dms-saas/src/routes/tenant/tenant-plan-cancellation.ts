@@ -26,8 +26,6 @@ import {
   PAST_DUE_STATUS,
 } from "./tenant-plan-ops";
 
-const CANCEL_KIND = "cancel" as const;
-
 /** When the subscription ends, or null once it renews again. */
 export interface CancellationResult {
   cancelAt: Date | null;
@@ -62,15 +60,6 @@ function assertNothingUnpaid(subscription: TenantSubscription): void {
   );
 }
 
-function cancelIntent(): SubscriptionTransition {
-  return {
-    operationId: randomUUID(),
-    kind: CANCEL_KIND,
-    targetPlanId: null,
-    requestedAt: new Date(),
-  };
-}
-
 /**
  * Sets or lifts the cycle-end cancellation under an admitted intent. A parked
  * downgrade goes first: Stripe cannot hold both, and leaving is the owner's
@@ -82,7 +71,12 @@ async function writeCancellation(
   model: TenantSubscriptionModel,
   shouldCancel: boolean,
 ): Promise<CancellationResult> {
-  const intent = cancelIntent();
+  const intent: SubscriptionTransition = {
+    operationId: randomUUID(),
+    kind: "cancel",
+    targetPlanId: null,
+    requestedAt: new Date(),
+  };
   await model.beginTransition(subscription, intent);
   await clearPendingPlanChange(tenantId, subscription, intent.operationId);
   const periodEnd = await setSubscriptionCancelAtPeriodEnd(

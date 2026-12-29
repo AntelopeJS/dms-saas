@@ -51,7 +51,6 @@ import { withTableScope } from "./table-scope";
 import { INVOICE_GUARDS, INVOICE_LIST_OPTIONS } from "./invoice-options";
 import {
   invoiceCreditedAmount,
-  invoiceRow,
   invoiceSeats,
   replacingInvoiceNumber,
   workspacePlanName,
@@ -160,13 +159,13 @@ export class invoicesDataAPI extends DataController(
   @Exported()
   @Access(AccessMode.ReadOnly)
   get planName(): PromiseLike<string | null> {
-    return workspacePlanName(getRowInstance(invoiceRow(this)));
+    return workspacePlanName(getRowInstance(this.table));
   }
 
   @Listable(["_instance", "lines"])
   @Access(AccessMode.ReadOnly)
   get planDetail(): PromiseLike<ComposedText | string | null> {
-    const row = invoiceRow(this);
+    const row = this.table;
     return workspacePlanName(getRowInstance(row)).then((planName) =>
       invoiceWorkspaceDetail(planName, invoiceSeats(row.lines)),
     );
@@ -228,7 +227,7 @@ export class invoicesDataAPI extends DataController(
   ])
   @Access(AccessMode.ReadOnly)
   get statusDetail(): PromiseLike<CellSubline | null> {
-    const row = invoiceRow(this);
+    const row = this.table;
     return replacingInvoiceNumber(
       getRowInstance(row),
       row.latestRevisionStripeId,
@@ -276,14 +275,14 @@ export class invoicesDataAPI extends DataController(
   })
   @Access(AccessMode.ReadOnly)
   get credited(): PromiseLike<number | null> {
-    const row = invoiceRow(this);
+    const row = this.table;
     return invoiceCreditedAmount(getRowInstance(row), row._id);
   }
 
   @Listable(["status"])
   @Access(AccessMode.ReadOnly)
   get isCreditable(): boolean {
-    return CREDITABLE_STATUSES.has(invoiceRow(this).status);
+    return CREDITABLE_STATUSES.has(this.table.status);
   }
 
   @Select()
@@ -330,7 +329,7 @@ export class invoicesDataAPI extends DataController(
   @Listable(["stripeInvoiceId"])
   @Access(AccessMode.ReadOnly)
   get stripeUrl(): string {
-    return stripeDashboardUrl(`/invoices/${invoiceRow(this).stripeInvoiceId}`);
+    return stripeDashboardUrl(`/invoices/${this.table.stripeInvoiceId}`);
   }
 
   @Select()

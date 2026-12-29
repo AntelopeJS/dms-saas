@@ -4,7 +4,6 @@ import {
   legalDocumentsTableName,
 } from "../tables/legalDocuments.table";
 
-/** Data access for platform legal documents. */
 export class LegalDocumentsModel extends BasicDataModel(
   LegalDocuments,
   legalDocumentsTableName,

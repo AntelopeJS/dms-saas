@@ -3,7 +3,6 @@ import { BasicDataModel } from "@antelopejs/interface-database-decorators";
 import { CreditNote, creditNotesTableName } from "../tables/creditNotes.table";
 import { hasSelectedRow } from "./update-result";
 
-/** Data access for tenant credit notes. */
 export class CreditNoteModel extends BasicDataModel(
   CreditNote,
   creditNotesTableName,

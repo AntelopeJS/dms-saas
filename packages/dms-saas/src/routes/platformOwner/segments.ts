@@ -64,17 +64,15 @@ export class SaasSegmentsApiController extends Controller(
 
   @Get("/fields")
   async fields(@AuthOwnerOnly() _user: User): Promise<SegmentFieldsCatalog> {
-    const plans = await this.planModel.getAll();
+    const plans = await this.planModel.findNotDeleted();
     return {
       fields: SEGMENT_FIELDS,
       userFields: USER_SEGMENT_FIELDS,
-      plans: plans
-        .filter((plan) => !plan.isDeleted)
-        .map((plan) => ({
-          _id: plan._id,
-          name: plan.name,
-          currency: plan.currency,
-        })),
+      plans: plans.map((plan) => ({
+        _id: plan._id,
+        name: plan.name,
+        currency: plan.currency,
+      })),
     };
   }
 
