@@ -18,15 +18,3 @@ export function findChild(
   }
   return undefined;
 }
-
-/**
- * Whether a serialized option value is an object, whose fields a test then
- * reads one by one, each still unchecked.
- *
- * @param value An option value from a serialized block
- */
-export function isOptionRecord(
-  value: unknown,
-): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
-}

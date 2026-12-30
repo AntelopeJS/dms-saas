@@ -1,12 +1,8 @@
-import {
-  type ControllerClass,
-  computeParameter,
-  type RequestContext,
-  IsHTTPResult,
+import type {
+  ControllerClass,
+  RequestContext,
 } from "@antelopejs/interface-api";
-import { controllerRoutes, newController } from "./routes";
-
-const HTTP_FORBIDDEN = 403;
+import { controllerRoutes, forbiddenBodies } from "./routes";
 
 /**
  * What the DMS guards of a controller's routes answer to a request, by method
@@ -21,22 +17,7 @@ export async function guardRefusals(
 ): Promise<Record<string, unknown[]>> {
   const refusals: Record<string, unknown[]> = {};
   for (const [name, route] of controllerRoutes(controller)) {
-    const instance = newController(route);
-    const computed = await Promise.allSettled([
-      ...Object.values(route.properties).map((property) =>
-        computeParameter(request, property, instance),
-      ),
-      ...route.parameters.map((parameter) =>
-        computeParameter(request, parameter, instance),
-      ),
-    ]);
-    const bodies = computed.flatMap((outcome): unknown[] =>
-      outcome.status === "rejected" &&
-      IsHTTPResult(outcome.reason) &&
-      outcome.reason.getStatus() === HTTP_FORBIDDEN
-        ? [outcome.reason.getBody()]
-        : [],
-    );
+    const bodies = await forbiddenBodies(route, request);
     if (bodies.length > 0) refusals[name] = bodies;
   }
   return refusals;

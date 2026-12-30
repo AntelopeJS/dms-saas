@@ -5,11 +5,7 @@ import { LABEL_DAY_FORMAT } from '../build/day-formats'
 import FormFieldRow from '../build/components/FormFieldRow.vue'
 import FormRows from '../build/components/FormRows.vue'
 import RetirePlanDiff from '../build/components/RetirePlanDiff.vue'
-import {
-	type CatalogFeature,
-	formatPlanAmount,
-	PLAN_UNLIMITED,
-} from '../build/plan-catalog'
+import { formatPlanAmount, PLAN_UNLIMITED } from '../build/plan-catalog'
 import {
 	MIGRATIONS_PAGE_URL,
 	RETIRE_ENDPOINT,
@@ -49,7 +45,6 @@ const { statusView } = useSaasStatus()
 const planId = computed(() => props.rowData?._id ?? '')
 const step = ref<Step>(1)
 const impact = ref<RetireImpact | null>(null)
-const features = ref<CatalogFeature[]>([])
 const loadError = ref<string | null>(null)
 const isLoading = ref(true)
 const showAllRows = ref(false)
@@ -143,7 +138,6 @@ async function loadImpact(): Promise<void> {
 	try {
 		const [loaded] = await Promise.all([impactRead.read(), planCatalog])
 		impact.value = loaded
-		features.value = planCatalog.data.value?.features ?? []
 	} catch (error) {
 		loadError.value =
 			errors.resolveError(error, { fallbackKey: RETIRE_FAILED_KEY })?.message ??
@@ -167,19 +161,6 @@ async function prepare(): Promise<void> {
 	} finally {
 		isPreparing.value = false
 	}
-}
-
-/** A refusal the server sent under the confirmation field (`{ message, field }`). */
-interface TypedRefusal {
-	data: { field: typeof CONFIRM_TEXT_FIELD }
-}
-
-function isTypedRefusal(error: unknown): error is TypedRefusal {
-	return (
-		isRecord(error) &&
-		isRecord(error.data) &&
-		error.data.field === CONFIRM_TEXT_FIELD
-	)
 }
 
 async function retire(): Promise<void> {
@@ -210,7 +191,11 @@ async function retire(): Promise<void> {
 		const message =
 			errors.resolveError(error, { fallbackKey: RETIRE_FAILED_KEY })?.message ??
 			null
-		if (isTypedRefusal(error)) typedError.value = message
+		const isTypedRefusal =
+			isRecord(error) &&
+			isRecord(error.data) &&
+			error.data.field === CONFIRM_TEXT_FIELD
+		if (isTypedRefusal) typedError.value = message
 		else submitError.value = message
 	} finally {
 		isSubmitting.value = false
@@ -501,7 +486,7 @@ onMounted(loadImpact)
 						<RetirePlanDiff
 							v-else-if="preparation && target"
 							:preparation="preparation"
-							:features="features"
+							:features="planCatalog.data.value?.features ?? []"
 							:plan-name="plan.name"
 							:target-name="target.name"
 						/>

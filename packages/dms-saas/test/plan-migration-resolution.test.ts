@@ -18,6 +18,7 @@ import {
   settledMigrationStatus,
 } from "../src/workers";
 import { useMongoDatabase } from "./helpers/mongo";
+import { subscriptionOf } from "./helpers/operator-workspaces";
 import {
   createMigrationJob,
   createMigrationSubscription,
@@ -75,10 +76,6 @@ async function load(id: string): Promise<PlanMigration> {
   const job = await GetModel(PlanMigrationModel).get(id);
   if (!job) throw new Error("Missing migration");
   return job;
-}
-
-async function subscriptionOf(tenantId: string) {
-  return GetModel(TenantSubscriptionModel, tenantId).findOne();
 }
 
 describe("settled migration status", () => {

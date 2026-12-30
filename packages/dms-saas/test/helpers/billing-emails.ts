@@ -22,7 +22,7 @@ import { TenantBillingInfoModel, TenantSubscriptionModel } from "../../src/db";
 import * as billingEmailsImplementation from "../../src/implementations/dms-saas/billing-emails";
 import { addTenantMember, createUser } from "./dms";
 import { useMongoDatabase } from "./mongo";
-import { implementNotifications } from "./notifications";
+import { implementNotificationCore } from "./notification-core";
 import { SUITE_STRIPE_KEYS, useSuiteStripe } from "./stripe";
 import { insertTenant } from "./workspaces";
 
@@ -177,15 +177,14 @@ export function paymentFailedEvent(customerId: string): Stripe.Event {
  * module and the renderer mocked and the option on before each test.
  */
 export function useBillingEmailSuite(): ReturnType<
-  typeof implementNotifications
+  typeof implementNotificationCore
 > {
   useMongoDatabase();
   useSuiteStripe();
-  const notifications = implementNotifications();
+  const notifications = implementNotificationCore();
   beforeEach(() => {
     send.mockReset().mockResolvedValue({ success: true, status: "sent" });
     generateHtml.mockReset().mockResolvedValue("<html></html>");
-    notifications.sendToUsers.mockClear();
     enableBillingEmails();
   });
   return notifications;

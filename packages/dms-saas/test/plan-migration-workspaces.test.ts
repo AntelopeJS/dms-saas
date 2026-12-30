@@ -19,6 +19,7 @@ import {
   type UncertainResolution,
 } from "../src/workers";
 import { useMongoDatabase } from "./helpers/mongo";
+import { subscriptionOf } from "./helpers/operator-workspaces";
 import { insertPlan } from "./helpers/plans";
 import { useSuiteStripe } from "./helpers/stripe";
 import { insertTenant, seatMembers } from "./helpers/workspaces";
@@ -82,10 +83,6 @@ async function createWorkspace(
     ...fields,
   });
   return tenantId;
-}
-
-function subscriptionOf(tenantId: string) {
-  return GetModel(TenantSubscriptionModel, tenantId).findOne();
 }
 
 function settle(

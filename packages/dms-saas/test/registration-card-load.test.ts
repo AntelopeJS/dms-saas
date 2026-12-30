@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { useSaasRegistration } from "../frontend-vue/app/composables/useSaasRegistration";
 import { useStripePaymentElement } from "../frontend-vue/app/composables/useStripePaymentElement";
-import { mountComposable, ref } from "./helpers/frontend-vue";
+import { mountComposable } from "./helpers/frontend-vue";
+import { ref } from "./helpers/vue-runtime/index.mjs";
 
 /** A page whose script tags all fail, as when js.stripe.com is blocked. */
 const blockedPage = {

@@ -373,12 +373,9 @@ export async function aCycleInvoice(
   return { tenantId, customerId, subscriptionId, invoiceId };
 }
 
-export function invoiceCreated(
-  fixture: Fixture,
-  eventId = `evt_${randomUUID()}`,
-): Stripe.InvoiceCreatedEvent {
+export function invoiceCreated(fixture: Fixture): Stripe.InvoiceCreatedEvent {
   return fromPartial<Stripe.InvoiceCreatedEvent>({
-    id: eventId,
+    id: `evt_${randomUUID()}`,
     object: "event",
     type: "invoice.created",
     data: { object: structuredClone(fakeInvoice(fixture.invoiceId)) },

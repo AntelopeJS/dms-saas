@@ -1,6 +1,7 @@
 import { assert, describe, expect, it } from "vitest";
 import { SaasWorkspaceDetailController } from "../src/pages/platform/workspaces/detail";
-import { findChild, isOptionRecord } from "./helpers/serialized";
+import { isRecord } from "./helpers/records";
+import { findChild } from "./helpers/serialized";
 
 describe("workspace detail page", () => {
   const body = SaasWorkspaceDetailController.body.serializeSync();
@@ -12,7 +13,7 @@ describe("workspace detail page", () => {
       fetchUrl: flatFeed,
     });
     const activity = findChild(body, "activity")?.options;
-    assert(isOptionRecord(activity));
+    assert(isRecord(activity));
     expect(activity.fetchUrl).not.toContain("flat=true");
   });
 
@@ -20,11 +21,11 @@ describe("workspace detail page", () => {
     "hides the workspace column of %s rather than offering a view for it",
     (id) => {
       const options = findChild(body, id)?.options;
-      assert(isOptionRecord(options));
+      assert(isRecord(options));
       assert(Array.isArray(options.columns));
       expect(
         options.columns.find(
-          (column) => isOptionRecord(column) && column.id === "workspaceName",
+          (column) => isRecord(column) && column.id === "workspaceName",
         ),
       ).toMatchObject({ isVisible: false });
       expect(options.views).toBeUndefined();

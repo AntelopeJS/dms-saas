@@ -3,7 +3,6 @@ import { testTimeouts } from "@antelopejs/tooling-configs/vitest";
 import vue from "@vitejs/plugin-vue";
 import { defineConfig } from "vitest/config";
 
-const sourceRoot = fileURLToPath(new URL("./src", import.meta.url));
 const interfaceSourceRoot = fileURLToPath(
   new URL("../interface-dms-saas/src", import.meta.url),
 );
@@ -16,7 +15,6 @@ export default defineConfig({
   plugins: [vue()],
   resolve: {
     alias: {
-      "@antelopejs/dms-saas": sourceRoot,
       "@antelopejs/interface-dms-saas": interfaceSourceRoot,
     },
   },

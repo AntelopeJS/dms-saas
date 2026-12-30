@@ -6,7 +6,7 @@ import {
   type Ref,
   ref,
   toValue,
-} from "./helpers/frontend-vue";
+} from "./helpers/vue-runtime/index.mjs";
 
 interface WorkspaceFixture {
   _id: string;

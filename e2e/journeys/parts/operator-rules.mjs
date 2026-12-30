@@ -1,41 +1,6 @@
-import { check, createPlan, fixture, isText, list, pick, register, saas, text } from "../../saas.mjs";
+import { check, code, createPlan, fixture, list, pick, register, saas, setSubscription, text } from "../../saas.mjs";
 
 /** @typedef {import("../../saas.mjs").Ctx} Ctx */
-
-const DAY_MS = 86_400_000;
-
-/**
- * @param {import("../../saas.mjs").Answer} answer An API answer
- * @returns {string} The error code
- */
-function code(answer) {
-  return isText(answer.body) ? answer.body : text(answer.body, "message");
-}
-
-/**
- * @param {number} days Days from now
- * @returns {string} That instant
- */
-function inDays(days) {
-  return new Date(Date.now() + days * DAY_MS).toISOString();
-}
-
-/**
- * @param {Ctx} ctx The journey
- * @param {string} tenantId The workspace
- * @param {string} planId The plan
- * @param {string} status The status
- * @param {boolean} [stripe] Whether the subscription carries Stripe ids
- */
-async function put(ctx, tenantId, planId, status, stripe = true) {
-  await fixture(ctx, `put ${tenantId} as ${status}`, "POST", "/subscription", {
-    tenantId,
-    planId,
-    status,
-    stripeCustomerId: stripe ? `cus_${tenantId.slice(0, 8)}` : undefined,
-    stripeSubscriptionId: stripe ? `sub_${tenantId.slice(0, 8)}` : undefined,
-  });
-}
 
 /** Free access on a cancelled workspace and complimentary windows ending soon. */
 export const operatorRuleJourneys = [
@@ -49,7 +14,7 @@ export const operatorRuleJourneys = [
       const removal = await saas(ctx, "the owner deletes the workspace", "POST", "/workspaces/current/delete", { as: "leaver", body: { confirmName: "Deleted Co" } });
       await ctx.verify("the owner's deletion is accepted", [check("200", removal.status === 200, removal.body)]);
       const ended = await register(ctx, "ended", { workspaceName: "Ended Co" });
-      await put(ctx, ended.tenantId, plan.id, "cancelled", true);
+      await setSubscription(ctx, ended.tenantId, plan.id, "cancelled");
       for (const [label, tenantId] of [["the deleted workspace", deleted.tenantId], ["the ended billed workspace", ended.tenantId]]) {
         const before = await saas(ctx, `${label} before the grant`, "GET", `/workspaces/${tenantId}/overview`);
         const grant = await saas(ctx, `grant free access to ${label}`, "POST", `/workspaces/${tenantId}/grant-free-access`, { body: { planId: plan.id } });
@@ -84,7 +49,7 @@ export const operatorRuleJourneys = [
       const plan = await createPlan(ctx, "gift", { order: 0 });
       const soon = await register(ctx, "soon", { workspaceName: "Soon Co" });
       const later = await register(ctx, "later", { workspaceName: "Later Co" });
-      const grant = (/** @type {string} */ tenantId, /** @type {number} */ days) => saas(ctx, `grant for ${days} days`, "POST", `/workspaces/${tenantId}/grant-free-access`, { body: { planId: plan.id, freeUntil: inDays(days) } });
+      const grant = (/** @type {string} */ tenantId, /** @type {number} */ days) => saas(ctx, `grant for ${days} days`, "POST", `/workspaces/${tenantId}/grant-free-access`, { body: { planId: plan.id, freeUntil: new Date(Date.now() + days * 86_400_000).toISOString() } });
       const grants = [await grant(soon.tenantId, 5), await grant(later.tenantId, 10)];
       const attention = await saas(ctx, "attention with two grants", "GET", "/dashboard/attention");
       const card = list(attention.body, "items").find((entry) => text(entry, "id") === "complimentary_ending");

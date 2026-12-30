@@ -1,31 +1,11 @@
 import { guarded } from "../guard.mjs";
 import { listRuleJourneys } from "./parts/list-rules.mjs";
 import { operatorRuleJourneys } from "./parts/operator-rules.mjs";
-import { check, createPlan, fixture, list, pick, register, saas, text } from "../saas.mjs";
+import { check, createPlan, list, pick, register, saas, setSubscription, text } from "../saas.mjs";
 
 /** @typedef {import("../saas.mjs").Ctx} Ctx */
 
 const DASHBOARD = "/dashboard";
-
-/**
- * Puts a registered workspace on a plan in a billing state, as a paid flow would leave it.
- *
- * @param {Ctx} ctx The journey
- * @param {string} tenantId The workspace
- * @param {string} planId The plan
- * @param {string} status The billing status
- * @param {boolean} [isComplimentary] Whether the access is a gift
- */
-async function setSubscription(ctx, tenantId, planId, status, isComplimentary = false) {
-  await fixture(ctx, `put ${tenantId} on its plan as ${status}`, "POST", "/subscription", {
-    tenantId,
-    planId,
-    status,
-    stripeCustomerId: isComplimentary ? undefined : `cus_${tenantId.slice(0, 8)}`,
-    stripeSubscriptionId: isComplimentary ? undefined : `sub_${tenantId.slice(0, 8)}`,
-    isComplimentary,
-  });
-}
 
 /**
  * @param {import("../saas.mjs").Answer} answer A dashboard answer
@@ -45,7 +25,7 @@ function money(node) {
  * The shared seed of the dashboard journeys: two paid plans and six workspaces in every state that matters.
  *
  * @param {Ctx} ctx The journey
- * @returns {Promise<{ pro: string, team: string }>} The paid plans
+ * @returns {Promise<void>}
  */
 async function seed(ctx) {
   await createPlan(ctx, "free", { order: 0 });
@@ -63,7 +43,6 @@ async function seed(ctx) {
     await setSubscription(ctx, visitor.tenantId, String(planId), String(status), gift === true);
   }
   await register(ctx, "free-one");
-  return { pro: pro.id, team: team.id };
 }
 
 /** Modules › SaaS › Dashboard: the platform owner's figures, from workspaces in every billing state. */

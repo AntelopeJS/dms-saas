@@ -34,10 +34,6 @@ const segments = useApiData<{ items: SegmentMatch[] }>(() =>
 )
 const matches = computed(() => segments.data.value?.items ?? null)
 const hasFailed = computed(() => segments.status.value === 'error')
-
-function load(): Promise<void> {
-	return segments.refresh()
-}
 </script>
 
 <template>
@@ -46,7 +42,7 @@ function load(): Promise<void> {
 			v-if="hasFailed"
 			class="m-4"
 			:title="$t('saas.users.segments.load_failed')"
-			@retry="load"
+			@retry="segments.refresh()"
 		/>
 		<div v-else-if="!matches" class="flex flex-col gap-3 p-4">
 			<USkeleton v-for="row in SKELETON_ROWS" :key="row" class="h-10 w-full" />

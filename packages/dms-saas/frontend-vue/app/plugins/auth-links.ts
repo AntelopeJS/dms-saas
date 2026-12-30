@@ -1,6 +1,7 @@
 import { readDmsSaasPublicConfig } from '../build/saas-public-config'
 import {
 	isPublicScreenServed,
+	isSelfRegistrationOpen,
 	PRICING_PATH,
 	REGISTER_PATH,
 } from '../build/public/routes'
@@ -12,15 +13,13 @@ const REGISTER_LINK_ORDER = 100
 const PRICING_LINK_ID = 'saas-login-pricing'
 const PRICING_LINK_LABEL = 'saas.public.auth_links.pricing'
 const PRICING_LINK_ORDER = 200
-const INVITATION_ONLY = 'invitation-only'
 
 export default defineDmsPlugin(() => {
 	const config = useDmsRuntimeConfig()
 	const published = config.public.dmsSaas
 	const dmsSaas = readDmsSaasPublicConfig(published)
 
-	const isRegistrationOpen = dmsSaas?.admissionMode !== INVITATION_ONLY
-	if (isRegistrationOpen && isPublicScreenServed(dmsSaas, 'register')) {
+	if (isSelfRegistrationOpen(dmsSaas)) {
 		registerAuthLink({
 			id: REGISTER_LINK_ID,
 			page: LOGIN_PAGE,

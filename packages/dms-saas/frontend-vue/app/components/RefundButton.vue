@@ -40,12 +40,9 @@ const CURRENT_WORKSPACE_ENDPOINT = '/api/saas/workspaces/current'
 const ELIGIBILITY_ENDPOINT = '/api/saas/billing/refund-eligibility'
 const REFUND_ENDPOINT = '/api/saas/billing/refund-self'
 const KEY_PREFIX = 'saas.tenant_billing.money_back'
-/** No guarantee to show: switched off by the platform, or nothing paid on Stripe. */
-const HIDDEN_REASONS = new Set(['not_enabled', 'no_subscription'])
 const REFUNDED_REASON = 'already_processed'
 const STATE_BY_REASON = new Map<string, GuaranteeState>([
 	['window_expired', 'ended'],
-	[REFUNDED_REASON, 'refunded'],
 	['no_invoice', 'not_started'],
 ])
 
@@ -104,7 +101,6 @@ const state = computed<GuaranteeState | null>(() => {
 	if (isBlocked.value) return 'blocked'
 	if (!current) return null
 	if (current.eligible) return 'open'
-	if (HIDDEN_REASONS.has(current.reason ?? '')) return null
 	return STATE_BY_REASON.get(current.reason ?? '') ?? null
 })
 

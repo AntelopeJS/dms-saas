@@ -37,14 +37,10 @@ const FIRST_ATTEMPT = 1;
 export async function writeBillingSettings(
   settings: SeedBillingSettings,
 ): Promise<void> {
-  const model = GetModel(BillingSettingsModel);
-  if (!(await model.get(BILLING_SETTINGS_SINGLETON_ID))) {
-    await insertMissing(BillingSettingsModel, [
-      { _id: BILLING_SETTINGS_SINGLETON_ID, plansSyncedAt: null, ...settings },
-    ]);
-    return;
-  }
-  await model.update(BILLING_SETTINGS_SINGLETON_ID, settings);
+  await GetModel(BillingSettingsModel).update(
+    BILLING_SETTINGS_SINGLETON_ID,
+    settings,
+  );
 }
 
 const FIRST_LEGAL_VERSION = 1;
@@ -70,15 +66,12 @@ export async function writeLegalDocuments(
 ): Promise<void> {
   const model = GetModel(LegalDocumentsModel);
   const existing = await model.get(LEGAL_DOCUMENTS_SINGLETON_ID);
-  const published = { ...documents, versions: firstVersions() };
-  if (!existing) {
-    await insertMissing(LegalDocumentsModel, [
-      { _id: LEGAL_DOCUMENTS_SINGLETON_ID, ...published },
-    ]);
-    return;
+  if (existing && LEGAL_DOCUMENT_KEYS.every((key) => !existing[key])) {
+    await model.update(LEGAL_DOCUMENTS_SINGLETON_ID, {
+      ...documents,
+      versions: firstVersions(),
+    });
   }
-  const isBlank = LEGAL_DOCUMENT_KEYS.every((key) => !existing[key]);
-  if (isBlank) await model.update(LEGAL_DOCUMENTS_SINGLETON_ID, published);
 }
 
 export async function writeSegments(segments: SeedSegment[]): Promise<void> {

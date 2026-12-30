@@ -18,7 +18,8 @@ import {
 import { SaasDashboardController } from "../src/pages/platform/dashboard";
 import { defined } from "./helpers/defined";
 import { missingKeys, writeText } from "./helpers/composed-text";
-import { findChild, isOptionRecord } from "./helpers/serialized";
+import { isRecord } from "./helpers/records";
+import { findChild } from "./helpers/serialized";
 
 const DAY_MS = 86_400_000;
 const NOW = new Date("2026-10-07T12:00:00Z");
@@ -344,7 +345,7 @@ describe("dashboard page", () => {
     const figures = SaasDashboardController.figures.serializeSync();
     const charts = SaasDashboardController.charts.serializeSync();
     const periodOptions = period?.options;
-    assert(isOptionRecord(periodOptions));
+    assert(isRecord(periodOptions));
     const scope = periodOptions.id;
 
     expect(findChild(figures, "churn")?.options).toMatchObject({

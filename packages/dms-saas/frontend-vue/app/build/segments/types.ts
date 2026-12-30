@@ -23,7 +23,7 @@ export type SegmentFieldType =
 	| 'date'
 	| 'enum'
 	| 'enum:plan'
-export type SegmentFieldUnit = 'currency' | 'days' | 'count'
+type SegmentFieldUnit = 'currency' | 'days' | 'count'
 
 /** One value of an enum field, as the server names it. */
 interface SegmentEnumOption {
