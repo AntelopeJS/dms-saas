@@ -102,10 +102,6 @@ function selectInterval(value: string | number | undefined): void {
 	const chosen = intervals.value.find((entry) => entry === value)
 	if (chosen) chosenInterval.value = chosen
 }
-
-function loadPricing(): void {
-	void pricingRead.refresh()
-}
 </script>
 
 <template>
@@ -150,7 +146,7 @@ function loadPricing(): void {
 					{
 						label: $t('saas.public.common.retry'),
 						icon: 'i-ph-arrows-clockwise',
-						onClick: loadPricing,
+						onClick: () => void pricingRead.refresh(),
 					},
 				]"
 			/>

@@ -1,17 +1,5 @@
 import { createRenderer, defineComponent } from "./vue-runtime/index.mjs";
 
-/**
- * The Vue the frontend layer's composables import as `vue`. A ref made with
- * another copy of Vue would not be tracked by their computeds, so tests make
- * the refs they hand those composables with this one.
- */
-export {
-  type MaybeRefOrGetter,
-  type Ref,
-  ref,
-  toValue,
-} from "./vue-runtime/index.mjs";
-
 /** A host node of {@link headless}: it draws nothing. */
 interface HeadlessNode {
   children: HeadlessNode[];

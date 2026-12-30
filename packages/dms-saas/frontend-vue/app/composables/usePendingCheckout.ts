@@ -1,4 +1,4 @@
-import { isRecord, isText } from '../build/type-guards'
+import { isText } from '../build/type-guards'
 import {
 	type ChangePlanResult,
 	CHECKOUT_OPERATION_PARAM,
@@ -15,10 +15,6 @@ export interface PendingCheckoutPrompt {
 	/** The plan the owner just chose, which starting over checks out. */
 	planId: string
 	pending: PendingCheckout | null
-}
-
-function isCheckoutInProgressError(error: unknown): boolean {
-	return isRecord(error) && readApiErrorKey(error) === CHECKOUT_IN_PROGRESS_KEY
 }
 
 /**
@@ -44,8 +40,8 @@ export function usePendingCheckout() {
 	const { loadPendingCheckout, cancelCheckout, changePlan } =
 		useTenantPlanChanges()
 
-	async function offerFor(error: unknown, planId: string): Promise<boolean> {
-		if (isCheckoutInProgressError(error)) {
+	async function offerFor(cause: unknown, planId: string): Promise<boolean> {
+		if (readApiErrorKey(cause) === CHECKOUT_IN_PROGRESS_KEY) {
 			const { pending } = await loadPendingCheckout().catch(() => ({
 				pending: null,
 			}))

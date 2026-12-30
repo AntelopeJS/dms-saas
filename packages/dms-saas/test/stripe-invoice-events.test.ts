@@ -7,12 +7,12 @@ import { InvoiceModel, TenantSubscriptionModel } from "../src/db";
 import { dispatchStripeWebhookEvent } from "../src/stripe/webhook-dispatch";
 import { addTenantMember, createUser } from "./helpers/dms";
 import { useMongoDatabase } from "./helpers/mongo";
-import { implementNotifications } from "./helpers/notifications";
+import { implementNotificationCore } from "./helpers/notification-core";
 import { useSuiteStripe } from "./helpers/stripe";
 
 useMongoDatabase();
 useSuiteStripe();
-implementNotifications();
+implementNotificationCore();
 
 const ISSUED_AT = 1_780_000_000;
 

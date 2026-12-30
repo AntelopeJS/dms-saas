@@ -218,7 +218,6 @@ export function useSegmentWords(catalog: SegmentCatalog) {
 	}
 
 	return {
-		fieldLabel,
 		operatorLabel,
 		valueTokens,
 		conditionTokens,

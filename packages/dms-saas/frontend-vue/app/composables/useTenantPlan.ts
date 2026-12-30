@@ -223,7 +223,7 @@ export function useTenantPlanChanges() {
 		() => (previewQuery.value ? TENANT_PREVIEW_ENDPOINT : null),
 		{ query: () => previewQuery.value ?? undefined },
 	)
-	const checkoutRead = useOnDemandRead<PendingCheckoutResult>(
+	const { read: loadPendingCheckout } = useOnDemandRead<PendingCheckoutResult>(
 		() => TENANT_CHECKOUT_ENDPOINT,
 	)
 
@@ -270,10 +270,6 @@ export function useTenantPlanChanges() {
 		return $authFetch<CancellationResult>(TENANT_CANCELLATION_ENDPOINT, {
 			method: 'DELETE',
 		})
-	}
-
-	function loadPendingCheckout(): Promise<PendingCheckoutResult> {
-		return checkoutRead.read()
 	}
 
 	function cancelCheckout(operationId?: string): Promise<CancelCheckoutResult> {

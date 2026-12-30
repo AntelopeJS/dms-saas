@@ -8,11 +8,7 @@ export const CSV_HEADER =
   "user_id,email,name,language,created_at,is_validated,workspaces,owned_workspaces,owned_mrr";
 
 /** The rule `email contains alpha`. */
-export const EMAIL_ALPHA = {
-  field: "email",
-  operator: "contains",
-  value: "alpha",
-};
+export const EMAIL_ALPHA = contains("alpha");
 
 const EXPORT_ATTEMPTS = 30;
 const EXPORT_POLL_MS = 1000;

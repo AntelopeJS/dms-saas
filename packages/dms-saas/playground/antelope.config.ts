@@ -116,8 +116,6 @@ export default defineConfig({
         url: process.env.MONGO_URL ?? "mongodb://localhost:27017",
         database: "playground_dms_saas",
       },
-      importOverrides: [],
-      disabledExports: [],
     },
     "event-store-database": {
       source: {

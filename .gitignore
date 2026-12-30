@@ -372,7 +372,6 @@ $RECYCLE.BIN/
 
 # pnpm store
 .pnpm-store
-/packages/dms-saas/frontend-vue/.output/
 
 # The link `pnpm e2e:build` makes to the module's dependencies
 e2e/playground/node_modules

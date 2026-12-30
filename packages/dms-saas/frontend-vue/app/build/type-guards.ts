@@ -12,3 +12,6 @@ export function isText(value: unknown): value is string {
 export function isNumber(value: unknown): value is number {
 	return typeof value === 'number'
 }
+
+/** Basic `local@domain.tld` shape shared by registration and billing forms. */
+export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.(?:[^\s@.]+|[^\s@.]*\.)$/

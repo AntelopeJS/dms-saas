@@ -10,13 +10,13 @@ import {
 } from "../src/db";
 import { dispatchStripeWebhookEvent } from "../src/stripe/webhook-dispatch";
 import { useMongoDatabase } from "./helpers/mongo";
-import { implementNotifications } from "./helpers/notifications";
+import { implementNotificationCore } from "./helpers/notification-core";
 import { insertPlan } from "./helpers/plans";
 import { useSuiteStripe } from "./helpers/stripe";
 
 useMongoDatabase();
 const stripe = useSuiteStripe();
-implementNotifications();
+implementNotificationCore();
 
 const SUBSCRIPTION_ID = "sub_current";
 const CHANGE_ID = "our-change";

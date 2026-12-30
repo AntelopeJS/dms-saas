@@ -1,19 +1,9 @@
 import { guarded } from "../guard.mjs";
-import { passwordWith, check, isText, createPlan, list, register, saas, text, withConfig } from "../saas.mjs";
+import { check, code, createPlan, list, register, saas, withConfig } from "../saas.mjs";
 
 import { moreJourneys } from "./parts/public-more.mjs";
 
 /** @typedef {import("../saas.mjs").Ctx} Ctx */
-
-const STRONG = passwordWith();
-
-/**
- * @param {import("../saas.mjs").Answer} answer An API answer
- * @returns {string} The error code the module answers
- */
-function code(answer) {
-  return isText(answer.body) ? answer.body : text(answer.body, "message");
-}
 
 /** Public registration, the options that shape it, the pricing catalogue and the legal pages. */
 export const journeys = guarded([
@@ -36,7 +26,7 @@ export const journeys = guarded([
       const noCard = await tab.shows(/Saved securely by Stripe/, { not: true });
       await ctx.verify("required with a placeholder key draws the register screen without its card step", [form, noCard]);
       await withConfig(ctx, { E2E_SAAS_PAYMENT_METHOD: "required", E2E_SAAS_STRIPE_SECRET_KEY: "sk_test_verifysaaslocal" }, async () => {
-        const answer = await saas(ctx, "register without a card under required", "POST", "/register", { as: "anon", body: { email: ctx.email("needs-card"), password: STRONG, name: "Card" } });
+        const answer = await saas(ctx, "register without a card under required", "POST", "/register", { as: "anon", body: { email: ctx.email("needs-card"), password: ctx.password(), name: "Card" } });
         await ctx.verify("required with a usable key refuses a registration without a card before any Stripe call", [
           check("400 saas.errors.registration.payment_method_required", answer.status === 400 && code(answer) === "saas.errors.registration.payment_method_required", answer.body),
         ]);
@@ -48,7 +38,7 @@ export const journeys = guarded([
           check("the setup intent answers 400 saas.errors.registration.payment_method_disabled", answer.status === 400 && code(answer) === "saas.errors.registration.payment_method_disabled", answer.body),
           check("registration lands on the free plan", visitor.answer.status === 200, visitor.answer.body),
         ]);
-        const withCard = await saas(ctx, "register with a card under none", "POST", "/register", { as: "anon", body: { email: ctx.email("card-ignored"), password: STRONG, name: "Card", paymentMethodId: "pm_ignored" } });
+        const withCard = await saas(ctx, "register with a card under none", "POST", "/register", { as: "anon", body: { email: ctx.email("card-ignored"), password: ctx.password(), name: "Card", paymentMethodId: "pm_ignored" } });
         await ctx.verify("a card sent under none is ignored", [check("200", withCard.status === 200, withCard.body)]);
       });
     },
@@ -62,7 +52,7 @@ export const journeys = guarded([
       const open = await register(ctx, "while-open");
       await ctx.verify("open admission registers", [check("200", open.answer.status === 200, open.answer.body)]);
       await withConfig(ctx, { E2E_SAAS_ADMISSION: "invitation-only" }, async () => {
-        const body = { email: ctx.email("closed"), password: STRONG, name: "Closed" };
+        const body = { email: ctx.email("closed"), password: ctx.password(), name: "Closed" };
         /** @type {{ method: string, path: string, payload: unknown }[]} */
         const routes = [
           { method: "POST", path: "/register", payload: body },

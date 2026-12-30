@@ -11,13 +11,13 @@ import { buildCreditNoteParams } from "../src/operator-billing";
 import { dispatchStripeWebhookEvent } from "../src/stripe/webhook-dispatch";
 import type Stripe from "stripe";
 import { useMongoDatabase } from "./helpers/mongo";
-import { implementNotifications } from "./helpers/notifications";
+import { implementNotificationCore } from "./helpers/notification-core";
 import { useSuiteStripe } from "./helpers/stripe";
 import { insertTenant } from "./helpers/workspaces";
 
 useMongoDatabase();
 const stripe = useSuiteStripe();
-implementNotifications();
+implementNotificationCore();
 
 const MEMO = "Known fraudster, do not credit again";
 

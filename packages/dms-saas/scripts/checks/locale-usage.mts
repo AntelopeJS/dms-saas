@@ -1,4 +1,5 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { flattenLocale, readLocale } from "./locale-files.mts";
 import { REFERENCE_LOCALE } from "./locale-catalog.mts";
@@ -31,14 +32,9 @@ const RESOLUTION_PASSES = 3;
 
 function sourceFiles(path: URL): string[] {
   if (statSync(path).isFile()) return [fileURLToPath(path)];
-  return readdirSync(path, { withFileTypes: true }).flatMap((entry) => {
-    const child = new URL(
-      `${entry.name}${entry.isDirectory() ? "/" : ""}`,
-      path.href.endsWith("/") ? path : `${path.href}/`,
-    );
-    if (entry.isDirectory()) return sourceFiles(child);
-    return SOURCE_EXTENSION.test(entry.name) ? [fileURLToPath(child)] : [];
-  });
+  return readdirSync(path, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile() && SOURCE_EXTENSION.test(entry.name))
+    .map((entry) => join(entry.parentPath, entry.name));
 }
 
 function escapeRegExp(value: string): string {

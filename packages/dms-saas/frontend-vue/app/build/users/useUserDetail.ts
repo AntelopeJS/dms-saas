@@ -31,7 +31,6 @@ export interface UserDetail {
 
 export interface UserDetailRequest extends DmsAsyncData<UserDetail> {
 	userId: ComputedRef<string>
-	isLoading: ComputedRef<boolean>
 }
 
 /**
@@ -56,9 +55,6 @@ export function useUserDetail(
 		refresh: (options) => request.refresh(options),
 		clear: () => request.clear(),
 		userId,
-		isLoading: computed(
-			() => !request.data.value && request.status.value !== 'error',
-		),
 	}
 }
 

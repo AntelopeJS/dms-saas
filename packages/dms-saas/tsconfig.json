@@ -6,10 +6,7 @@
     "outDir": "dist",
     "rootDir": "src",
     "incremental": true,
-    "tsBuildInfoFile": "dist/.tsbuildinfo",
-    "paths": {
-      "@antelopejs/dms-saas/*": ["./src/*"]
-    }
+    "tsBuildInfoFile": "dist/.tsbuildinfo"
   },
   "include": ["./src/**/*.ts"]
 }

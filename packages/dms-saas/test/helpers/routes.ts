@@ -97,14 +97,13 @@ const OWNER_ONLY_REFUSAL = {
 };
 
 /**
- * Whether serving `context` with the route stops at the platform-owner
- * check: its controller properties and parameters are computed as the API
- * module does, and one of them refuses with the DMS owner-only answer.
+ * The 403 bodies of every controller property or parameter guard of `route`
+ * that refuses `context`, computed without running the route itself.
  */
-export async function refusesAsOwnerOnly(
+export async function forbiddenBodies(
   route: RouteHandler,
   context: RequestContext,
-): Promise<boolean> {
+): Promise<unknown[]> {
   const controller = newController(route);
   const computed = await Promise.allSettled([
     ...Object.values(route.properties).map((property) =>
@@ -114,11 +113,24 @@ export async function refusesAsOwnerOnly(
       computeParameter(context, parameter, controller),
     ),
   ]);
-  return computed.some(
-    (outcome) =>
-      outcome.status === "rejected" &&
-      IsHTTPResult(outcome.reason) &&
-      outcome.reason.getStatus() === OWNER_ONLY_REFUSAL.status &&
-      OWNER_ONLY_REFUSAL.bodies.has(outcome.reason.getBody()),
+  return computed.flatMap((outcome): unknown[] =>
+    outcome.status === "rejected" &&
+    IsHTTPResult(outcome.reason) &&
+    outcome.reason.getStatus() === HTTP_FORBIDDEN
+      ? [outcome.reason.getBody()]
+      : [],
   );
+}
+
+/**
+ * Whether serving `context` with the route stops at the platform-owner
+ * check: its controller properties and parameters are computed as the API
+ * module does, and one of them refuses with the DMS owner-only answer.
+ */
+export async function refusesAsOwnerOnly(
+  route: RouteHandler,
+  context: RequestContext,
+): Promise<boolean> {
+  const bodies = await forbiddenBodies(route, context);
+  return bodies.some((body) => OWNER_ONLY_REFUSAL.bodies.has(body));
 }

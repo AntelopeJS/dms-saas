@@ -3,57 +3,33 @@ import { defineConfig } from "@antelopejs/interface-core/config";
 const preferredApiPort = process.env.PORT ?? "5010";
 const dmsClientUrl = process.env.DMS_CLIENT_BASE_URL;
 
-interface SaasConfig {
-  stripe: {
-    secretKey: string;
-    publishableKey: string;
-    webhookSecret: string;
-  };
-  admissionMode?: string;
-  registration?: { paymentMethod?: string };
-  publicScreens?: { register?: boolean; pricing?: boolean };
-  allowedRedirectHosts?: string[];
-  defaultPlanSlug?: string;
-  upcomingInvoicePreviewCacheTtlSeconds?: number;
-  reportingCurrency?: string;
-}
-
 /**
  * The module's options, each from a `E2E_SAAS_*` variable a journey sets in
  * the run's environment before it restarts the backend. Unset, the module
  * runs its own defaults, with Stripe keys that are placeholders: the module
  * makes no Stripe call, which is what the tests rely on.
  */
-function saasConfig(): SaasConfig {
+function saasConfig() {
   const env = process.env;
-  const config: SaasConfig = {
+  const off = env.E2E_SAAS_SCREENS_OFF?.split(",") ?? [];
+  return {
     stripe: {
       secretKey: env.E2E_SAAS_STRIPE_SECRET_KEY ?? "sk_test_placeholder",
       publishableKey: "pk_test_placeholder",
       webhookSecret: env.E2E_SAAS_WEBHOOK_SECRET ?? "whsec_placeholder",
     },
-  };
-  if (env.E2E_SAAS_ADMISSION) config.admissionMode = env.E2E_SAAS_ADMISSION;
-  if (env.E2E_SAAS_PAYMENT_METHOD)
-    config.registration = { paymentMethod: env.E2E_SAAS_PAYMENT_METHOD };
-  if (env.E2E_SAAS_SCREENS_OFF) {
-    const off = env.E2E_SAAS_SCREENS_OFF.split(",");
-    config.publicScreens = {
+    admissionMode: env.E2E_SAAS_ADMISSION,
+    registration: { paymentMethod: env.E2E_SAAS_PAYMENT_METHOD },
+    publicScreens: {
       register: !off.includes("register"),
       pricing: !off.includes("pricing"),
-    };
-  }
-  if (env.E2E_SAAS_ALLOWED_HOSTS)
-    config.allowedRedirectHosts = env.E2E_SAAS_ALLOWED_HOSTS.split(",");
-  if (env.E2E_SAAS_DEFAULT_PLAN)
-    config.defaultPlanSlug = env.E2E_SAAS_DEFAULT_PLAN;
-  if (env.E2E_SAAS_PREVIEW_TTL)
-    config.upcomingInvoicePreviewCacheTtlSeconds = Number(
-      env.E2E_SAAS_PREVIEW_TTL,
-    );
-  if (env.E2E_SAAS_REPORTING_CURRENCY)
-    config.reportingCurrency = env.E2E_SAAS_REPORTING_CURRENCY;
-  return config;
+    },
+    defaultPlanSlug: env.E2E_SAAS_DEFAULT_PLAN,
+    upcomingInvoicePreviewCacheTtlSeconds: env.E2E_SAAS_PREVIEW_TTL
+      ? Number(env.E2E_SAAS_PREVIEW_TTL)
+      : undefined,
+    reportingCurrency: env.E2E_SAAS_REPORTING_CURRENCY,
+  };
 }
 
 /**
@@ -103,8 +79,6 @@ export default defineConfig({
         url: process.env.MONGO_URL ?? "mongodb://localhost:27017",
         database: process.env.MONGO_DATABASE ?? "dms_saas_e2e",
       },
-      importOverrides: [],
-      disabledExports: [],
     },
     "event-store-database": {
       source: {

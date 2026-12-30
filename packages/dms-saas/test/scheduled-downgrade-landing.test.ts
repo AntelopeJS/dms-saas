@@ -10,6 +10,7 @@ import {
   reconcilePendingWithStripe,
 } from "../src/plan-changes";
 import { useMongoDatabase } from "./helpers/mongo";
+import { subscriptionOf } from "./helpers/operator-workspaces";
 import { insertPlan } from "./helpers/plans";
 import { useSuiteStripe } from "./helpers/stripe";
 import { insertTenant } from "./helpers/workspaces";
@@ -69,10 +70,6 @@ function stubLiveSubscription(subscription: Stripe.Subscription): void {
   vi.spyOn(stripe.write.subscriptions, "retrieve").mockResolvedValue(
     fromPartial(subscription),
   );
-}
-
-function subscriptionOf(tenantId: string) {
-  return GetModel(TenantSubscriptionModel, tenantId).findOne();
 }
 
 it("lands a downgrade whose plan got a new price since it was scheduled", async () => {

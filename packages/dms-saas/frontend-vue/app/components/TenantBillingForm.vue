@@ -77,10 +77,6 @@ function apply(info: BillingInfoResponse): void {
 	savedAt.value = info.updatedAt ?? null
 }
 
-function load(): Promise<void> {
-	return info.refresh()
-}
-
 function discard(): void {
 	draft.value = { ...saved.value }
 	hasTriedSubmit.value = false
@@ -144,7 +140,7 @@ if (info.data.value) apply(info.data.value)
 			<div v-else-if="loadFailed" class="p-4.5">
 				<DmsSaasLoadFailure
 					:title="$t(`${KEY_PREFIX}.load_failed`)"
-					@retry="load"
+					@retry="info.refresh()"
 				/>
 			</div>
 

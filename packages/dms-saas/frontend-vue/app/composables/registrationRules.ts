@@ -1,5 +1,5 @@
 import { REGISTRATION_CARD_REQUIRED_KEY } from '../build/public/registration-errors'
-import { isRecord } from '../build/type-guards'
+import { EMAIL_PATTERN, isRecord } from '../build/type-guards'
 import type { DmsSaasPublicRuntimeConfig } from '../types/runtime-config'
 
 /** A value of the consumer's capture: what survives a JSON round trip. */
@@ -42,7 +42,6 @@ interface RegistrationRule {
 }
 
 const INVITATION_ONLY = 'invitation-only'
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.(?:[^\s@.]+|[^\s@.]*\.)$/
 const PASSWORD_POLICY_ERROR_KEY = 'saas.errors.registration.password_policy'
 
 /**

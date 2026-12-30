@@ -9,7 +9,7 @@ import { useUserDetail } from "../frontend-vue/app/build/users/useUserDetail";
 import { useWorkspaceOverview } from "../frontend-vue/app/build/workspace-detail/useWorkspaceOverview";
 import { useExportHistory } from "../frontend-vue/app/composables/useExportHistory";
 import { defined } from "./helpers/defined";
-import { ref, toValue } from "./helpers/frontend-vue";
+import { ref, toValue } from "./helpers/vue-runtime/index.mjs";
 
 interface Holder<T> {
   value: T;
@@ -160,7 +160,6 @@ describe("readers on useApiData", () => {
       ref(init()),
     );
 
-    const detail = useUserDetail(() => ({ id: "u1" }));
     const catalog = useSegmentCatalog();
     const overview = useWorkspaceOverview("t1");
     const history = useExportHistory();
@@ -169,7 +168,6 @@ describe("readers on useApiData", () => {
       call.status.value = "error";
       call.error.value = failure;
     }
-    expect(detail.isLoading.value).toBe(false);
     expect(catalog.isLoading.value).toBe(false);
     expect(overview.hasError.value).toBe(true);
     expect(history.state.value.hasFailed).toBe(true);
@@ -178,7 +176,6 @@ describe("readers on useApiData", () => {
       call.status.value = "pending";
       call.pending.value = true;
     }
-    expect(detail.isLoading.value).toBe(true);
     expect(catalog.isLoading.value).toBe(true);
     expect(overview.hasError.value).toBe(false);
     expect(overview.isLoading.value).toBe(true);

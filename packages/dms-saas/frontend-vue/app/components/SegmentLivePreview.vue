@@ -128,12 +128,11 @@ const savedEvaluatedText = computed(() => {
 			:title="$t('saas.segments.preview.empty_title')"
 			:description="$t('saas.segments.preview.empty_description')"
 		/>
-		<div v-else-if="hasFailed && !preview" class="flex flex-col gap-3">
-			<DmsSaasLoadFailure
-				:title="$t('saas.segments.preview.failed')"
-				@retry="recount()"
-			/>
-		</div>
+		<DmsSaasLoadFailure
+			v-else-if="hasFailed && !preview"
+			:title="$t('saas.segments.preview.failed')"
+			@retry="recount()"
+		/>
 		<div v-else-if="!preview" class="flex flex-col gap-3">
 			<USkeleton class="h-9 w-40" />
 			<USkeleton class="h-4 w-56" />

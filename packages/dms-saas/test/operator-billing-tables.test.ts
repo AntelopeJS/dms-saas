@@ -13,7 +13,7 @@ import {
 import { SaasSettingsController } from "../src/pages/platform/settings";
 import { AUTO_PRORATA_METADATA_KEY } from "../src/stripe/unused-time-refunds";
 import { isFieldGroupSerialized } from "@antelopejs/interface-dms/base";
-import { isOptionRecord } from "./helpers/serialized";
+import { isRecord } from "./helpers/records";
 
 describe("operator invoices table", () => {
   it("offers a credit note on paid and open invoices only", () => {
@@ -99,7 +99,7 @@ describe("billing rules & legal page", () => {
         const options = isFieldGroupSerialized(field)
           ? undefined
           : field.component.options;
-        return [field.id, isOptionRecord(options) ? options.suffix : undefined];
+        return [field.id, isRecord(options) ? options.suffix : undefined];
       }),
     );
 

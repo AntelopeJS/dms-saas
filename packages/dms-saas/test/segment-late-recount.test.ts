@@ -2,7 +2,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { SegmentConditionGroup } from "../frontend-vue/app/build/segments/types";
 import { useSegmentDraft } from "../frontend-vue/app/build/segments/useSegmentDraft";
 import { useSegmentPreview } from "../frontend-vue/app/build/segments/useSegmentPreview";
-import { mountComposable, ref } from "./helpers/frontend-vue";
+import { mountComposable } from "./helpers/frontend-vue";
+import { ref } from "./helpers/vue-runtime/index.mjs";
 
 interface Count {
   matchCount: number;

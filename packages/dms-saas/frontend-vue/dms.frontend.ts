@@ -18,8 +18,6 @@ interface VueModule {
 	default: Component
 }
 
-type GlobEntry = [path: string, loader: () => Promise<VueModule>]
-
 const components = import.meta.glob<VueModule>(
 	'./app/{components,build}/**/*.vue',
 )
@@ -32,26 +30,17 @@ function pascalCase(value: string): string {
 		.join('')
 }
 
-function byPath(left: GlobEntry, right: GlobEntry): number {
-	if (left[0] === right[0]) return 0
-	return left[0] < right[0] ? -1 : 1
-}
-
 function registerComponents(sdk: DmsFrontendSdk): void {
-	Object.entries(components)
-		.sort(byPath)
-		.forEach(([path, loader]) => {
-			const name = path.slice(path.lastIndexOf('/') + 1).replace(/\.vue$/, '')
-			sdk.registerComponent(pascalCase(name), defineAsyncComponent(loader))
-		})
-	Object.entries(pages)
-		.sort(byPath)
-		.forEach(([path, loader]) => {
-			const name = path.replace('./app/custom-pages/', '').replace(/\.vue$/, '')
-			const component = defineAsyncComponent(loader)
-			sdk.registerPage(name, component, loader)
-			sdk.registerComponent(pascalCase(name), component)
-		})
+	Object.entries(components).forEach(([path, loader]) => {
+		const name = path.slice(path.lastIndexOf('/') + 1).replace(/\.vue$/, '')
+		sdk.registerComponent(pascalCase(name), defineAsyncComponent(loader))
+	})
+	Object.entries(pages).forEach(([path, loader]) => {
+		const name = path.replace('./app/custom-pages/', '').replace(/\.vue$/, '')
+		const component = defineAsyncComponent(loader)
+		sdk.registerPage(name, component, loader)
+		sdk.registerComponent(pascalCase(name), component)
+	})
 }
 
 const frontendModule: DmsFrontendModule = {

@@ -23,7 +23,7 @@ import {
 } from "./helpers/dms";
 import { useMongoDatabase } from "./helpers/mongo";
 import { implementPromotedFileSave } from "./helpers/attachments";
-import { implementNotifications } from "./helpers/notifications";
+import { implementNotificationCore } from "./helpers/notification-core";
 import { insertPlan } from "./helpers/plans";
 import {
   createOwnedWorkspace,
@@ -33,7 +33,7 @@ import {
 
 useMongoDatabase();
 useDmsAuth();
-implementNotifications();
+implementNotificationCore();
 implementPromotedFileSave();
 const listExportJobs = vi.fn<typeof exportJobs.listExportJobs>();
 const startTenantExportJob =

@@ -33,7 +33,7 @@ import {
 import type { WorkspaceOperatorView } from "../src/workspaces/operator-view";
 import { createUser } from "./helpers/dms";
 import { useMongoDatabase } from "./helpers/mongo";
-import { implementNotifications } from "./helpers/notifications";
+import { implementNotificationCore } from "./helpers/notification-core";
 import {
   PLACEHOLDER_SECRET_KEY,
   reinitSuiteStripe,
@@ -46,7 +46,7 @@ import type { RowFields } from "./helpers/row-fields";
 
 useMongoDatabase();
 const stripe = useSuiteStripe();
-implementNotifications();
+implementNotificationCore();
 
 let OPERATOR: User;
 let TENANT_ID = "";

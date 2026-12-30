@@ -42,11 +42,6 @@ interface RegistrationForm {
 	skipsPaymentMethod: boolean
 }
 
-type RegistrationTranslator = (
-	key: string,
-	params?: Record<string, string>,
-) => string
-
 export interface UseSaasRegistrationOptions {
 	/**
 	 * In-app route to land on once the workspace is provisioned. Defaults to
@@ -297,15 +292,12 @@ function useRegistrationSubmit(context: RegistrationSubmitContext) {
 		serverFieldErrors,
 	} = context.state
 
-	const translate: RegistrationTranslator = (key, params) =>
-		params ? $i18n.t(key, params) : $i18n.t(key)
-
 	function captureSubmission(): RegistrationSubmission {
 		return {
 			email: form.email.trim(),
 			password: form.password,
 			name: form.name.trim(),
-			workspaceName: translate(DEFAULT_WORKSPACE_NAME_KEY, {
+			workspaceName: $i18n.t(DEFAULT_WORKSPACE_NAME_KEY, {
 				name: form.name.trim(),
 			}),
 			requestedPlanId: context.plan.summary.value?.requestedPlan?._id,

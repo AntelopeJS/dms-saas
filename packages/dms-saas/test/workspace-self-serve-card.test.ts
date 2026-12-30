@@ -37,6 +37,7 @@ import {
 } from "./helpers/dms";
 import { latch } from "./helpers/latch";
 import { useMongoDatabase } from "./helpers/mongo";
+import { subscriptionOf } from "./helpers/operator-workspaces";
 import { insertPlan } from "./helpers/plans";
 import { insertTenant } from "./helpers/workspaces";
 import { useSuiteStripe } from "./helpers/stripe";
@@ -158,10 +159,6 @@ function createWorkspace(
 
 async function workspaceCount(): Promise<number> {
   return (await GetModel(TenantModel).getAll()).length;
-}
-
-function subscriptionOf(tenantId: string) {
-  return GetModel(TenantSubscriptionModel, tenantId).findOne();
 }
 
 async function seedFreeWorkspaceOnCard(): Promise<void> {

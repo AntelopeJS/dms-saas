@@ -15,7 +15,7 @@ import { implementAutomationCatalog } from "./helpers/automation";
 import { defined } from "./helpers/defined";
 import { useDmsAuth } from "./helpers/dms";
 import { useMongoDatabase } from "./helpers/mongo";
-import { implementNotifications } from "./helpers/notifications";
+import { implementNotificationCore } from "./helpers/notification-core";
 import { type RefundLedger, useRefundLedger } from "./helpers/refund-ledger";
 import { useSuiteStripe } from "./helpers/stripe";
 import {
@@ -26,7 +26,7 @@ import {
 useMongoDatabase();
 useDmsAuth();
 const stripe = useSuiteStripe();
-implementNotifications();
+implementNotificationCore();
 implementAutomationCatalog();
 
 const DAY_SECONDS = 86_400;

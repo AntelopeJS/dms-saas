@@ -8,7 +8,3 @@ import { registerPlaygroundSeed } from "./seed";
 export async function construct(): Promise<void> {
   registerPlaygroundSeed();
 }
-
-export async function start(): Promise<void> {}
-
-export async function stop(): Promise<void> {}

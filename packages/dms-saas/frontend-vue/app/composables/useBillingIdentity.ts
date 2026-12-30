@@ -1,9 +1,9 @@
 import type { ApiDataResult } from '#dms-core/app/composables/auth/useApiData'
+import { EMAIL_PATTERN } from '../build/type-guards'
 import type { BillingAddressDraft } from './useBillingAddress'
 const BILLING_INFO_ENDPOINT = '/api/saas/tenant/billing-info'
 const BUSINESS_CUSTOMER_TYPE = 'business'
 const COUNTRY_CODE_PATTERN = /^[A-Z]{2}$/
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.(?:[^\s@.]+|[^\s@.]*\.)$/
 
 export type CustomerType = 'individual' | 'business'
 export type VatVerificationStatus = 'pending' | 'verified' | 'unverified'

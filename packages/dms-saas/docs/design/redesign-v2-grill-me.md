@@ -17,8 +17,7 @@ Inputs:
   `settings/members.html`, `settings/data-export.html`) and its UX review (findings S01 to S20);
 - `dms` 0.6.0 / `interface-dms` 0.4.0 (PR `AntelopeJS/dms#119` and its
   follow-ups #160 to #167), the migration guide `docs/02.building/13.migration-0-3-to-0-4.md`;
-- `dms-frontend` 0.4.0 and 0.5.0 (module-declared auto-imports, `componentPrefix`);
-  the module now requires `dms` 0.7.7 and `dms-frontend` 0.5.2 (see Q5).
+- `dms-frontend` 0.4.0 and 0.5.0 (module-declared auto-imports, `componentPrefix`).
 
 ---
 

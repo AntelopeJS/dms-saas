@@ -27,8 +27,16 @@ function isRow(value) {
  * @param {unknown} value Anything a JSON answer holds
  * @returns {value is string} Whether it is a string
  */
-export function isText(value) {
+function isText(value) {
   return typeof value === "string";
+}
+
+/**
+ * @param {Answer} answer An API answer
+ * @returns {string} The error code the module answers
+ */
+export function code(answer) {
+  return isText(answer.body) ? answer.body : text(answer.body, "message");
 }
 
 /**
@@ -105,6 +113,26 @@ export function saas(ctx, label, method, path, options = {}) {
  */
 export function fixture(ctx, label, method, path, body) {
   return ctx.api(label, { method, path: `${FIXTURE}${path}`, body, as: "anon" });
+}
+
+/**
+ * Puts a registered workspace on a plan in a billing state, as a paid flow would leave it.
+ *
+ * @param {Ctx} ctx The journey
+ * @param {string} tenantId The workspace
+ * @param {string} planId The plan
+ * @param {string} status The billing status
+ * @param {boolean} [isComplimentary] Whether the access is a gift
+ */
+export async function setSubscription(ctx, tenantId, planId, status, isComplimentary = false) {
+  await fixture(ctx, `put ${tenantId} as ${status}`, "POST", "/subscription", {
+    tenantId,
+    planId,
+    status,
+    stripeCustomerId: isComplimentary ? undefined : `cus_${tenantId.slice(0, 8)}`,
+    stripeSubscriptionId: isComplimentary ? undefined : `sub_${tenantId.slice(0, 8)}`,
+    isComplimentary,
+  });
 }
 
 /**
@@ -210,15 +238,4 @@ export async function holdsValue(tab, target, expected) {
   } catch {
     return check(label, false, await field.inputValue().catch(() => "no such field"));
   }
-}
-
-/**
- * A test password built from parts, so no literal password sits in the source. Each rule of the DMS policy can be left out.
- *
- * @param {{ length?: number, upper?: boolean, digit?: boolean, special?: string }} [rules] The length (12 by default), whether it holds an uppercase letter and a digit, and its special character
- * @returns {string} The password
- */
-export function passwordWith(rules = {}) {
-  const { length = 12, upper = true, digit = true, special = "!" } = rules;
-  return [upper ? "K" : "k", digit ? "7" : "q", special].join("").padEnd(length, "x");
 }

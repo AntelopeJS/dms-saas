@@ -1,24 +1,6 @@
-import { check, createPlan, fixture, register, saas } from "../../saas.mjs";
+import { check, createPlan, fixture, register, saas, setSubscription } from "../../saas.mjs";
 
 /** @typedef {import("../../saas.mjs").Ctx} Ctx */
-
-/**
- * @param {Ctx} ctx The journey
- * @param {string} tenantId The workspace
- * @param {string} planId The plan
- * @param {string} status The status
- * @param {boolean} [gift] Whether the access is complimentary
- */
-async function put(ctx, tenantId, planId, status, gift = false) {
-  await fixture(ctx, `put ${tenantId} as ${status}`, "POST", "/subscription", {
-    tenantId,
-    planId,
-    status,
-    stripeCustomerId: gift ? undefined : `cus_${tenantId.slice(0, 8)}`,
-    stripeSubscriptionId: gift ? undefined : `sub_${tenantId.slice(0, 8)}`,
-    isComplimentary: gift,
-  });
-}
 
 /** The back-office workspace list: its ordering and its views. */
 export const listRuleJourneys = [
@@ -31,7 +13,7 @@ export const listRuleJourneys = [
       const plans = [await createPlan(ctx, "p499", { price: 499, order: 1 }), await createPlan(ctx, "p500", { price: 500, order: 2 }), await createPlan(ctx, "p501", { price: 501, order: 3 })];
       for (const [index, plan] of plans.entries()) {
         const visitor = await register(ctx, `edge${index}`, { workspaceName: `Edge ${[499, 500, 501][index]}` });
-        await put(ctx, visitor.tenantId, plan.id, "active");
+        await setSubscription(ctx, visitor.tenantId, plan.id, "active");
       }
       const tab = await ctx.tab("admin");
       await tab.signIn("admin");
@@ -57,8 +39,8 @@ export const listRuleJourneys = [
       const pro = await createPlan(ctx, "pro", { price: 50, order: 1 });
       const fresh = await register(ctx, "late-six", { workspaceName: "Late Six" });
       const old = await register(ctx, "late-eight", { workspaceName: "Late Eight" });
-      await put(ctx, fresh.tenantId, pro.id, "past_due");
-      await put(ctx, old.tenantId, pro.id, "past_due");
+      await setSubscription(ctx, fresh.tenantId, pro.id, "past_due");
+      await setSubscription(ctx, old.tenantId, pro.id, "past_due");
       await fixture(ctx, "age the six-day workspace", "POST", "/age-state", { tenantId: fresh.tenantId, daysAgo: 6 });
       await fixture(ctx, "age the eight-day workspace", "POST", "/age-state", { tenantId: old.tenantId, daysAgo: 8 });
       const created = await saas(ctx, "create a workspace for an owner who never joined", "POST", "/workspaces/create", { body: { name: "Waiting Co", planId: pro.id, ownerEmail: ctx.email("waiting-owner"), access: "complimentary", freeUntil: new Date(Date.now() + 30 * 86_400_000).toISOString() } });
