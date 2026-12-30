@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { Logging } from "@antelopejs/interface-core/logging";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import type Stripe from "stripe";
@@ -6,10 +5,7 @@ import { recomputeTenantBillingState } from "../billing-state";
 import type { Plan, TenantSubscription } from "../db";
 import { PlanModel, TenantSubscriptionModel } from "../db";
 import { notifyTenantOwners, seatOverageSubject } from "../notifications";
-import {
-  countOccupiedSeats,
-  fitsWithinSeatLimit,
-} from "../plans/seat-capacity";
+import { countOccupiedSeats, fitsWithinSeatLimit, loadPlan } from "../plans";
 import { syncStripeSeatQuantity } from "../plans/seat-sync";
 import { getStripeClient } from "../stripe/client";
 import { NO_SUBSCRIPTION_PERIOD } from "../stripe/payload-shapes";
@@ -63,16 +59,8 @@ export async function clearPendingPlanChange(
   }
   if (!subscription.pendingPlanId) return;
   const model = GetModel(TenantSubscriptionModel, tenantId);
-  const intentId = operationId ?? randomUUID();
-  if (!operationId)
-    await model.beginTransition(subscription, {
-      operationId: intentId,
-      kind: "change_plan",
-      targetPlanId: null,
-      requestedAt: new Date(),
-    });
-  await releasePendingOnStripe(subscription);
   if (operationId) {
+    await releasePendingOnStripe(subscription);
     await model.updateDuringTransition(
       subscription._id,
       operationId,
@@ -80,9 +68,12 @@ export async function clearPendingPlanChange(
     );
     return;
   }
+  const intent = newChangeIntent(null);
+  await model.beginTransition(subscription, intent);
+  await releasePendingOnStripe(subscription);
   await model.completeTransition(
     subscription._id,
-    intentId,
+    intent.operationId,
     toPendingPatch(null, null),
   );
 }
@@ -238,10 +229,7 @@ async function adoptBilledPlan(
 ): Promise<void> {
   const activePriceId = billedPriceId(stripeSubscription);
   if (!activePriceId) return;
-  const planModel = GetModel(PlanModel);
-  const currentPlan = subscription.planId
-    ? await planModel.get(subscription.planId)
-    : null;
+  const currentPlan = await loadPlan(subscription.planId);
   const currentPriceId = currentPlan?.paymentProviderRefs?.stripePriceId;
   if (currentPriceId === activePriceId) {
     return;

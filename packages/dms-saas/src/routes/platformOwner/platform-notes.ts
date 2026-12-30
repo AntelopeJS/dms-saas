@@ -27,7 +27,6 @@ import type { QueryParameterValue } from "../../utils/query-parameter";
 
 const HTTP_BAD_REQUEST = 400;
 const HTTP_NOT_FOUND = 404;
-const HTTP_FORBIDDEN = 403;
 
 interface CreateNoteBody {
   content: string;
@@ -151,13 +150,11 @@ export class SaasPlatformNotesController extends Controller(
 
   @Delete("/:id")
   async remove(
-    @AuthOwnerOnly() actor: User,
+    @AuthOwnerOnly() _actor: User,
     @Parameter("id") id: string,
   ): Promise<DeletedNoteResult> {
     const note = await this.noteModel.get(id);
     assert(note, HTTP_NOT_FOUND, "saas.errors.platform_notes.not_found");
-    const canDelete = note.authorId === actor._id || actor.owner;
-    assert(canDelete, HTTP_FORBIDDEN, "saas.errors.platform_notes.forbidden");
     await this.noteModel.delete(id);
     return { _id: id };
   }

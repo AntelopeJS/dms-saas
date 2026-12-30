@@ -95,10 +95,6 @@ export class InvoiceLineInjection extends Table {
   @Field("string")
   declare revision: string;
 
-  /** Token of the handler or worker currently allowed to act on Stripe. */
-  @Field("string")
-  declare leaseId: string | null;
-
   @Field("date")
   declare leaseExpiresAt: Date | null;
 

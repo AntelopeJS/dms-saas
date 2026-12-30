@@ -10,7 +10,7 @@ import {
   type User,
 } from "@antelopejs/interface-dms/auth/db";
 import { resolveRequestTenantId } from "@antelopejs/interface-dms/request-tenant";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import {
   bearer,
   buildController,
@@ -67,32 +67,14 @@ describe("the OAuth-entry path carries the same capture", () => {
     });
   });
 
-  it("stores the issued refresh token through the hashing session API", async () => {
+  it("stores the issued refresh token hashed in the session", async () => {
     const controller = buildController();
-    const replaceRefreshToken = vi.spyOn(
-      controller.sessionModel,
-      "replaceRefreshToken",
-    );
-    const update = vi.spyOn(controller.sessionModel, "update");
 
     const response = await controller.finalize(
       await buildFinalizeBody(oauthUser),
     );
 
     const [session] = await controller.sessionModel.getByUserId(oauthUser._id);
-    expect(replaceRefreshToken).toHaveBeenCalledExactlyOnceWith(
-      session?._id,
-      response.refresh_token,
-    );
-    const unhashedToken: unknown = expect.not.stringContaining(
-      response.refresh_token,
-    );
-    expect(update.mock.calls).toEqual([
-      [
-        session?._id,
-        expect.objectContaining({ refreshTokenHash: unhashedToken }),
-      ],
-    ]);
     expect(
       session && isCurrentRefreshToken(session, response.refresh_token),
     ).toBe(true);

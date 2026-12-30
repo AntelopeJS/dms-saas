@@ -16,7 +16,6 @@ import {
 } from "@antelopejs/interface-database-decorators";
 import {
   TenantMemberModel,
-  TenantModel,
   UserInviteModel,
 } from "@antelopejs/interface-dms/db";
 import * as auth from "@antelopejs/interface-dms/auth";
@@ -132,7 +131,6 @@ async function createFreeWorkspace() {
 
 async function joinAsMember(platformOwner: User, tenantId: string) {
   const controller = new SaasWorkspacesAdminController();
-  controller.tenantModel = GetModel(TenantModel);
   controller.userModel = GetModel(UserModel);
   return controller.joinAsMember(platformOwner, tenantId);
 }

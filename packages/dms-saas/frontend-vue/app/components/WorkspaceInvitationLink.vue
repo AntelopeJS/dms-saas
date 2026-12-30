@@ -21,7 +21,7 @@ const props = defineProps<{
 const L = 'saas.workspace_detail.invitations.link'
 
 const { locale } = useI18n()
-const errors = useApiErrorPresenter()
+const errorMessageOf = useApiErrorMessage()
 const { fetchInvitationLink, copyLink } = useInvitationLink()
 
 const link = ref<string | null>(null)
@@ -45,8 +45,7 @@ async function load(): Promise<void> {
 		link.value = invitation.link
 		expiresAt.value = invitation.expiresAt
 	} catch (error) {
-		errorMessage.value =
-			errors.resolveError(error, { fallbackKey: `${L}.error` })?.message ?? ''
+		errorMessage.value = errorMessageOf(error, `${L}.error`)
 	} finally {
 		isLoading.value = false
 	}

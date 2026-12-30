@@ -15,7 +15,7 @@ const KEY_PREFIX = 'saas.tenant_billing.pay'
 
 const { t, locale } = useI18n()
 const toast = useToast()
-const errors = useApiErrorPresenter()
+const errorMessageOf = useApiErrorMessage()
 const { formatMinorUnits } = useMoneyFormat()
 const { payWithDefaultCard } = usePayInvoice()
 const billingStatus = useBillingStatus()
@@ -70,9 +70,7 @@ async function payWithCard(): Promise<void> {
 		await refreshPageBlocks()
 		emit('paid')
 	} catch (error) {
-		failure.value =
-			errors.resolveError(error, { fallbackKey: `${KEY_PREFIX}.error` })
-				?.message ?? ''
+		failure.value = errorMessageOf(error, `${KEY_PREFIX}.error`)
 	} finally {
 		isPaying.value = false
 	}

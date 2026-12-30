@@ -68,6 +68,7 @@ describe("public fetch", () => {
   it("keeps the sign-up plan in the language chosen last when the first answer comes last", async () => {
     const answers = new Map<string, () => void>();
     vi.stubGlobal("useApiErrorPresenter", () => ({}));
+    vi.stubGlobal("useApiErrorMessage", () => () => "");
     vi.stubGlobal("$fetch", {
       create: () => () => {
         const language = locale.value;

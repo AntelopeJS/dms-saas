@@ -6,7 +6,6 @@ export const covers = [
   "packages/dms-saas/src/routes/platformOwner/segments-export.ts",
   "packages/dms-saas/src/users/**",
   "packages/dms-saas/src/segments/**",
-  "packages/dms-saas/src/crons/recompute-segments.ts",
   "packages/dms-saas/src/pages/platform/users/**",
   "packages/dms-saas/src/pages/platform/segments/**",
   "packages/dms-saas/src/data-api/platformOwner/users.ts",

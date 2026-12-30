@@ -9,12 +9,12 @@ import type {
 import { syncStripeSeatQuantity } from "../plans";
 import { applyPlanDowngradeCleanup } from "../workers";
 
-/** A fresh intent to move a workspace to `newPlan` now. */
-export function newChangeIntent(newPlan: Plan): SubscriptionTransition {
+/** A fresh intent to move a workspace to `newPlan` (or clear a pending change when null). */
+export function newChangeIntent(newPlan: Plan | null): SubscriptionTransition {
   return {
     operationId: randomUUID(),
     kind: "change_plan",
-    targetPlanId: newPlan._id,
+    targetPlanId: newPlan?._id ?? null,
     requestedAt: new Date(),
   };
 }

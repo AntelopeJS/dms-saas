@@ -16,6 +16,7 @@ beforeEach(() => {
   }));
   for (const name of ["useAuthFetch", "useToast", "useApiErrorPresenter"])
     vi.stubGlobal(name, () => ({}));
+  vi.stubGlobal("useApiErrorMessage", () => () => "");
 });
 
 afterEach(() => vi.unstubAllGlobals());

@@ -16,7 +16,7 @@ import {
   toCardSummary,
 } from "../billing-state/recovery";
 import { getStripeClient } from "../stripe/client";
-import { asCustomerId } from "../stripe/webhook-shared";
+import { readStripeId } from "../stripe/payload-shapes";
 import { getRowInstance } from "../utils";
 import {
   type CreditAllowance,
@@ -173,7 +173,7 @@ async function resolveCard(
 ): Promise<PaymentMethodSummary | null> {
   const card = await paymentCard(stripeInvoice);
   if (card) return card;
-  const customerId = asCustomerId(stripeInvoice.customer);
+  const customerId = readStripeId(stripeInvoice.customer);
   return customerId ? fetchDefaultPaymentMethod(customerId) : null;
 }
 

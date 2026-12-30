@@ -5,6 +5,7 @@ import type { ComponentFilterContext } from "@antelopejs/interface-dms/component
 import {
   Hook,
   type InviteDeletedReason,
+  type MemberChangeHookPayload,
   RegisterHook,
 } from "@antelopejs/interface-dms/hooks";
 import { RegisterInviteAvailability } from "@antelopejs/interface-dms/invite-extensions";
@@ -21,7 +22,6 @@ import {
   countOccupiedSeats,
   countSeatedUsers,
   fitsWithinSeatLimit,
-  hasSeatCapacity,
 } from "./seat-capacity";
 import { syncStripeSeatQuantity } from "./seat-sync";
 
@@ -65,7 +65,7 @@ async function enforceSeatCapacity(
   if (!active) return;
   const occupied = await countOccupiedSeats(tenantId, releasedInviteeEmail);
   assert(
-    hasSeatCapacity(active.plan.maxMembers, occupied),
+    fitsWithinSeatLimit(active.plan.maxMembers, occupied + 1),
     HTTP_PAYMENT_REQUIRED,
     "saas.errors.plan.seat_limit_reached",
   );
@@ -77,7 +77,7 @@ async function enforceSeatCapacity(
   );
   if (constraints.pendingPlan) {
     assert(
-      hasSeatCapacity(constraints.pendingPlan.maxMembers, occupied),
+      fitsWithinSeatLimit(constraints.pendingPlan.maxMembers, occupied + 1),
       HTTP_PAYMENT_REQUIRED,
       "saas.errors.plan.seat_limit_reached",
     );
@@ -99,7 +99,7 @@ async function resolveInviteSeatAvailability({
   const occupied = await countOccupiedSeats(tenantId);
   const { pendingPlan } = await GetTenantPlanConstraints(tenantId);
   const hasFreeSeat = [active.plan, pendingPlan].every(
-    (plan) => !plan || hasSeatCapacity(plan.maxMembers, occupied),
+    (plan) => !plan || fitsWithinSeatLimit(plan.maxMembers, occupied + 1),
   );
   return hasFreeSeat ? undefined : SEAT_LIMIT_INVITE_UNAVAILABLE;
 }
@@ -141,37 +141,17 @@ async function syncSeatsAfterRemoval(
 }
 
 /**
- * `Hook.MEMBER_BEING_CHANGED` as the seat policy reads it. The interface-dms
- * on npm (0.7.4) types it without `kind`; the one built from dms main sends
- * `kind` and leaves `previousIsTenantOwner` out of an `added` change. Typed
- * for both until interface-dms is released: then read
- * `MemberChangeHookPayload` and drop this.
- */
-interface SeatChangePayload {
-  tenantId: string;
-  userId: string;
-  kind?: "added" | "removed" | "roles" | "ownership";
-  isTenantOwner?: boolean;
-  previousIsTenantOwner?: boolean | null;
-  deliveryId?: string;
-}
-
-/** No plan limits roles, and a removal only frees a seat. */
-const SEATLESS_CHANGE_KINDS: ReadonlySet<SeatChangePayload["kind"]> = new Set([
-  "roles",
-  "removed",
-]);
-
-/**
  * Accepted invitations transfer their existing reservation to membership. They
  * still validate: `deliveryId` is not a policy bypass.
  */
 async function enforceSeatOnMemberChange(
-  change: SeatChangePayload,
+  change: MemberChangeHookPayload,
 ): Promise<void> {
-  if (SEATLESS_CHANGE_KINDS.has(change.kind)) return;
-  const { tenantId, userId, deliveryId } = change;
-  const previousIsTenantOwner = change.previousIsTenantOwner ?? null;
+  if (change.kind === "roles" || change.kind === "removed") return;
+  const { tenantId, userId } = change;
+  const deliveryId = change.kind === "added" ? change.deliveryId : undefined;
+  const previousIsTenantOwner =
+    change.kind === "ownership" ? change.previousIsTenantOwner : null;
   const constraints = await GetTenantPlanConstraints(tenantId);
   assert(
     !constraints.admissionBlocked,
@@ -180,7 +160,7 @@ async function enforceSeatOnMemberChange(
   );
   const nextHoldsSeat = !(await isPlatformSupportEntry(
     userId,
-    change.isTenantOwner === true,
+    change.isTenantOwner,
   ));
   const heldSeat =
     previousIsTenantOwner !== null &&

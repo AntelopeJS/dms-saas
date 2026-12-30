@@ -26,7 +26,7 @@ interface PortalSession {
 }
 
 const { $authFetch } = useAuthFetch()
-const errors = useApiErrorPresenter()
+const errorMessageOf = useApiErrorMessage()
 const billingStatus = useBillingStatus({ server: !props.isDeferred }).data
 const data = props.isDeferred ? useMountedData(billingStatus) : billingStatus
 const isLoading = ref(false)
@@ -48,10 +48,7 @@ async function openCustomerPortal(): Promise<void> {
 		})
 		window.location.href = result.url
 	} catch (error) {
-		failure.value =
-			errors.resolveError(error, {
-				fallbackKey: 'saas.tenant_billing.portal.error',
-			})?.message ?? ''
+		failure.value = errorMessageOf(error, 'saas.tenant_billing.portal.error')
 		isLoading.value = false
 	}
 }

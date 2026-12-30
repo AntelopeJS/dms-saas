@@ -64,7 +64,7 @@ const CARD_ERROR_KEYS = new Set([
 
 const { $authFetch } = useAuthFetch()
 const { t, locale } = useI18n()
-const errors = useApiErrorPresenter()
+const errorMessageOf = useApiErrorMessage()
 const { formatMajorUnits } = useMoneyFormat()
 const planPriceLabel = usePlanPriceLabel()
 const planIntervalLabel = usePlanIntervalLabel(`${KEYS}.interval`)
@@ -195,10 +195,7 @@ async function setUpCard(): Promise<void> {
 		await initStripeElement()
 	} catch (error) {
 		cardSetup = null
-		cardError.value =
-			errors.resolveError(error, {
-				fallbackKey: `${KEYS}.error.card_setup`,
-			})?.message ?? ''
+		cardError.value = errorMessageOf(error, `${KEYS}.error.card_setup`)
 	}
 }
 
@@ -221,10 +218,7 @@ async function load(): Promise<void> {
 		options.value = await optionsRead.read()
 		selectedPlanId.value ??= options.value.plans[0]?._id ?? null
 	} catch (error) {
-		loadError.value =
-			errors.resolveError(error, {
-				fallbackKey: `${KEYS}.error.load_description`,
-			})?.message ?? ''
+		loadError.value = errorMessageOf(error, `${KEYS}.error.load_description`)
 	} finally {
 		isLoading.value = false
 	}
@@ -264,10 +258,7 @@ async function renewCard(): Promise<void> {
 	try {
 		await stripeHandle.value?.renew(await createSetupIntent())
 	} catch (error) {
-		cardError.value =
-			errors.resolveError(error, {
-				fallbackKey: `${KEYS}.error.card_setup`,
-			})?.message ?? ''
+		cardError.value = errorMessageOf(error, `${KEYS}.error.card_setup`)
 	}
 }
 
@@ -294,9 +285,7 @@ async function submit(): Promise<void> {
 		})
 		props.onSuccessCallback?.(created.tenantId, name)
 	} catch (error) {
-		const message =
-			errors.resolveError(error, { fallbackKey: `${KEYS}.error.failed` })
-				?.message ?? ''
+		const message = errorMessageOf(error, `${KEYS}.error.failed`)
 		if (CARD_ERROR_KEYS.has(readApiErrorKey(error) ?? '')) {
 			cardError.value = message
 		} else {

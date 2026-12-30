@@ -22,6 +22,8 @@ it("loads the card form again on submit after its first load failed", async () =
         message: options.fallbackKey,
       }),
     }),
+    useApiErrorMessage: () => (_error: Error, fallbackKey: string) =>
+      fallbackKey,
     useMoneyFormat: () => ({ formatMajorUnits: String }),
     usePlanPriceLabel: () => () => "",
     usePlanIntervalLabel: () => () => "",

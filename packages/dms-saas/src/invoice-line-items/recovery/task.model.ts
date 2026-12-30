@@ -16,7 +16,6 @@ const ACTIVE_STATES: InvoiceLineInjectionState[] = [
 /** A lease held on a task: the revision it was taken at is the fence. */
 export interface InvoiceLineInjectionLease {
   task: InvoiceLineInjection;
-  leaseId: string;
 }
 
 export type NewInvoiceLineInjection = Pick<
@@ -62,7 +61,6 @@ export class InvoiceLineInjectionModel extends BasicDataModel(
         suspendedAt: null,
         fingerprint: null,
         revision: randomUUID(),
-        leaseId: null,
         leaseExpiresAt: null,
         nextAttemptAt: null,
         attemptCount: 0,
@@ -94,25 +92,17 @@ export class InvoiceLineInjectionModel extends BasicDataModel(
   ): Promise<InvoiceLineInjectionLease | null> {
     const now = Date.now();
     if (!isInvoiceLineInjectionLeasable(task, now)) return null;
-    const leaseId = randomUUID();
     const leased = await this.write(task, {
-      leaseId,
       leaseExpiresAt: new Date(now + leaseMs),
     });
-    return leased ? { task: leased, leaseId } : null;
+    return leased ? { task: leased } : null;
   }
 
   /** Extend the lease; false means it was lost and nothing more may be done. */
-  async renew(
-    lease: InvoiceLineInjectionLease,
-    leaseMs: number,
-  ): Promise<boolean> {
-    const renewed = await this.write(lease.task, {
+  renew(lease: InvoiceLineInjectionLease, leaseMs: number): Promise<boolean> {
+    return this.advance(lease, {
       leaseExpiresAt: new Date(Date.now() + leaseMs),
     });
-    if (!renewed) return false;
-    lease.task = renewed;
-    return true;
   }
 
   /** Record a transition under the lease; false means the lease was lost. */
@@ -127,7 +117,7 @@ export class InvoiceLineInjectionModel extends BasicDataModel(
   }
 
   async release(lease: InvoiceLineInjectionLease): Promise<void> {
-    await this.write(lease.task, { leaseId: null, leaseExpiresAt: null });
+    await this.write(lease.task, { leaseExpiresAt: null });
   }
 
   private async write(

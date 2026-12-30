@@ -15,7 +15,7 @@ import { getStripeClient } from "./client";
 import { readStripeId, readSubscriptionPeriodDates } from "./payload-shapes";
 import { DELETION_REQUEST_CLEARED } from "../workspaces/deletion-request";
 import { pauseStripeCollection } from "../workspaces/suspension";
-import { ACTIVE_STATUS, asCustomerId, TRIALING_STATUS } from "./webhook-shared";
+import { ACTIVE_STATUS, TRIALING_STATUS } from "./webhook-shared";
 import {
   checkoutTrialEmailHash,
   releaseCheckoutTrialReservation,
@@ -35,7 +35,7 @@ import { isString } from "../utils/primitive-guards";
 async function promoteSubscriptionPaymentMethod(
   subscription: Stripe.Subscription,
 ): Promise<void> {
-  const customerId = asCustomerId(subscription.customer);
+  const customerId = readStripeId(subscription.customer);
   const paymentMethodId = readStripeId(subscription.default_payment_method);
   if (!customerId || !paymentMethodId) return;
   const stripe = getStripeClient();

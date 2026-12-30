@@ -80,9 +80,7 @@ function view(
 }
 
 function operatorController(): SaasWorkspaceOperatorActionsController {
-  const controller = new SaasWorkspaceOperatorActionsController();
-  controller.tenantModel = GetModel(TenantModel);
-  return controller;
+  return new SaasWorkspaceOperatorActionsController();
 }
 
 /** Stores a workspace paying a seat plan through Stripe, 23 seats taken. */

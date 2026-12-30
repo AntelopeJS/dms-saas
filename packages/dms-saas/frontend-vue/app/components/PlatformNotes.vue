@@ -38,6 +38,7 @@ const { $authFetch } = useAuthFetch()
 const { t, locale } = useI18n()
 const { confirm } = useConfirm()
 const errors = useApiErrorPresenter()
+const errorMessageOf = useApiErrorMessage()
 
 const targetId = computed(() => props.routeParams?.id ?? '')
 const baseUrl = computed(
@@ -76,10 +77,7 @@ const isLoading = computed(
 	() => page.status.value === 'pending' || page.status.value === 'idle',
 )
 const loadError = computed(() =>
-	page.error.value
-		? (errors.resolveError(page.error.value, { fallbackKey: `${N}.error.load` })
-				?.message ?? '')
-		: null,
+	page.error.value ? errorMessageOf(page.error.value, `${N}.error.load`) : null,
 )
 const isSubmitting = ref(false)
 const draft = ref('')

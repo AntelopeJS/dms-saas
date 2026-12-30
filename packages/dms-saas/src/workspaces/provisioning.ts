@@ -162,12 +162,12 @@ export async function resolveCardDetails(
     fingerprint: paymentMethod.card?.fingerprint ?? null,
     billingAddress: address
       ? {
-          line1: address.line1 ?? undefined,
-          line2: address.line2 ?? undefined,
-          postalCode: address.postal_code ?? undefined,
-          city: address.city ?? undefined,
-          state: address.state ?? undefined,
-          country: address.country ?? undefined,
+          line1: address.line1,
+          line2: address.line2,
+          postalCode: address.postal_code,
+          city: address.city,
+          state: address.state,
+          country: address.country,
         }
       : undefined,
   };
@@ -502,7 +502,7 @@ export async function provisionWorkspace(
   );
   await beginProvisioningAttempt(input, plan);
   try {
-    const provisioned = await runProvisioning(input);
+    const provisioned = await runProvisioning(input, plan);
     await recordProvisioningState(input.handles, "committed");
     return provisioned;
   } catch (error) {
@@ -547,10 +547,9 @@ async function provisionStripeBilling(
  */
 async function runProvisioning(
   input: WorkspaceProvisioningInput,
+  plan: Plan,
 ): Promise<ProvisionedWorkspace> {
   const { userId, payload, stripeCustomerProfile, card, handles } = input;
-  const plan = await GetModel(PlanModel).get(payload.planId);
-  assert(plan, HTTP_NOT_FOUND, "saas.errors.plan.not_available");
   const { stripeCustomerId, subscription } = payload.paymentMethodId
     ? await provisionStripeBilling(input, plan, payload.paymentMethodId)
     : CARDLESS_BILLING;

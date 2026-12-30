@@ -142,57 +142,35 @@ export function buildWorkspaceProjection(
   };
 }
 
-/** What every workspace projection of one load shares. */
-export interface ProjectionLookups {
-  plansById?: ReadonlyMap<string, Plan>;
-  directoriesByTenant?: ReadonlyMap<string, WorkspaceDirectoryRow>;
-}
-
-async function directoryOf(
-  tenantId: string,
-  lookups: ProjectionLookups,
-): Promise<WorkspaceDirectoryRow | null> {
-  const known = lookups.directoriesByTenant?.get(tenantId);
-  if (known) return known;
-  return (
-    (await GetModel(TenantBillingStateModel).findByTenant(tenantId)) ?? null
-  );
-}
-
 export async function loadWorkspaceProjection(
   tenant: Tenant,
   planModel: PlanModel,
   now: Date = new Date(),
-  lookups: ProjectionLookups = {},
 ): Promise<WorkspaceProjection> {
-  const { plansById } = lookups;
   const tenantId = tenant._id;
   const subscriptionModel = GetModel(TenantSubscriptionModel, tenantId);
   const billingInfoModel = GetModel(TenantBillingInfoModel, tenantId);
   const memberModel = GetModel(TenantMemberModel, tenantId);
 
-  const [subscription, billingInfo, membersCount, invoiceSummary] =
+  const [subscription, billingInfo, directory, membersCount, invoiceSummary] =
     await Promise.all([
       subscriptionModel.findOne(),
       billingInfoModel.findOne(),
+      GetModel(TenantBillingStateModel).findByTenant(tenantId),
       memberModel.table.count().run(),
       loadInvoiceSummary(tenantId),
     ]);
 
-  let plan: Plan | null = null;
-  if (subscription?.planId) {
-    plan =
-      plansById?.get(subscription.planId) ??
-      (await planModel.get(subscription.planId)) ??
-      null;
-  }
+  const plan = subscription?.planId
+    ? ((await planModel.get(subscription.planId)) ?? null)
+    : null;
 
   return buildWorkspaceProjection({
     tenant,
     subscription,
     billingInfo,
     plan,
-    directory: await directoryOf(tenantId, lookups),
+    directory: directory ?? null,
     membersCount,
     invoiceSummary,
     now,
@@ -211,26 +189,23 @@ export async function loadAllTenantProjections(
     loadWorkspaceRecords(),
   ]);
   const plansById = new Map(plans.map((p) => [p._id, p]));
-  const lookups: ProjectionLookups = {
-    plansById,
-    directoriesByTenant: new Map(directories.map((row) => [row.tenantId, row])),
-  };
-  return Promise.all(
-    tenants.map(async (tenant) => {
-      const subscription = records.subscriptions.get(tenant._id);
-      const planId = subscription?.planId;
-      return buildWorkspaceProjection({
-        tenant,
-        subscription,
-        billingInfo: records.billingInfos.get(tenant._id),
-        plan: (planId ? plansById.get(planId) : undefined) ?? null,
-        directory: await directoryOf(tenant._id, lookups),
-        membersCount: records.membersCounts.get(tenant._id) ?? 0,
-        invoiceSummary: records.invoiceSummaries.get(tenant._id) ?? NO_INVOICE,
-        now,
-      });
-    }),
+  const directoriesByTenant = new Map(
+    directories.map((row) => [row.tenantId, row]),
   );
+  return tenants.map((tenant) => {
+    const subscription = records.subscriptions.get(tenant._id);
+    const planId = subscription?.planId;
+    return buildWorkspaceProjection({
+      tenant,
+      subscription,
+      billingInfo: records.billingInfos.get(tenant._id),
+      plan: (planId ? plansById.get(planId) : undefined) ?? null,
+      directory: directoriesByTenant.get(tenant._id) ?? null,
+      membersCount: records.membersCounts.get(tenant._id) ?? 0,
+      invoiceSummary: records.invoiceSummaries.get(tenant._id) ?? NO_INVOICE,
+      now,
+    });
+  });
 }
 
 /** Workspace projection seen from a user: carries the membership role. */

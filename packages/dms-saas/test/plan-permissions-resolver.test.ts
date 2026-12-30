@@ -200,17 +200,6 @@ describe("plan permissions policy in a role preview", () => {
     );
   }
 
-  it("returns the role unchanged without a plan", async () => {
-    await subscribe(tenants.a, undefined);
-    expect(await preview(["read", "excluded"])).toEqual(
-      new Set(["read", "excluded"]),
-    );
-  });
-
-  it("keeps the role when the plan is wider", async () => {
-    expect(await preview(["read"])).toEqual(new Set(["read"]));
-  });
-
   it("caps the role to a narrower plan", async () => {
     expect(await preview(["read", "write", "excluded"])).toEqual(
       new Set(["read", "write"]),

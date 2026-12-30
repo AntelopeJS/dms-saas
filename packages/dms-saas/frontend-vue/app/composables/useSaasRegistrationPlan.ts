@@ -45,7 +45,7 @@ export function useSaasRegistrationPlan(
 	planReference: MaybeRefOrGetter<string | null | undefined>,
 ) {
 	const publicFetch = usePublicFetch()
-	const errors = useApiErrorPresenter()
+	const errorMessageOf = useApiErrorMessage()
 	const summary = ref<RegistrationPlanSummary | null>(null)
 	const isLoading = ref(false)
 	const loadError = ref<string | null>(null)
@@ -69,10 +69,7 @@ export function useSaasRegistrationPlan(
 			rememberChosenPlan(answer.requestedPlan?._id ?? null)
 		} catch (error) {
 			if (request !== latestRequest) return
-			loadError.value =
-				errors.resolveError(error, {
-					fallbackKey: REGISTRATION_LOAD_ERROR_KEY,
-				})?.message ?? ''
+			loadError.value = errorMessageOf(error, REGISTRATION_LOAD_ERROR_KEY)
 		} finally {
 			if (request === latestRequest) isLoading.value = false
 		}

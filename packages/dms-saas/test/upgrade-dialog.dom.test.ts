@@ -16,6 +16,7 @@ beforeEach(() => {
     useAuthFetch: () => ({ $authFetch: send }),
     useToast: () => ({}),
     useApiErrorPresenter: () => ({ resolveError: () => null }),
+    useApiErrorMessage: () => () => "",
     formatDate: String,
     useOnDemandRead: (url: () => string) => ({
       read: async () =>

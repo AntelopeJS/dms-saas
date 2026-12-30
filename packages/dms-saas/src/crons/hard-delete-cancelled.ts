@@ -4,7 +4,7 @@ import { GetModel } from "@antelopejs/interface-database-decorators";
 import { TenantModel } from "@antelopejs/interface-dms/db";
 import { closeTenantLifecycleAdmission } from "@antelopejs/interface-dms/tenant-lifecycle";
 import { ExecuteHooks, Hook } from "@antelopejs/interface-dms/hooks";
-import cron, { type ScheduledTask } from "node-cron";
+import type { ScheduledTask } from "node-cron";
 import {
   type TenantSubscription,
   TenantBillingInfoModel,
@@ -12,6 +12,7 @@ import {
 } from "../db";
 import { getRowInstance } from "../utils";
 import { MS_PER_DAY } from "../utils/time";
+import { scheduleCron } from "./schedule";
 import {
   deleteWorkspaceLogo,
   getWorkspaceDeletionOperationId,
@@ -74,9 +75,5 @@ async function run(): Promise<void> {
 }
 
 export function scheduleHardDeleteCancelled(): ScheduledTask {
-  return cron.schedule(CRON_SCHEDULE, () => {
-    void run().catch((error: unknown) => {
-      Logging.Error(`[dms-saas:cron:${CRON_NAME}] failed`, error);
-    });
-  });
+  return scheduleCron(CRON_NAME, CRON_SCHEDULE, run);
 }

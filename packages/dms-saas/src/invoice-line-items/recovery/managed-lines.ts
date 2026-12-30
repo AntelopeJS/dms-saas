@@ -9,9 +9,9 @@ import { readInvoiceSubscriptionId } from "../../stripe/payload-shapes";
 import { LINE_KEY_METADATA, LINE_PROVIDER_METADATA } from "../injection";
 import type { InvoiceLineInjection } from "./task.table";
 import { isString } from "../../utils/primitive-guards";
+import { toStripeSeconds } from "../../utils/time";
 
 const INVOICE_ITEMS_PAGE_SIZE = 100;
-const MS_PER_SECOND = 1000;
 const DRAFT = "draft";
 
 /** A line this module put, or must put, on an invoice: everything that identifies and prices it. */
@@ -93,10 +93,6 @@ export function selectProviderLines(
   };
 }
 
-function toSeconds(date: Date): number {
-  return Math.floor(new Date(date).getTime() / MS_PER_SECOND);
-}
-
 /** The line as the task requires it on Stripe: its window and currency come from the task. */
 export function expectedLine(
   task: InvoiceLineInjection,
@@ -108,8 +104,8 @@ export function expectedLine(
     lineKey: prepared.lineKey,
     amount: prepared.item.amountCents,
     currency: task.currency.toLowerCase(),
-    periodStart: toSeconds(task.periodStart),
-    periodEnd: toSeconds(task.periodEnd),
+    periodStart: toStripeSeconds(task.periodStart),
+    periodEnd: toStripeSeconds(task.periodEnd),
   };
 }
 
@@ -191,8 +187,8 @@ export function invoiceFingerprint(
     customer: task.customerId,
     subscription: task.stripeSubscriptionId,
     currency: task.currency.toLowerCase(),
-    periodStart: toSeconds(task.periodStart),
-    periodEnd: toSeconds(task.periodEnd),
+    periodStart: toStripeSeconds(task.periodStart),
+    periodEnd: toStripeSeconds(task.periodEnd),
     providers: [...task.providerIds].sort(),
     lines: lines.map(canonical).sort(),
   });

@@ -10,9 +10,8 @@ import {
   TenantSubscriptionModel,
   type TenantSubscriptionStatus,
 } from "../db";
-import { isDowngrade } from "../plans";
+import { isDowngrade, loadPlan } from "../plans";
 import {
-  countOccupiedSeats,
   countSeatsToCompare,
   fitsWithinSeatLimit,
 } from "../plans/seat-capacity";
@@ -29,6 +28,7 @@ import {
   applyWorkspaceReactivation,
   applyWorkspaceSuspension,
 } from "../workspaces/suspension";
+import type { WorkspaceOperatorView } from "../workspaces/operator-view";
 import type { OperatorActionSuccess } from "./db/operator-action.model";
 import type { OperatorAction } from "./db/operator-action.table";
 import {
@@ -235,9 +235,7 @@ async function loadUpgradeContext(
     HTTP_BAD_REQUEST,
     "saas.errors.operator.stripe_subscription_required",
   );
-  const currentPlan = subscription.planId
-    ? await GetModel(PlanModel).get(subscription.planId)
-    : undefined;
+  const currentPlan = await loadPlan(subscription.planId);
   assert(currentPlan, HTTP_NOT_FOUND, "saas.errors.plan.invalid");
   const billingInfo = await GetModel(
     TenantBillingInfoModel,
@@ -365,9 +363,7 @@ async function loadCreditAccount(tenantId: string): Promise<CreditAccount> {
     HTTP_BAD_REQUEST,
     "saas.errors.workspace.no_stripe_customer",
   );
-  const plan = subscription.planId
-    ? await GetModel(PlanModel).get(subscription.planId)
-    : undefined;
+  const plan = await loadPlan(subscription.planId);
   assert(plan?.currency, HTTP_BAD_REQUEST, "saas.errors.plan.invalid");
   return { customerId: subscription.stripeCustomerId, currency: plan.currency };
 }
@@ -456,12 +452,11 @@ async function retrieveCustomerBalance(
 }
 
 async function findEligibleUpgradePlans(
-  tenantId: string,
-  current: Plan | undefined,
+  current: Plan | null,
   customerType: string | null | undefined,
+  occupiedSeats: number,
 ): Promise<EligibleUpgradePlan[]> {
   if (!current) return [];
-  const occupiedSeats = await countOccupiedSeats(tenantId);
   const plans = await GetModel(PlanModel).findActiveNotDeleted();
   return plans
     .filter((plan) =>
@@ -471,25 +466,15 @@ async function findEligibleUpgradePlans(
 }
 
 export async function getWorkspaceOperatorOptions(
-  tenantId: string,
+  view: WorkspaceOperatorView,
 ): Promise<WorkspaceOperatorOptions> {
-  const subscription = await GetModel(
-    TenantSubscriptionModel,
-    tenantId,
-  ).findOne();
-  const current = subscription?.planId
-    ? await GetModel(PlanModel).get(subscription.planId)
-    : undefined;
-  const billingInfo = await GetModel(
-    TenantBillingInfoModel,
-    tenantId,
-  ).findOne();
+  const { subscription, plan: current, billingInfo, seats } = view;
   const hasStripeSubscription = hasEligibleStripeSubscription(subscription);
   const eligible = hasStripeSubscription
     ? await findEligibleUpgradePlans(
-        tenantId,
         current,
         billingInfo?.customerType,
+        seats.occupied,
       )
     : [];
   return {

@@ -1,18 +1,14 @@
-import type { TenantBillingAddress } from "../db";
+import type { CustomerBillingAddress } from "../stripe/customer-billing";
 import type { TenantBeingProvisionedPayload } from "@antelopejs/interface-dms-saas/provisioning";
 import type { LegalAcceptanceSource } from "./db/legal-acceptance.table";
 
 export type WorkspaceCustomerType = "individual" | "business";
 
-export type WorkspaceAddressInput = Partial<
-  Record<keyof TenantBillingAddress, string>
->;
-
 export interface WorkspaceBillingProfile {
   customerType: WorkspaceCustomerType;
   companyName?: string;
   vatNumber?: string;
-  address?: WorkspaceAddressInput;
+  address?: CustomerBillingAddress;
 }
 
 export interface WorkspaceProvisioningPayload extends WorkspaceBillingProfile {
@@ -61,7 +57,7 @@ export interface WorkspaceProvisioningHandles {
 
 export interface CardDetails {
   fingerprint: string | null;
-  billingAddress: WorkspaceAddressInput | undefined;
+  billingAddress: CustomerBillingAddress | undefined;
 }
 
 export interface WorkspaceProvisioningInput {

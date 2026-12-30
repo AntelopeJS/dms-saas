@@ -94,7 +94,6 @@ export class BillingEmailDeliveryModel extends BasicDataModel(
     delivery: BillingEmailDelivery,
   ): Promise<BillingEmailDelivery | null> {
     const now = Date.now();
-    if (!isRetryable(delivery, now)) return null;
     if (
       delivery.attempts >= BILLING_EMAIL_MAX_ATTEMPTS ||
       delivery.createdAt.getTime() <= now - BILLING_EMAIL_MAX_AGE_MS

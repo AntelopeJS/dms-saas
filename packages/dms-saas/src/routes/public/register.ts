@@ -245,8 +245,6 @@ async function resolveRequestedPaidPlan(
   const plan = await findLinkedPlan(publicPlans, reference);
   const isPayable =
     !!plan &&
-    plan.isActive &&
-    !plan.isDeleted &&
     !isFreePlan(plan) &&
     !!plan.paymentProviderRefs?.stripePriceId &&
     isPlanOfferedTo(plan, REGISTRATION_CUSTOMER_TYPE);

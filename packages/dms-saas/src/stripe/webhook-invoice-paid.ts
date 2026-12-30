@@ -11,12 +11,10 @@ import {
 import { requireInvoiceId } from "./payload-shapes";
 import {
   ACTIVE_STATUS,
-  asCustomerId,
-  findTenantByCustomerId,
   formatAmount,
+  mirrorInvoiceFromEvent,
   PAST_DUE_STATUS,
   updateSubscriptionStatus,
-  upsertInvoice,
 } from "./webhook-shared";
 
 const REACTIVATABLE_STATUSES = new Set<TenantSubscriptionStatus>([
@@ -36,16 +34,13 @@ const PAYMENT_REACTIVATED_ICON = "i-ph-check-circle";
 export async function handleInvoicePaid(
   event: Stripe.InvoicePaidEvent,
 ): Promise<void> {
-  const invoice = event.data.object;
-  const customerId = asCustomerId(invoice.customer);
-  if (!customerId) return;
-  const tenant = await findTenantByCustomerId(customerId);
-  if (!tenant) return;
-  await upsertInvoice(invoice, tenant._id);
-  const reactivated = await reactivateOnLastOpenInvoicePaid(tenant._id);
+  const mirrored = await mirrorInvoiceFromEvent(event);
+  if (!mirrored) return;
+  const { invoice, tenantId } = mirrored;
+  const reactivated = await reactivateOnLastOpenInvoicePaid(tenantId);
   if (reactivated)
     await deliverBestEffort(
-      notifyTenantOwners(tenant._id, workspaceReactivatedSubject, {
+      notifyTenantOwners(tenantId, workspaceReactivatedSubject, {
         eventId: `saas:payment-reactivated:${event.id}`,
         icon: PAYMENT_REACTIVATED_ICON,
         title: "$saas.notifications.payload.payment_reactivated.title",
@@ -58,7 +53,7 @@ export async function handleInvoicePaid(
       }),
     );
   emitAutomationEvent("saas.invoice-paid", {
-    tenantId: tenant._id,
+    tenantId,
     deliveryId: event.id,
     at: new Date().toISOString(),
     invoiceId: requireInvoiceId(invoice),

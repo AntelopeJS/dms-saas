@@ -18,7 +18,7 @@ const D = 'saas.workspace_detail.upgrade'
 const { $authFetch } = useAuthFetch()
 const { t, locale } = useI18n()
 const toast = useToast()
-const errors = useApiErrorPresenter()
+const errorMessageOf = useApiErrorMessage()
 
 const options = ref<OperatorOptions | null>(null)
 const loadError = ref<string | null>(null)
@@ -74,9 +74,7 @@ async function load(): Promise<void> {
 		options.value = await optionsRead.read()
 		planId.value = plans.value[0]?.id
 	} catch (error) {
-		loadError.value =
-			errors.resolveError(error, { fallbackKey: `${D}.load_error` })?.message ??
-			''
+		loadError.value = errorMessageOf(error, `${D}.load_error`)
 	}
 }
 
@@ -96,9 +94,7 @@ async function loadPreview(): Promise<void> {
 	try {
 		preview.value = await previewRead.read()
 	} catch (error) {
-		previewError.value =
-			errors.resolveError(error, { fallbackKey: `${D}.preview_error` })
-				?.message ?? ''
+		previewError.value = errorMessageOf(error, `${D}.preview_error`)
 	} finally {
 		isPreviewing.value = false
 	}
@@ -129,8 +125,7 @@ async function submit(): Promise<void> {
 		})
 		emit('done')
 	} catch (error) {
-		submitError.value =
-			errors.resolveError(error, { fallbackKey: `${D}.error` })?.message ?? ''
+		submitError.value = errorMessageOf(error, `${D}.error`)
 	} finally {
 		isSubmitting.value = false
 	}

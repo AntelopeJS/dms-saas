@@ -39,7 +39,7 @@ const { $authFetch } = useAuthFetch()
 const planCatalog = usePlanCatalog()
 const { t, locale } = useI18n()
 const toast = useToast()
-const errors = useApiErrorPresenter()
+const errorMessageOf = useApiErrorMessage()
 const { statusView } = useSaasStatus()
 
 const planId = computed(() => props.rowData?._id ?? '')
@@ -102,9 +102,7 @@ function money(amount: number, currency: string): string {
 }
 
 function formatDay(value: string | null): string {
-	return value
-		? new Date(value).toLocaleDateString(locale.value, LABEL_DAY_FORMAT)
-		: '—'
+	return formatDate(value, locale.value, LABEL_DAY_FORMAT) ?? '—'
 }
 
 function planOption(candidate: RetirePlanSummary): string {
@@ -139,9 +137,7 @@ async function loadImpact(): Promise<void> {
 		const [loaded] = await Promise.all([impactRead.read(), planCatalog])
 		impact.value = loaded
 	} catch (error) {
-		loadError.value =
-			errors.resolveError(error, { fallbackKey: RETIRE_FAILED_KEY })?.message ??
-			null
+		loadError.value = errorMessageOf(error, RETIRE_FAILED_KEY)
 	} finally {
 		isLoading.value = false
 	}
@@ -155,9 +151,7 @@ async function prepare(): Promise<void> {
 		preparation.value = await preparationRead.read()
 	} catch (error) {
 		preparation.value = null
-		prepareError.value =
-			errors.resolveError(error, { fallbackKey: RETIRE_FAILED_KEY })?.message ??
-			null
+		prepareError.value = errorMessageOf(error, RETIRE_FAILED_KEY)
 	} finally {
 		isPreparing.value = false
 	}
@@ -188,9 +182,7 @@ async function retire(): Promise<void> {
 		props.onSuccessCallback?.()
 		await navigateDms(`${MIGRATIONS_PAGE_URL}/${response.migrationId}`)
 	} catch (error) {
-		const message =
-			errors.resolveError(error, { fallbackKey: RETIRE_FAILED_KEY })?.message ??
-			null
+		const message = errorMessageOf(error, RETIRE_FAILED_KEY)
 		const isTypedRefusal =
 			isRecord(error) &&
 			isRecord(error.data) &&

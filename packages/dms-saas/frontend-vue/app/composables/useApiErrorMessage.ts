@@ -10,3 +10,14 @@ function readKey(data: unknown): string | undefined {
 export function readApiErrorKey(error: unknown): string | undefined {
 	return isRecord(error) ? readKey(error.data) : undefined
 }
+
+type ResolvableError = Parameters<
+	ReturnType<typeof useApiErrorPresenter>['resolveError']
+>[0]
+
+/** Resolves an API error into a localized message string, or empty when none resolves. */
+export function useApiErrorMessage() {
+	const errors = useApiErrorPresenter()
+	return (error: ResolvableError, fallbackKey: string): string =>
+		errors.resolveError(error, { fallbackKey })?.message ?? ''
+}

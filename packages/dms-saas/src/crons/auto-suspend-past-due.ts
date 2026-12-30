@@ -1,10 +1,11 @@
 import { Logging } from "@antelopejs/interface-core/logging";
 import { CROSS_INSTANCE } from "@antelopejs/interface-database";
 import { GetModel } from "@antelopejs/interface-database-decorators";
-import cron, { type ScheduledTask } from "node-cron";
+import type { ScheduledTask } from "node-cron";
 import { TenantSubscriptionModel } from "../db";
 import { getRowInstance } from "../utils";
 import { MS_PER_DAY } from "../utils/time";
+import { scheduleCron } from "./schedule";
 import { deliverSubscriptionCronNotifications } from "./subscription-notifications";
 import { loadBillingSettings } from "../operator-billing/billing-settings-store";
 
@@ -36,11 +37,7 @@ async function run(): Promise<void> {
 }
 
 export function scheduleAutoSuspendPastDue(): ScheduledTask {
-  return cron.schedule(CRON_SCHEDULE, () => {
-    void run()
-      .finally(() => deliverSubscriptionCronNotifications("suspended"))
-      .catch((error: unknown) => {
-        Logging.Error(`[dms-saas:cron:${CRON_NAME}] failed`, error);
-      });
-  });
+  return scheduleCron(CRON_NAME, CRON_SCHEDULE, () =>
+    run().finally(() => deliverSubscriptionCronNotifications("suspended")),
+  );
 }

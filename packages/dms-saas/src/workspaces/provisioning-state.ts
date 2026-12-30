@@ -78,7 +78,5 @@ export async function reserveTrialIdentities(
     }
     reserved.push(id);
   }
-  handles.trialIdentityIds = reserved;
-  await recordProvisioningState(handles);
   return true;
 }

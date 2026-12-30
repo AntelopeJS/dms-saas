@@ -37,6 +37,7 @@ const { $authFetch } = useAuthFetch()
 const session = useDmsUserSession()
 const { user } = session
 const errors = useApiErrorPresenter()
+const errorMessageOf = useApiErrorMessage()
 const { formatMinorUnits } = useMoneyFormat()
 const { statusView } = useSaasStatus()
 
@@ -45,9 +46,7 @@ const access = accessRead.data
 const isLoading = computed(() => accessRead.pending.value)
 const loadError = computed(() =>
 	accessRead.error.value
-		? (errors.resolveError(accessRead.error.value, {
-				fallbackKey: 'saas.public.suspended.load_error',
-			})?.message ?? '')
+		? errorMessageOf(accessRead.error.value, 'saas.public.suspended.load_error')
 		: null,
 )
 const isOpeningPortal = ref(false)

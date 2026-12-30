@@ -16,7 +16,11 @@ import {
 } from "../../stripe/payload-shapes";
 import { previewStripeInvoice } from "../../stripe/upcoming-invoice";
 import { toAvailablePreview } from "../../upcoming-invoice/mapping";
-import { MS_PER_DAY, stripeSecondsToDate } from "../../utils/time";
+import {
+  MS_PER_DAY,
+  stripeSecondsToDate,
+  toStripeSeconds,
+} from "../../utils/time";
 import { liveStripeSubscriptionId } from "../../workspaces/first-payment";
 import { isCheckoutTrialAvailable } from "./tenant-plan-checkout";
 import { isPaidPlan, planQuantity } from "./tenant-plan-ops";
@@ -24,7 +28,6 @@ import { toMinorUnits } from "../../utils/money";
 import { ownValue } from "../../utils/own-value";
 
 const LOG_PREFIX = "[dms-saas:plan-preview]";
-const MS_PER_SECOND = 1000;
 const ALWAYS_INVOICE = "always_invoice" as const;
 const TRIALING_STATUS = "trialing";
 const COMPLETE_TAX_STATUS = "complete";
@@ -124,10 +127,6 @@ function addInterval(date: Date, interval: PlanInterval): Date {
   );
   if (next.getUTCDate() !== date.getUTCDate()) next.setUTCDate(0);
   return next;
-}
-
-function toStripeSeconds(date: Date): number {
-  return Math.floor(date.getTime() / MS_PER_SECOND);
 }
 
 function normalizeCountry(value: string | null | undefined): string | null {

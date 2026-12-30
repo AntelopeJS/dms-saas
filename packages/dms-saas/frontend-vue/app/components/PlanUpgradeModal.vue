@@ -22,6 +22,7 @@ const PREVIEW_DEBOUNCE_MS = 400
 const toast = useToast()
 const { t, locale } = useI18n()
 const errors = useApiErrorPresenter()
+const errorMessageOf = useApiErrorMessage()
 const identity = useBillingIdentity()
 const { changePlan, previewChange } = useTenantPlanChanges()
 const { offerFor: offerPendingCheckout } = usePendingCheckout()
@@ -123,10 +124,7 @@ async function price(): Promise<void> {
 		previewFailure.value = null
 	} catch (error) {
 		preview.value = null
-		previewFailure.value =
-			errors.resolveError(error, {
-				fallbackKey: `${KEY_PREFIX}.preview_failed`,
-			})?.message ?? ''
+		previewFailure.value = errorMessageOf(error, `${KEY_PREFIX}.preview_failed`)
 	} finally {
 		isPricing.value = false
 	}

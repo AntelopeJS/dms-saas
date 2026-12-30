@@ -2,9 +2,9 @@ import { GetModel } from "@antelopejs/interface-database-decorators";
 import type Stripe from "stripe";
 import { type Invoice, InvoiceModel, type TenantSubscription } from "../db";
 import { getStripeReadClient, isStripeConfigured } from "../stripe/client";
-import { MS_PER_DAY, stripeSecondsToDate } from "../utils/time";
-import { loadBillingSettings } from "../operator-billing/billing-settings-store";
+import { stripeSecondsToDate } from "../utils/time";
 import { isString } from "../utils/primitive-guards";
+import { autoSuspendAt, loadDirectoryPolicy } from "./directory";
 
 export interface PaymentMethodSummary {
   brand: string;
@@ -67,17 +67,6 @@ export async function fetchDefaultPaymentMethod(
   return toCardSummary(defaultMethod);
 }
 
-async function resolveSuspendAt(
-  pastDueSince: Date | null,
-): Promise<Date | null> {
-  if (!pastDueSince) return null;
-  const settings = await loadBillingSettings();
-  if (!settings.autoSuspendEnabled) return null;
-  return new Date(
-    pastDueSince.getTime() + settings.autoSuspendDelayDays * MS_PER_DAY,
-  );
-}
-
 async function fetchNextRetryAt(stripeInvoiceId: string): Promise<Date | null> {
   if (!isStripeConfigured()) return null;
   const stripe = getStripeReadClient();
@@ -122,15 +111,15 @@ export async function buildUnpaidInvoiceSummary(
   const invoiceModel = GetModel(InvoiceModel, tenantId);
   const invoice = await invoiceModel.findLatestOpen();
   if (!invoice) return null;
-  const [nextRetryAt, suspendAt] = await Promise.all([
+  const [nextRetryAt, policy] = await Promise.all([
     fetchNextRetryAt(invoice.stripeInvoiceId),
-    resolveSuspendAt(subscription.pastDueSince ?? null),
+    subscription.pastDueSince ? loadDirectoryPolicy() : null,
   ]);
   return {
     ...toUnpaidInvoiceRef(invoice),
     invoiceId: invoice._id,
     failedAt: subscription.pastDueSince ?? null,
     nextRetryAt,
-    suspendAt,
+    suspendAt: policy ? autoSuspendAt(subscription.pastDueSince, policy) : null,
   };
 }

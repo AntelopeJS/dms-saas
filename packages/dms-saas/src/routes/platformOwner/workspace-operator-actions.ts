@@ -6,8 +6,7 @@ import {
   Post,
 } from "@antelopejs/interface-api";
 import { assert } from "@antelopejs/interface-api-util";
-import { GetModel, Model } from "@antelopejs/interface-database-decorators";
-import { TenantModel } from "@antelopejs/interface-dms/db";
+import { GetModel } from "@antelopejs/interface-database-decorators";
 import { AuthOwnerOnly } from "@antelopejs/interface-dms/auth";
 import type { User } from "@antelopejs/interface-dms/auth/db";
 import {
@@ -38,7 +37,10 @@ import {
   withStripeAvailability,
 } from "../../stripe/availability";
 import { ProvisioningAttemptModel } from "../../workspaces/db/provisioning-attempt.model";
-import { loadWorkspaceOperatorView } from "../../workspaces/operator-view";
+import {
+  loadWorkspaceOperatorView,
+  requireWorkspace,
+} from "../../workspaces/operator-view";
 import { isNumber, isString } from "../../utils/primitive-guards";
 import type { JsonValue } from "@antelopejs/interface-dms-saas/json";
 import type { QueryParameterValue } from "../../utils/query-parameter";
@@ -109,15 +111,6 @@ function creditInputOf(body: BalanceCreditBody): ValidatedCreditInput {
 export class SaasWorkspaceOperatorActionsController extends Controller(
   "/api/saas/workspaces",
 ) {
-  @Model(TenantModel)
-  declare tenantModel: TenantModel;
-
-  private async assertTenantExists(tenantId: string): Promise<string> {
-    const tenant = await this.tenantModel.get(tenantId);
-    assert(tenant, HTTP_NOT_FOUND, "saas.errors.workspace.not_found");
-    return tenant.name;
-  }
-
   /** List bounded recovery evidence, including attempts that never created a core tenant. */
   @Get("/provisioning-attempts")
   async getProvisioningAttempts(@AuthOwnerOnly() _user: User) {
@@ -171,7 +164,7 @@ export class SaasWorkspaceOperatorActionsController extends Controller(
   ): Promise<OperatorOptionsResponse> {
     const view = await loadWorkspaceOperatorView(tenantId);
     const [options, preview] = await Promise.all([
-      getWorkspaceOperatorOptions(tenantId),
+      getWorkspaceOperatorOptions(view),
       safeUpcomingInvoice(tenantId),
     ]);
     return {
@@ -197,7 +190,7 @@ export class SaasWorkspaceOperatorActionsController extends Controller(
     @Parameter("tenantId", "param") tenantId: string,
     @JSONBody() body: SuspendBody,
   ) {
-    const name = await this.assertTenantExists(tenantId);
+    const { name } = await requireWorkspace(tenantId);
     assert(
       isString(body.confirmName) && body.confirmName.trim() === name.trim(),
       HTTP_BAD_REQUEST,
@@ -216,7 +209,7 @@ export class SaasWorkspaceOperatorActionsController extends Controller(
     @Parameter("tenantId", "param") tenantId: string,
     @JSONBody() body: OperationBody,
   ) {
-    await this.assertTenantExists(tenantId);
+    await requireWorkspace(tenantId);
     return reactivateWorkspaceCommand({
       tenantId,
       operationId: operationIdOf(body),
@@ -252,7 +245,7 @@ export class SaasWorkspaceOperatorActionsController extends Controller(
     @Parameter("tenantId", "param") tenantId: string,
     @JSONBody() body: ManualUpgradeBody,
   ) {
-    await this.assertTenantExists(tenantId);
+    await requireWorkspace(tenantId);
     assertStripeConfigured();
     return manuallyUpgradeWorkspaceCommand({
       tenantId,

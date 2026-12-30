@@ -257,14 +257,6 @@ export async function countSeatsToCompare(
   return isPerSeat ? countOccupiedSeats(tenantId) : FLAT_SEATS;
 }
 
-export function hasSeatCapacity(
-  maxMembers: number,
-  currentSeats: number,
-): boolean {
-  if (maxMembers < 0) return true;
-  return currentSeats < maxMembers;
-}
-
 export function fitsWithinSeatLimit(
   maxMembers: number,
   currentSeats: number,

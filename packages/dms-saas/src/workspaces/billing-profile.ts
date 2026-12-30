@@ -17,14 +17,7 @@ function toBillingProfile(
     customerType: billingInfo.customerType ?? DEFAULT_CUSTOMER_TYPE,
     companyName: billingInfo.companyName ?? undefined,
     vatNumber: billingInfo.vatNumber ?? undefined,
-    address: {
-      line1: billingInfo.address?.line1 ?? undefined,
-      line2: billingInfo.address?.line2 ?? undefined,
-      postalCode: billingInfo.address?.postalCode ?? undefined,
-      city: billingInfo.address?.city ?? undefined,
-      state: billingInfo.address?.state ?? undefined,
-      country: billingInfo.address?.country ?? undefined,
-    },
+    address: billingInfo.address ?? undefined,
   };
 }
 

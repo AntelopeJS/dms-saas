@@ -23,7 +23,7 @@ defineOptions({ name: 'DmsSaasPricing' })
 const SKELETON_CARDS = 3
 
 const { t } = useI18n()
-const errors = useApiErrorPresenter()
+const errorMessageOf = useApiErrorMessage()
 const config = useDmsRuntimeConfig()
 const published = config.public.dmsSaas
 const saasConfig = readDmsSaasPublicConfig(published)
@@ -39,9 +39,7 @@ const isLoading = computed(
 )
 const loadError = computed(() =>
 	pricingRead.error.value
-		? (errors.resolveError(pricingRead.error.value, {
-				fallbackKey: 'saas.public.pricing.load_error',
-			})?.message ?? '')
+		? errorMessageOf(pricingRead.error.value, 'saas.public.pricing.load_error')
 		: null,
 )
 const canRegister = isSelfRegistrationOpen(saasConfig)

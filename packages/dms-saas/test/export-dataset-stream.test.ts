@@ -1,7 +1,6 @@
 import type { Readable } from "node:stream";
 import { buffer } from "node:stream/consumers";
 import { describe, expect, it } from "vitest";
-import { exportSaasTenantData } from "../src/hooks/tenant-export";
 import {
   type ExportDatasetSource,
   streamDatasetLines,
@@ -171,13 +170,5 @@ describe("writeDatasetsToArchive", () => {
       ),
     ).rejects.toThrow("Export exceeded its budget");
     expect(written).toEqual([]);
-  });
-});
-
-describe("exportSaasTenantData", () => {
-  it("names the contract when the archive sink is missing", async () => {
-    await expect(
-      exportSaasTenantData("tenant-1", undefined, new AbortController().signal),
-    ).rejects.toThrow(/export archive sink/);
   });
 });

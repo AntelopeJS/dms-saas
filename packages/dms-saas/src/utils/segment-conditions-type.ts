@@ -45,22 +45,10 @@ const stringOrGroupSchema = z
   })
   .pipe(groupSchema);
 
-export type SegmentConditionsTypeOptions = {
-  fieldsCatalogUrl?: string;
-};
-
 @RegisterDataType("segment_conditions")
 export class SegmentConditionsType extends DataType {
-  constructor(public readonly options: SegmentConditionsTypeOptions = {}) {
-    super([], undefined, options);
-  }
-
   protected defaultInputComponent() {
-    return CustomComponent("DmsSaasSegmentConditionsBuilder")
-      .options({
-        fieldsCatalogUrl: this.options.fieldsCatalogUrl,
-      })
-      .serializeSync();
+    return CustomComponent("DmsSaasSegmentConditionsBuilder").serializeSync();
   }
 
   getValidation() {

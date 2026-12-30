@@ -25,6 +25,7 @@ it("dates the data's deletion in the reader's time zone", async () => {
     useAuthFetch: () => ({}),
     useDmsUserSession: () => ({ user: ref(null) }),
     useApiErrorPresenter: () => ({}),
+    useApiErrorMessage: () => () => "",
     useMoneyFormat: () => ({ formatMinorUnits: String }),
     useSaasStatus: () => ({
       statusView: () => ({ label: "", tone: "neutral" }),

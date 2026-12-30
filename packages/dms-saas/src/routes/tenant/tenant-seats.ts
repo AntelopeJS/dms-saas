@@ -17,7 +17,12 @@ import {
   TenantSubscriptionModel,
   PLAN_UNLIMITED,
 } from "../../db";
-import { getSeatUsage, localizePlan, type SeatUsage } from "../../plans";
+import {
+  getSeatUsage,
+  loadPlan,
+  localizePlan,
+  type SeatUsage,
+} from "../../plans";
 import { isPlanOpenToWorkspace } from "../../plans/plan-audience";
 import {
   CONTENT_LANGUAGE_HEADER,
@@ -92,9 +97,7 @@ export class SaasTenantSeatsController extends Controller(
       tenantSubscriptionModel.findOne(),
       tenantMemberModel.listOwners(),
     ]);
-    const plan = subscription?.planId
-      ? await this.planModel.get(subscription.planId)
-      : undefined;
+    const plan = await loadPlan(subscription?.planId);
     const isLimited = !!plan && plan.maxMembers !== PLAN_UNLIMITED;
     return {
       ...usage,

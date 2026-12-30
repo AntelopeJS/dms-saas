@@ -10,8 +10,8 @@ import {
   type Plan,
   type TenantSubscription,
   TenantSubscriptionModel,
-  PlanModel,
 } from "../db";
+import { loadPlan } from "../plans";
 import {
   getPlanChangePolicy,
   reviewGuardedPlanChange,
@@ -54,9 +54,7 @@ export async function previewGuardedFreeChange(
   const current = await readSubscription(tenantId);
   const { incompatibilities, notices } = await reviewGuardedPlanChange({
     tenantId,
-    currentPlan: current.planId
-      ? ((await GetModel(PlanModel).get(current.planId)) ?? null)
-      : null,
+    currentPlan: await loadPlan(current.planId),
     targetPlan,
     operationId: randomUUID(),
     phase: "preview",
@@ -133,9 +131,7 @@ export async function scheduleGuardedFreeChange(
     const issues = await validateGuardedPlanChange(
       {
         tenantId,
-        currentPlan: drained.planId
-          ? ((await GetModel(PlanModel).get(drained.planId)) ?? null)
-          : null,
+        currentPlan: await loadPlan(drained.planId),
         targetPlan,
         operationId: change.operationId,
         phase: "schedule",

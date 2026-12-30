@@ -1,14 +1,12 @@
 import { Logging } from "@antelopejs/interface-core/logging";
-import { GetModel } from "@antelopejs/interface-database-decorators";
 import { isDowngrade } from "@antelopejs/interface-dms-saas/plans";
 import { emitOriginatedAutomationEvent } from "../automation/events";
-import {
-  type BillingState,
-  type Plan,
-  PlanModel,
-  type TenantBillingState,
-  type WorkspaceDirectoryFields,
+import type {
+  BillingState,
+  TenantBillingState,
+  WorkspaceDirectoryFields,
 } from "../db";
+import { loadPlan } from "../plans";
 
 /** A publication that replaced `previous` with `billingState` and `directory`. */
 export interface BillingPublication {
@@ -16,10 +14,6 @@ export interface BillingPublication {
   previous: TenantBillingState;
   billingState: BillingState;
   directory: WorkspaceDirectoryFields;
-}
-
-async function loadPlan(planId: string | null): Promise<Plan | undefined> {
-  return planId ? GetModel(PlanModel).get(planId) : undefined;
 }
 
 async function planDirection(

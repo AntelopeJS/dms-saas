@@ -538,7 +538,6 @@ describe("an operator's grant of free access to a suspended workspace", () => {
     const workspace = await suspendedByOperator({ stripeSubscriptionId: null });
 
     const controller = new SaasWorkspacesAdminController();
-    controller.tenantModel = GetModel(TenantModel);
     controller.planModel = GetModel(PlanModel);
 
     await controller.grantFreeAccess(

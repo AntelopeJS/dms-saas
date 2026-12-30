@@ -1,9 +1,9 @@
-import { Logging } from "@antelopejs/interface-core/logging";
 import { GetModel } from "@antelopejs/interface-database-decorators";
-import cron, { type ScheduledTask } from "node-cron";
+import type { ScheduledTask } from "node-cron";
 import { AutomationClaimModel } from "../automation/db/automation-claim.model";
 import { StripeWebhookEventModel } from "../db";
 import { MS_PER_DAY } from "../utils/time";
+import { scheduleCron } from "./schedule";
 
 const CRON_NAME = "cleanup-stripe-webhook-events";
 const CRON_SCHEDULE = "0 4 * * *";
@@ -20,9 +20,5 @@ async function run(): Promise<void> {
 }
 
 export function scheduleCleanupStripeWebhookEvents(): ScheduledTask {
-  return cron.schedule(CRON_SCHEDULE, () => {
-    void run().catch((error: unknown) => {
-      Logging.Error(`[dms-saas:cron:${CRON_NAME}] failed`, error);
-    });
-  });
+  return scheduleCron(CRON_NAME, CRON_SCHEDULE, run);
 }
