@@ -93,17 +93,8 @@ const ALLOWED_ELEMENTS = new Map<string, readonly AttributeReader[]>([
  * Elements dropped with everything inside them. Any other element not
  * allowed is unwrapped: its text and allowed children still render.
  */
-const DROPPED_ELEMENTS = new Set([
-	'script',
-	'style',
-	'template',
-	'noscript',
-	'iframe',
-	'object',
-	'embed',
-	'svg',
-	'math',
-])
+const DROPPED_ELEMENTS_SELECTOR =
+	'script,style,template,noscript,iframe,object,embed,svg,math'
 
 /**
  * Parses a stored legal document, without the elements dropped with their
@@ -113,9 +104,7 @@ const DROPPED_ELEMENTS = new Set([
  */
 export function parseLegalDocument(html: string): HTMLElement {
 	const { body } = new DOMParser().parseFromString(html, 'text/html')
-	for (const dropped of body.querySelectorAll(
-		[...DROPPED_ELEMENTS].join(','),
-	)) {
+	for (const dropped of body.querySelectorAll(DROPPED_ELEMENTS_SELECTOR)) {
 		dropped.remove()
 	}
 	return body
@@ -125,7 +114,6 @@ function renderNode(node: Node): VNodeChild[] {
 	if (node.nodeType === Node.TEXT_NODE) return [node.textContent ?? '']
 	if (!(node instanceof Element)) return []
 	const tag = node.localName
-	if (DROPPED_ELEMENTS.has(tag)) return []
 	const children = renderAllowedHtml(node)
 	const readers = ALLOWED_ELEMENTS.get(tag)
 	if (!readers) return children

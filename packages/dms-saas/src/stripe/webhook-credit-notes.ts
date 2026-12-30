@@ -21,7 +21,6 @@ import {
   readStripeId,
 } from "./payload-shapes";
 import {
-  asCustomerId,
   findTenantByCustomerId,
   formatAmount,
   INVOICE_LINES_PAGE_SIZE,
@@ -250,7 +249,7 @@ async function mirrorCreditNoteFromEvent(
   event: Stripe.CreditNoteCreatedEvent | Stripe.CreditNoteVoidedEvent,
 ): Promise<MirroredCreditNote | null> {
   const eventCreditNote = event.data.object;
-  const customerId = asCustomerId(eventCreditNote.customer);
+  const customerId = readStripeId(eventCreditNote.customer);
   if (!customerId) return null;
   const tenant = await findTenantByCustomerId(customerId);
   if (!tenant) return null;

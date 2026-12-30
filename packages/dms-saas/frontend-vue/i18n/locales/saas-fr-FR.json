@@ -105,7 +105,6 @@
 			"refund": {
 				"not_enabled": "Garantie satisfait ou remboursé non activée",
 				"window_expired": "Délai de remboursement dépassé",
-				"not_eligible": "Remboursement non disponible",
 				"already_processed": "Remboursement déjà traité"
 			},
 			"stripe": {
@@ -153,7 +152,6 @@
 				"target_not_found": "Cible introuvable",
 				"invalid_content": "Note vide ou trop longue",
 				"not_found": "Note introuvable",
-				"forbidden": "Vous ne pouvez pas supprimer cette note",
 				"creation_failed": "Échec de la création de la note"
 			},
 			"segments": {

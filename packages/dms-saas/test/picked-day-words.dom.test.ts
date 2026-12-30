@@ -48,6 +48,7 @@ describe("a picked day, read by an operator west of UTC", () => {
       "useApiErrorPresenter",
     ])
       vi.stubGlobal(name, () => ({}));
+    vi.stubGlobal("useApiErrorMessage", () => () => "");
     const form = mount(WorkspaceAdminCreateModal, {
       global: {
         mocks: { $t: (key: string) => key },

@@ -1,6 +1,7 @@
 import { Logging } from "@antelopejs/interface-core/logging";
 import type Stripe from "stripe";
-import { asCustomerId, findTenantByCustomerId } from "../stripe/webhook-shared";
+import { readStripeId } from "../stripe/payload-shapes";
+import { findTenantByCustomerId } from "../stripe/webhook-shared";
 import { invalidateUpcomingInvoicePreview } from "./preview";
 
 const LOG_PREFIX = "[dms-saas:upcoming-invoice]";
@@ -25,7 +26,7 @@ const INVALIDATING_EVENT_TYPES = new Set<string>([
 function eventCustomerId(event: Stripe.Event): string | null {
   const object = event.data.object;
   if (object.object === CUSTOMER_OBJECT) return object.id ?? null;
-  return "customer" in object ? asCustomerId(object.customer) : null;
+  return "customer" in object ? readStripeId(object.customer) : null;
 }
 
 /**

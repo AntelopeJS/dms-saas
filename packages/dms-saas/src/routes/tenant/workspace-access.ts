@@ -16,6 +16,10 @@ import { AuthTenantMember } from "@antelopejs/interface-dms/guards";
 import { getRequestTenantId } from "@antelopejs/interface-dms/request-tenant";
 import { type User, UserModel } from "@antelopejs/interface-dms/auth/db";
 import { isBlockingStatus } from "../../auth";
+import {
+  autoSuspendAt,
+  toDirectoryPolicy,
+} from "../../billing-state/directory";
 import { toUnpaidInvoiceRef, type UnpaidInvoiceRef } from "../../billing-state";
 import {
   type BillingSettings,
@@ -168,11 +172,10 @@ function isDeletedByOwner(subscription: TenantSubscription): boolean {
 export function toAccessTimelineRules(
   settings: BillingSettings,
 ): AccessTimelineRules {
+  const policy = toDirectoryPolicy(settings);
   return {
-    autoSuspendDelayDays: settings.autoSuspendEnabled
-      ? settings.autoSuspendDelayDays
-      : null,
-    dataRetentionDays: settings.dataRetentionDaysAfterCancellation,
+    autoSuspendDelayDays: policy.autoSuspendDelayDays,
+    dataRetentionDays: policy.retentionDays,
   };
 }
 
@@ -194,19 +197,6 @@ export function resolveDataDeletionAt(
 
 type TimelineStep = [AccessTimelineKind, Date | null | undefined];
 
-function suspensionDate(
-  subscription: TenantSubscription,
-  rules: AccessTimelineRules,
-): Date | null {
-  if (!subscription.pastDueSince || rules.autoSuspendDelayDays === null) {
-    return null;
-  }
-  return addDays(
-    new Date(subscription.pastDueSince),
-    rules.autoSuspendDelayDays,
-  );
-}
-
 const TIMELINE_STEPS: Record<
   AccessBlockReason,
   (
@@ -218,7 +208,7 @@ const TIMELINE_STEPS: Record<
   suspended: (subscription, rules, invoice) => [
     ["invoice_issued", invoice?.issuedAt],
     ["payment_failed", subscription.pastDueSince],
-    ["suspended", suspensionDate(subscription, rules)],
+    ["suspended", autoSuspendAt(subscription.pastDueSince, rules)],
   ],
   suspended_by_operator: (subscription, rules) => [
     ["suspended_by_operator", subscription.operatorSuspendedAt],
@@ -226,7 +216,7 @@ const TIMELINE_STEPS: Record<
   ],
   complimentary_expired: (subscription, rules) => [
     ["complimentary_ended", subscription.freeUntil],
-    ["suspended", suspensionDate(subscription, rules)],
+    ["suspended", autoSuspendAt(subscription.pastDueSince, rules)],
   ],
   plan_change_blocked: (subscription) => [
     ["paid_period_ended", subscription.guardedPlanChange?.effectiveAt],

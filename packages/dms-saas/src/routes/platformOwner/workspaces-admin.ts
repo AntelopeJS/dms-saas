@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import {
   Controller,
   Get,
@@ -8,7 +7,7 @@ import {
 } from "@antelopejs/interface-api";
 import { assert } from "@antelopejs/interface-api-util";
 import { GetModel, Model } from "@antelopejs/interface-database-decorators";
-import { TenantMemberModel, TenantModel } from "@antelopejs/interface-dms/db";
+import { TenantMemberModel } from "@antelopejs/interface-dms/db";
 import { runTenantLifecycleOperation } from "@antelopejs/interface-dms/tenant-lifecycle";
 import { applyTenantOwnership } from "@antelopejs/interface-dms/tenant-ownership";
 import { AuthOwnerOnly } from "@antelopejs/interface-dms/auth";
@@ -41,8 +40,10 @@ import { getStripeClient } from "../../stripe";
 import { withStripeAvailability } from "../../stripe/availability";
 import { parseFutureDate } from "../../utils";
 import { closePaidUsagePeriods } from "../../workspaces/complimentary";
+import { newChangeIntent } from "../../plan-changes/immediate";
 import {
   loadWorkspaceOperatorView,
+  requireWorkspace,
   type WorkspaceOperatorView,
 } from "../../workspaces/operator-view";
 import {
@@ -54,6 +55,7 @@ import {
   type OwnerLookup,
   validateWorkspaceInput,
 } from "../../workspaces/operator-creation";
+import { loadPlan } from "../../plans";
 import { isPlanOpenToWorkspace } from "../../plans/plan-audience";
 import {
   CONTENT_LANGUAGE_HEADER,
@@ -63,7 +65,6 @@ import {
 import { isString } from "../../utils/primitive-guards";
 import type { QueryParameterValue } from "../../utils/query-parameter";
 
-const HTTP_NOT_FOUND = 404;
 const HTTP_BAD_REQUEST = 400;
 const HTTP_CONFLICT = 409;
 
@@ -154,33 +155,25 @@ function assertNotCancelled(
  */
 async function upsertFreeSubscription(
   tenantId: string,
-  planId: string,
+  plan: Plan,
   freeUntil: Date | null,
   createdBy: string,
 ): Promise<string | null> {
   const tenantSubscriptionModel = GetModel(TenantSubscriptionModel, tenantId);
   const existing = await tenantSubscriptionModel.findOne();
   assertNotCancelled(existing);
-  const previousPlan = existing?.planId
-    ? await GetModel(PlanModel).get(existing.planId)
-    : undefined;
-  const operationId = randomUUID();
-  if (existing)
-    await tenantSubscriptionModel.beginTransition(existing, {
-      operationId,
-      kind: "change_plan",
-      targetPlanId: planId,
-      requestedAt: new Date(),
-    });
+  const previousPlan = await loadPlan(existing?.planId);
+  const intent = newChangeIntent(plan);
+  if (existing) await tenantSubscriptionModel.beginTransition(existing, intent);
   if (existing?.stripeSubscriptionId) {
     await getStripeClient().subscriptions.cancel(
       existing.stripeSubscriptionId,
       undefined,
-      { idempotencyKey: `admin-grant-free:${operationId}` },
+      { idempotencyKey: `admin-grant-free:${intent.operationId}` },
     );
   }
   const payload = {
-    planId,
+    planId: plan._id,
     status: ACTIVE_STATUS,
     stripeSubscriptionId: null,
     stripeCheckoutSessionId: null,
@@ -196,7 +189,7 @@ async function upsertFreeSubscription(
   if (existing) {
     await tenantSubscriptionModel.completeTransition(
       existing._id,
-      operationId,
+      intent.operationId,
       payload,
     );
   } else {
@@ -212,7 +205,7 @@ async function upsertFreeSubscription(
       ]);
     } catch (error) {
       if (!(await tenantSubscriptionModel.findOne())) throw error;
-      return upsertFreeSubscription(tenantId, planId, freeUntil, createdBy);
+      return upsertFreeSubscription(tenantId, plan, freeUntil, createdBy);
     }
   }
   await recomputeTenantBillingState(tenantId);
@@ -272,19 +265,11 @@ async function assertFreeAccessGrantable(
 export class SaasWorkspacesAdminController extends Controller(
   "/api/saas/workspaces",
 ) {
-  @Model(TenantModel)
-  declare tenantModel: TenantModel;
-
   @Model(PlanModel)
   declare planModel: PlanModel;
 
   @Model(UserModel)
   declare userModel: UserModel;
-
-  private async assertTenantExists(tenantId: string): Promise<void> {
-    const tenant = await this.tenantModel.get(tenantId);
-    assert(tenant, HTTP_NOT_FOUND, "saas.errors.workspace.not_found");
-  }
 
   /** Who an owner e-mail belongs to, so the dialog says what will happen. */
   @Get("/owner-lookup")
@@ -334,7 +319,7 @@ export class SaasWorkspacesAdminController extends Controller(
     @Parameter("tenantId", "param") tenantId: string,
     @JSONBody() body: GrantFreeAccessBody,
   ) {
-    await this.assertTenantExists(tenantId);
+    await requireWorkspace(tenantId);
     await assertFreeAccessGrantable(tenantId, body);
     const planId = isString(body.planId) ? body.planId : "";
     const plan = await assertPlanIsAvailableForTenant(
@@ -351,7 +336,7 @@ export class SaasWorkspacesAdminController extends Controller(
             runTenantLifecycleOperation(tenantId, async () => {
               const previousPlanName = await upsertFreeSubscription(
                 tenantId,
-                plan._id,
+                plan,
                 freeUntil,
                 user._id,
               );
@@ -395,7 +380,7 @@ export class SaasWorkspacesAdminController extends Controller(
     @AuthOwnerOnly() user: User,
     @Parameter("tenantId", "param") tenantId: string,
   ): Promise<JoinResult> {
-    await this.assertTenantExists(tenantId);
+    await requireWorkspace(tenantId);
     const existing = await GetModel(TenantMemberModel, tenantId).getByUser(
       user._id,
     );

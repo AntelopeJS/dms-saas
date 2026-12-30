@@ -65,7 +65,7 @@ const MANAGED_PAYMENTS_OPT_OUT: Stripe.Checkout.SessionCreateParams.ManagedPayme
   { enabled: false };
 
 export interface WorkspaceCheckoutSessionInput {
-  operationId?: string;
+  operationId: string;
   tenantId: string;
   ownerEmail: string;
   /** The owner's language, the one Stripe words a new customer's documents in. */
@@ -76,8 +76,8 @@ export interface WorkspaceCheckoutSessionInput {
   trialDays?: number;
   successUrl: string;
   cancelUrl: string;
-  planId?: string;
-  existingCustomerId?: string;
+  planId: string;
+  existingCustomerId: string;
   reservedTrialIdentityId?: string | null;
 }
 
@@ -218,18 +218,6 @@ export async function deleteStripeCustomerIfExists(
   await stripe.customers.del(customerId);
 }
 
-async function resolveCheckoutCustomerId(
-  input: WorkspaceCheckoutSessionInput,
-): Promise<string> {
-  if (input.existingCustomerId) return input.existingCustomerId;
-  return createTenantCheckoutCustomer({
-    operationId: input.operationId,
-    tenantId: input.tenantId,
-    ownerEmail: input.ownerEmail,
-    ownerLanguage: input.ownerLanguage,
-  });
-}
-
 function checkoutSessionExpiry(): number {
   const expiresAt =
     Date.now() + CHECKOUT_SESSION_LIFETIME_MS + CHECKOUT_EXPIRY_MARGIN_MS;
@@ -320,29 +308,27 @@ async function createSessionOptingOutOfManagedPayments(
 
 /**
  * Open a Stripe Checkout Session in `subscription` mode pointing at the
- * requested price. If `existingCustomerId` is provided, that Customer is
- * reused; otherwise a new Customer is created for the tenant. The session
- * metadata carries `tenantId` (and `planId` when supplied) so the completion
- * webhook can apply the upgrade to the right subscription record.
+ * requested price for `existingCustomerId`. The session metadata carries
+ * `tenantId`, `planId`, and `operationId` so the completion webhook can apply
+ * the upgrade to the right subscription record.
  *
  * The tenant subscription should be persisted in `pending_payment` (or kept
  * on its current plan) until the `checkout.session.completed` webhook fires.
  *
- * A session without a URL is expired here so a session nobody can redirect to
- * cannot be completed out of band, and the customer this call created is
- * dropped: callers that brought their own keep it, since it is not ours to
- * delete. The session id still travels with the error so a caller's rollback
- * can retry the expiry.
+ * A session without a URL throws {@link UnusableCheckoutSessionError} carrying
+ * the session id so the caller's rollback can expire it and release any
+ * customer it created.
  */
 export async function createWorkspaceCheckoutSession(
   input: WorkspaceCheckoutSessionInput,
 ): Promise<WorkspaceCheckoutSession> {
-  const stripe = getStripeClient();
-  const customerId = await resolveCheckoutCustomerId(input);
+  const customerId = input.existingCustomerId;
 
-  const sessionMetadata: Stripe.Metadata = { tenantId: input.tenantId };
-  if (input.planId) sessionMetadata.planId = input.planId;
-  if (input.operationId) sessionMetadata.operationId = input.operationId;
+  const sessionMetadata: Stripe.Metadata = {
+    tenantId: input.tenantId,
+    planId: input.planId,
+    operationId: input.operationId,
+  };
   if (input.reservedTrialIdentityId) {
     sessionMetadata[TRIAL_IDENTITY_METADATA_KEY] =
       input.reservedTrialIdentityId;
@@ -367,22 +353,10 @@ export async function createWorkspaceCheckoutSession(
       customer_update: { address: "auto", name: "auto" },
       expires_at: checkoutSessionExpiry(),
     },
-    input.operationId
-      ? { idempotencyKey: `checkout-session:${input.operationId}` }
-      : undefined,
+    { idempotencyKey: `checkout-session:${input.operationId}` },
   );
 
   if (!session.url) {
-    if (input.operationId) throw new UnusableCheckoutSessionError(session.id);
-    await stripe.checkout.sessions.expire(session.id).catch(() => {});
-    if (!input.existingCustomerId) {
-      await deleteStripeCustomerIfExists(customerId).catch((error: unknown) =>
-        Logging.Warn(
-          `[dms-saas] failed to delete Stripe customer ${customerId} after unusable checkout session`,
-          error,
-        ),
-      );
-    }
     throw new UnusableCheckoutSessionError(session.id);
   }
 

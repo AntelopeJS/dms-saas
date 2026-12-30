@@ -1,9 +1,10 @@
 import { Logging } from "@antelopejs/interface-core/logging";
 import { CROSS_INSTANCE } from "@antelopejs/interface-database";
 import { GetModel } from "@antelopejs/interface-database-decorators";
-import cron, { type ScheduledTask } from "node-cron";
+import type { ScheduledTask } from "node-cron";
 import { TenantSubscriptionModel } from "../db";
 import { getRowInstance } from "../utils";
+import { scheduleCron } from "./schedule";
 import { deliverSubscriptionCronNotifications } from "./subscription-notifications";
 
 const CRON_NAME = "expire-free-workspaces";
@@ -28,9 +29,5 @@ async function run(): Promise<void> {
 }
 
 export function scheduleExpireFreeWorkspaces(): ScheduledTask {
-  return cron.schedule(CRON_SCHEDULE, () => {
-    void run().catch((error: unknown) => {
-      Logging.Error(`[dms-saas:cron:${CRON_NAME}] failed`, error);
-    });
-  });
+  return scheduleCron(CRON_NAME, CRON_SCHEDULE, run);
 }

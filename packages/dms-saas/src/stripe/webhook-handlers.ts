@@ -44,6 +44,7 @@ import {
   toVatVerificationStatus,
 } from "./customer-billing";
 import {
+  readStripeId,
   readSubscriptionPeriodDates,
   requireInvoiceId,
 } from "./payload-shapes";
@@ -51,7 +52,6 @@ import { isPendingUpdatePayment } from "./pending-update";
 import { withRefundLock } from "./unused-time-refunds";
 import {
   ACTIVE_STATUS,
-  asCustomerId,
   cancelSubscriptionBilledOn,
   findTenantByCustomerId,
   formatAmount,
@@ -59,7 +59,6 @@ import {
   PAST_DUE_STATUS,
   readReportedSubscription,
   updateSubscriptionStatus,
-  upsertInvoice,
 } from "./webhook-shared";
 
 const BUSINESS_CUSTOMER_TYPE: TenantCustomerType = "business";
@@ -108,12 +107,7 @@ export async function handleInvoiceFinalized(
 export async function handleInvoiceVoided(
   event: Stripe.InvoiceVoidedEvent,
 ): Promise<void> {
-  const invoice = event.data.object;
-  const customerId = asCustomerId(invoice.customer);
-  if (!customerId) return;
-  const tenant = await findTenantByCustomerId(customerId);
-  if (!tenant) return;
-  await upsertInvoice(invoice, tenant._id);
+  await mirrorInvoiceFromEvent(event);
 }
 
 /**
@@ -128,26 +122,23 @@ export async function handleInvoiceVoided(
 export async function handleInvoicePaymentFailed(
   event: Stripe.InvoicePaymentFailedEvent,
 ): Promise<void> {
-  const invoice = event.data.object;
-  const customerId = asCustomerId(invoice.customer);
-  if (!customerId) return;
-  const tenant = await findTenantByCustomerId(customerId);
-  if (!tenant) return;
-  if (!(await upsertInvoice(invoice, tenant._id))) return;
+  const mirrored = await mirrorInvoiceFromEvent(event);
+  if (!mirrored?.isCurrent) return;
+  const { invoice, tenantId } = mirrored;
   if (await isPendingUpdatePayment(invoice)) return;
   const localSubscription = await GetModel(
     TenantSubscriptionModel,
-    tenant._id,
+    tenantId,
   ).findOne();
   if (
     localSubscription &&
     STATUSES_KEPT_ON_PAYMENT_FAILURE.has(localSubscription.status)
   )
     return;
-  await updateSubscriptionStatus(tenant._id, PAST_DUE_STATUS);
+  await updateSubscriptionStatus(tenantId, PAST_DUE_STATUS);
   const invoiceId = requireInvoiceId(invoice);
   emitAutomationEvent("saas.payment-failed", {
-    tenantId: tenant._id,
+    tenantId,
     deliveryId: event.id,
     invoiceId,
     invoiceNumber: invoice.number ?? null,
@@ -156,7 +147,7 @@ export async function handleInvoicePaymentFailed(
     at: new Date().toISOString(),
   });
   await deliverBestEffort(
-    notifyTenantOwners(tenant._id, paymentFailedSubject, {
+    notifyTenantOwners(tenantId, paymentFailedSubject, {
       eventId: `saas:payment-failed:${event.id}`,
       icon: PAYMENT_FAILED_ICON,
       title: "$saas.notifications.payload.payment_failed.title",
@@ -199,7 +190,7 @@ export async function handleSubscriptionDeleted(
   event: Stripe.CustomerSubscriptionDeletedEvent,
 ): Promise<void> {
   const subscription = event.data.object;
-  const customerId = asCustomerId(subscription.customer);
+  const customerId = readStripeId(subscription.customer);
   if (!customerId) return;
   const tenant = await findTenantByCustomerId(customerId);
   if (!tenant) return;
@@ -232,7 +223,7 @@ export async function handleTrialWillEnd(
   event: Stripe.CustomerSubscriptionTrialWillEndEvent,
 ): Promise<void> {
   const subscription = event.data.object;
-  const customerId = asCustomerId(subscription.customer);
+  const customerId = readStripeId(subscription.customer);
   if (!customerId) return;
   const tenant = await findTenantByCustomerId(customerId);
   if (!tenant) return;
@@ -304,7 +295,7 @@ export async function handleSubscriptionUpdated(
 ): Promise<void> {
   const subscription = await readReportedSubscription(event);
   if (!subscription) return;
-  const customerId = asCustomerId(subscription.customer);
+  const customerId = readStripeId(subscription.customer);
   if (!customerId) return;
   const tenant = await findTenantByCustomerId(customerId);
   if (!tenant) return;
@@ -438,11 +429,11 @@ export async function handleChargeRefundUpdated(
   event: Stripe.ChargeRefundUpdatedEvent,
 ): Promise<void> {
   const refund = event.data.object;
-  const chargeId = asCustomerId(refund.charge);
+  const chargeId = readStripeId(refund.charge);
   if (!chargeId) return;
   const stripe = getStripeClient();
   const charge = await stripe.charges.retrieve(chargeId);
-  const customerId = asCustomerId(charge.customer);
+  const customerId = readStripeId(charge.customer);
   if (!customerId) return;
   const tenant = await findTenantByCustomerId(customerId);
   if (!tenant) return;

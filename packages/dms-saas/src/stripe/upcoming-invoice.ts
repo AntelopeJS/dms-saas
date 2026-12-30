@@ -1,8 +1,7 @@
 import type Stripe from "stripe";
+import { fromStripeSeconds, toStripeSeconds } from "../utils/time";
 import { getStripeReadClient } from "./client";
 import { readSubscriptionPeriod } from "./payload-shapes";
-
-const MS_PER_SECOND = 1000;
 
 /** The billing cycle a Stripe subscription is currently in. */
 export interface StripeSubscriptionCycle {
@@ -35,14 +34,6 @@ export interface UpcomingInvoicePreviewRequest {
   subscriptionId: string;
   currency: string;
   quotedItems: QuotedInvoiceItem[];
-}
-
-function toStripeSeconds(date: Date): number {
-  return Math.floor(date.getTime() / MS_PER_SECOND);
-}
-
-function fromStripeSeconds(seconds: number): Date {
-  return new Date(seconds * MS_PER_SECOND);
 }
 
 function toPreviewInvoiceItem(

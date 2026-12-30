@@ -105,7 +105,6 @@
 			"refund": {
 				"not_enabled": "Money-back guarantee not enabled",
 				"window_expired": "Refund window expired",
-				"not_eligible": "Refund not available",
 				"already_processed": "Refund already processed"
 			},
 			"stripe": {
@@ -153,7 +152,6 @@
 				"target_not_found": "Target not found",
 				"invalid_content": "Note is empty or too long",
 				"not_found": "Note not found",
-				"forbidden": "You cannot delete this note",
 				"creation_failed": "Note creation failed"
 			},
 			"segments": {

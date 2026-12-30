@@ -36,7 +36,7 @@ import {
   countSeatsToCompare,
   ensurePlanStripeRefs,
   getSeatUsage,
-  isDowngrade,
+  loadPlan,
   localizePlan,
   type TenantPlanView,
 } from "../../plans";
@@ -86,6 +86,7 @@ import {
 import {
   type PlanChangePreview,
   previewPlanChange,
+  resolvePlanChangeKind,
 } from "./tenant-plan-preview";
 import {
   isTrialOfferedOnChange,
@@ -264,12 +265,8 @@ export class SaasTenantPlanController extends Controller(
     );
     void followOwnerLanguage(tenantId, subscription, user);
     const locale = requestLocale(language);
-    const current = subscription?.planId
-      ? ((await this.planModel.get(subscription.planId)) ?? null)
-      : null;
-    const pending = subscription?.pendingPlanId
-      ? await this.planModel.get(subscription.pendingPlanId)
-      : null;
+    const current = await loadPlan(subscription?.planId);
+    const pending = await loadPlan(subscription?.pendingPlanId);
     for (const plan of [current, pending]) if (plan) localizePlan(plan, locale);
     const billingInfo = await readBillingInfo(tenantId);
     const [catalog, seatUsage] = await Promise.all([
@@ -397,9 +394,7 @@ export class SaasTenantPlanController extends Controller(
       assertPlanAudience(target, billingInfo.customerType);
     }
     await assertSeatLimit(tenantId, target);
-    const currentPlan = subscription?.planId
-      ? ((await this.planModel.get(subscription.planId)) ?? null)
-      : null;
+    const currentPlan = await loadPlan(subscription?.planId);
     const isGuardedFreeChange =
       hasPlanChangePolicy() &&
       subscription?.stripeSubscriptionId &&
@@ -554,19 +549,13 @@ export class SaasTenantPlanController extends Controller(
     subscription: TenantSubscription,
   ): Promise<ChangePlanResult> {
     const { tenantId, newPlan, tenantSubscriptionModel } = request;
-    const currentPlan = subscription.planId
-      ? ((await this.planModel.get(subscription.planId)) ?? null)
-      : null;
+    const currentPlan = await loadPlan(subscription.planId);
 
-    const isDeferred =
-      !!subscription.stripeSubscriptionId &&
-      (!isPaidPlan(newPlan) ||
-        isDowngrade(
-          currentPlan,
-          newPlan,
-          await countSeatsToCompare(tenantId, [currentPlan, newPlan]),
-        ));
-    if (isDeferred) {
+    const seats = await countSeatsToCompare(tenantId, [currentPlan, newPlan]);
+    if (
+      resolvePlanChangeKind(subscription, currentPlan, newPlan, seats) ===
+      "downgrade"
+    ) {
       assert(
         subscription.status !== PAST_DUE_STATUS,
         HTTP_CONFLICT,

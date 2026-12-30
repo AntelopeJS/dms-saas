@@ -34,7 +34,7 @@ const KEY_PREFIX = 'saas.tenant_billing.plan_change.review'
 const i18n = useI18n()
 const { t, locale } = i18n
 const toast = useToast()
-const errors = useApiErrorPresenter()
+const errorMessageOf = useApiErrorMessage()
 const { previewChange, changePlan } = useTenantPlanChanges()
 const { offerFor: offerPendingCheckout } = usePendingCheckout()
 const { formatMinorUnits, formatMajorUnits } = useMoneyFormat()
@@ -210,10 +210,7 @@ async function loadPreview(): Promise<void> {
 		preview.value = null
 		incompatibilities.value = readPlanChangeIncompatibilities(error)
 		if (!incompatibilities.value) {
-			loadFailure.value =
-				errors.resolveError(error, {
-					fallbackKey: `${KEY_PREFIX}.load_failed`,
-				})?.message ?? ''
+			loadFailure.value = errorMessageOf(error, `${KEY_PREFIX}.load_failed`)
 		}
 	} finally {
 		isLoading.value = false
@@ -253,10 +250,10 @@ async function confirm(): Promise<void> {
 			preview.value = null
 			return
 		}
-		submitFailure.value =
-			errors.resolveError(error, {
-				fallbackKey: 'saas.workspace.plan.change_error',
-			})?.message ?? ''
+		submitFailure.value = errorMessageOf(
+			error,
+			'saas.workspace.plan.change_error',
+		)
 	} finally {
 		isSubmitting.value = false
 	}

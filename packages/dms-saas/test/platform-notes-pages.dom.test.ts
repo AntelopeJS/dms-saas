@@ -64,6 +64,7 @@ it("lists the oldest note once the older ones were all asked for", async () => {
     useI18n: () => ({ t: (key: string) => key, locale: ref("en") }),
     useConfirm: () => ({}),
     useApiErrorPresenter: () => ({ resolveError: () => null }),
+    useApiErrorMessage: () => () => "",
     formatDate: () => "",
   };
   for (const [name, value] of Object.entries(globals))

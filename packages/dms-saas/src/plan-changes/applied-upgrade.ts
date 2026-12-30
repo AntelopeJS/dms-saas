@@ -8,8 +8,8 @@ import {
   TenantSubscriptionModel,
 } from "../db";
 import { countOccupiedSeats } from "../plans/seat-capacity";
+import { readStripeId } from "../stripe/payload-shapes";
 import {
-  asCustomerId,
   findTenantByCustomerId,
   readReportedSubscription,
 } from "../stripe/webhook-shared";
@@ -95,7 +95,7 @@ export async function handleSubscriptionPendingUpdateApplied(
 ): Promise<void> {
   const stripeSubscription = await readReportedSubscription(event);
   if (!stripeSubscription) return;
-  const customerId = asCustomerId(stripeSubscription.customer);
+  const customerId = readStripeId(stripeSubscription.customer);
   if (!customerId) return;
   const tenant = await findTenantByCustomerId(customerId);
   if (!tenant) return;

@@ -20,7 +20,7 @@ const D = 'saas.workspace_detail.complimentary'
 const { $authFetch } = useAuthFetch()
 const { t, locale } = useI18n()
 const toast = useToast()
-const errors = useApiErrorPresenter()
+const errorMessageOf = useApiErrorMessage()
 
 const impact = ref<ComplimentaryImpact | null>(null)
 const loadError = ref<string | null>(null)
@@ -106,9 +106,7 @@ async function load(): Promise<void> {
 		planId.value = impact.value.currentPlanId ?? impact.value.plans[0]?.id
 		freeUntil.value = impact.value.freeUntil?.slice(0, 10) ?? ''
 	} catch (error) {
-		loadError.value =
-			errors.resolveError(error, { fallbackKey: `${D}.load_error` })?.message ??
-			''
+		loadError.value = errorMessageOf(error, `${D}.load_error`)
 	}
 }
 
@@ -135,8 +133,7 @@ async function submit(): Promise<void> {
 		})
 		emit('done')
 	} catch (error) {
-		submitError.value =
-			errors.resolveError(error, { fallbackKey: `${D}.error` })?.message ?? ''
+		submitError.value = errorMessageOf(error, `${D}.error`)
 	} finally {
 		isSubmitting.value = false
 	}

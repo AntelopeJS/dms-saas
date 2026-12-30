@@ -3,12 +3,12 @@ import { GetModel } from "@antelopejs/interface-database-decorators";
 import type { UpcomingInvoicePreview } from "@antelopejs/interface-dms-saas/billing";
 import { getUpcomingInvoicePreviewCacheTtlMs } from "../config";
 import {
-  PlanModel,
   type TenantBillingInfo,
   TenantBillingInfoModel,
   type TenantSubscription,
   TenantSubscriptionModel,
 } from "../db";
+import { loadPlan } from "../plans";
 import { UpcomingInvoicePreviewCacheModel } from "./db/preview-cache.model";
 import { resolvePreviewEligibility } from "./eligibility";
 import { stampOutcome } from "./outcomes";
@@ -94,10 +94,11 @@ export async function getUpcomingInvoicePreview(
     GetModel(TenantSubscriptionModel, tenantId).findOne(),
     GetModel(TenantBillingInfoModel, tenantId).findOne(),
   ]);
-  const plan = subscription?.planId
-    ? await GetModel(PlanModel).get(subscription.planId)
-    : undefined;
-  const eligibility = resolvePreviewEligibility(subscription, plan);
+  const plan = await loadPlan(subscription?.planId);
+  const eligibility = resolvePreviewEligibility(
+    subscription,
+    plan ?? undefined,
+  );
   if (!eligibility.isPreviewable) return stampOutcome(eligibility.outcome, now);
   const ttlMs = getUpcomingInvoicePreviewCacheTtlMs();
   const sourceVersion = toSourceVersion(subscription, billingInfo);

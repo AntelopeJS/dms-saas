@@ -13,12 +13,11 @@ import {
   type Plan,
   type PlanBillingMode,
   type PlanInterval,
-  PlanModel,
   type TenantSubscription,
   TenantSubscriptionModel,
   PLAN_UNLIMITED,
 } from "../db";
-import { getSeatUsage } from "../plans";
+import { getSeatUsage, loadPlan } from "../plans";
 import { MS_PER_DAY } from "../utils/time";
 import { resolveDataRetentionDays } from "./deletion";
 import { localizePlan } from "@antelopejs/interface-dms-saas/plans";
@@ -102,8 +101,7 @@ async function resolvePlan(
   subscription: TenantSubscription | undefined,
   locale: string,
 ): Promise<Plan | null> {
-  if (!subscription?.planId) return null;
-  const plan = await GetModel(PlanModel).get(subscription.planId);
+  const plan = await loadPlan(subscription?.planId);
   return plan ? localizePlan(plan, locale) : null;
 }
 

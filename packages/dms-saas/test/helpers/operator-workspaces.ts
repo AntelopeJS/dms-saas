@@ -5,7 +5,6 @@ import { GetModel } from "@antelopejs/interface-database-decorators";
 import * as auth from "@antelopejs/interface-dms/auth";
 import { type User, UserModel } from "@antelopejs/interface-dms/auth/db";
 import * as clientBaseUrl from "@antelopejs/interface-dms/client-base-url";
-import { TenantModel } from "@antelopejs/interface-dms/db";
 import * as permissions from "@antelopejs/interface-dms/permissions";
 import * as saasMode from "@antelopejs/interface-dms/utils/saas-mode";
 import { fromPartial } from "@total-typescript/shoehorn";
@@ -86,7 +85,6 @@ export function useBackOffice(): BackOffice {
 export function adminController(): SaasWorkspacesAdminController {
   const controller = new SaasWorkspacesAdminController();
   controller.planModel = GetModel(PlanModel);
-  controller.tenantModel = GetModel(TenantModel);
   controller.userModel = GetModel(UserModel);
   return controller;
 }

@@ -137,22 +137,12 @@ function buildDatasets(tenantId: string): ExportDataset<ExportedRow>[] {
  * Streams into the archive instead of returning an in-memory contribution so
  * memory stays flat whatever the workspace holds, matching the contract the
  * volume dumps of the cloud module need.
- *
- * Throws when no archive is handed over: a dms-base predating the archive
- * sink calls contributors with the tenant id alone, and failing on the
- * contract rather than on a member of `undefined` keeps that mismatch readable
- * in the archive manifest.
  */
 export async function exportSaasTenantData(
   tenantId: string,
-  archive: TenantExportArchive | undefined,
+  archive: TenantExportArchive,
   signal: AbortSignal,
 ): Promise<void> {
-  if (!archive) {
-    throw new Error(
-      "Tenant data export requires a dms-base providing the export archive sink",
-    );
-  }
   await writeDatasetsToArchive(archive, buildDatasets(tenantId), { signal });
   signal.throwIfAborted();
   const logo = await GetModel(WorkspaceBrandingModel, tenantId).getLogo(

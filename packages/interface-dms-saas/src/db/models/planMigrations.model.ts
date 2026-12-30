@@ -115,13 +115,8 @@ export class PlanMigrationModel extends BasicDataModel(
   }
 
   /** Running jobs are inspectable interruptions, never automatically replayable work. */
-  async findResumable(): Promise<PlanMigration[]> {
-    const rows = await this.table
-      .getAll(["pending", "running"], "status")
-      .run();
-    return rows
-      .map((row) => PlanMigrationModel.fromDatabase(row))
-      .filter((row): row is PlanMigration => row !== undefined);
+  findResumable(): Promise<PlanMigration[]> {
+    return this.getBy("status", "pending", "running");
   }
 
   /**
@@ -139,12 +134,9 @@ export class PlanMigrationModel extends BasicDataModel(
 
   /** Migrations in a stage, newest first. */
   async findByStage(stage: PlanMigrationStage): Promise<PlanMigration[]> {
-    const rows = await this.table.getAll(stage, "stage").run();
-    return rows
-      .map((row) => PlanMigrationModel.fromDatabase(row))
-      .filter((row): row is PlanMigration => row !== undefined)
-      .sort(
-        (left, right) => right.createdAt.getTime() - left.createdAt.getTime(),
-      );
+    const rows = await this.getBy("stage", stage);
+    return rows.sort(
+      (left, right) => right.createdAt.getTime() - left.createdAt.getTime(),
+    );
   }
 }

@@ -78,4 +78,20 @@ describe("legal document rendering", () => {
       "<div><h4>Detail</h4></div>",
     );
   });
+
+  it("strips nested, mixed-case, and foreign-namespace dropped elements during parse", () => {
+    const inputs = [
+      "<p>Keep</p><SCRIPT>alert(1)</SCRIPT>",
+      "<p>Keep</p><sVg><ScRiPt>alert(2)</ScRiPt></sVg>",
+      "<p>Keep</p><svg><foreignObject><script>alert(3)</script></foreignObject></svg>",
+      "<p>Keep</p><math><mtext><script>alert(4)</script></mtext></math>",
+      "<p>Keep</p><style>body{display:none}</style>",
+      "<p>Keep</p><template><p>Hidden</p></template>",
+      "<p>Keep</p><object><embed src='x'></object>",
+    ];
+
+    for (const input of inputs) {
+      expect(rendered(input)).toBe("<div><p>Keep</p></div>");
+    }
+  });
 });

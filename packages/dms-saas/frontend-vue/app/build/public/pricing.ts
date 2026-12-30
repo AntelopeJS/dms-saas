@@ -1,6 +1,7 @@
 import type { PlanInterval } from '../../composables/usePlanIntervalLabel'
 import type { TenantPlanFeature } from '../../composables/useTenantPlan'
 import {
+	isFeatureIncluded,
 	ownFeatureValue,
 	PLAN_UNLIMITED,
 	type PlanFeatureValue,
@@ -77,14 +78,6 @@ export interface ComparisonRows {
 /** Team size the per-seat price is worked out for, under the plan's cap. */
 const EXAMPLE_SEATS = 10
 const INTERVAL_ORDER: PlanInterval[] = ['month', 'year']
-const NOT_INCLUDED_VALUES = new Set<PlanFeatureValue | undefined>([
-	0,
-	false,
-	'',
-	'false',
-	null,
-	undefined,
-])
 
 export function isPaidPlan(plan: PublicPlan): boolean {
 	return plan.price > 0
@@ -105,11 +98,6 @@ export function planReference(
 		(other) => other._id !== plan._id && other.slug === plan.slug,
 	)
 	return isShared || !plan.slug ? plan._id : plan.slug
-}
-
-/** 0 / false / empty mean "not included"; −1 and every other value do not. */
-export function isIncludedValue(value: PlanFeatureValue | undefined): boolean {
-	return !NOT_INCLUDED_VALUES.has(value)
 }
 
 /**
@@ -169,7 +157,7 @@ export function featureHighlights(
 			feature,
 			value: ownFeatureValue(plan.featureValues, feature.featureId),
 		}))
-		.filter(({ value }) => isIncludedValue(value))
+		.filter(({ value }) => isFeatureIncluded(value))
 		.filter(
 			({ feature, value }) =>
 				!parent ||

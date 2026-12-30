@@ -21,6 +21,7 @@ it("goes home after a deletion when the next workspace cannot be opened", async 
         onConfirm().then(confirmed, refused),
     }),
     useApiErrorPresenter: () => ({}),
+    useApiErrorMessage: () => () => "",
     useToast: () => ({ add: vi.fn() }),
     formatDate: () => "",
     useWorkspaceOverview: () => ({

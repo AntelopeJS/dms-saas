@@ -247,9 +247,8 @@ export class TenantSubscriptionModel extends BasicDataModel(
     return readSubscriptions(rows);
   }
 
-  async findByPlan(planId: string): Promise<TenantSubscription[]> {
-    const rows = await this.table.getAll(planId, "planId").run();
-    return readSubscriptions(rows);
+  findByPlan(planId: string): Promise<TenantSubscription[]> {
+    return this.getBy("planId", planId);
   }
 
   async countByPlan(planId: string): Promise<number> {
@@ -257,9 +256,8 @@ export class TenantSubscriptionModel extends BasicDataModel(
   }
 
   /** The subscriptions whose deferred plan change lands on `planId`. */
-  async findByPendingPlan(planId: string): Promise<TenantSubscription[]> {
-    const rows = await this.table.getAll(planId, "pendingPlanId").run();
-    return readSubscriptions(rows);
+  findByPendingPlan(planId: string): Promise<TenantSubscription[]> {
+    return this.getBy("pendingPlanId", planId);
   }
 
   /**
@@ -282,18 +280,14 @@ export class TenantSubscriptionModel extends BasicDataModel(
     await this.update(subscriptionId, { refundRequestedAt: null });
   }
 
-  async findByStatus(
+  findByStatus(
     status: TenantSubscriptionStatus,
   ): Promise<TenantSubscription[]> {
-    const rows = await this.table.getAll(status, "status").run();
-    return readSubscriptions(rows);
+    return this.getBy("status", status);
   }
 
-  async findCancelledOrPastDue(): Promise<TenantSubscription[]> {
-    const rows = await this.table
-      .getAll([STATUS_CANCELLED, STATUS_PAST_DUE], "status")
-      .run();
-    return readSubscriptions(rows);
+  findCancelledOrPastDue(): Promise<TenantSubscription[]> {
+    return this.getBy("status", STATUS_CANCELLED, STATUS_PAST_DUE);
   }
 
   async findCancelledUpdatedBefore(

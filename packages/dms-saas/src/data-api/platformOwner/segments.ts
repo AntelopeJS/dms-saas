@@ -34,7 +34,6 @@ import {
 import { composed } from "../../i18n/composed-text";
 import { MS_PER_DAY, SegmentConditionsType } from "../../utils";
 
-const SEGMENTS_API_BASE = "/api/saas/segments";
 const CHANGE_WINDOW_DAYS = 7;
 const ISO_DAY_LENGTH = 10;
 /** Column sizes: the visible columns fit a 1440px screen without scrolling, scrollbar included. */
@@ -185,9 +184,7 @@ export class segmentsDataAPI extends DataController(
   @Listable()
   @Column({
     name: "$saas.segments.column.rules",
-    type: new SegmentConditionsType({
-      fieldsCatalogUrl: `${SEGMENTS_API_BASE}/fields`,
-    }),
+    type: new SegmentConditionsType(),
     cellWrap: true,
     size: RULES_COLUMN_SIZE,
   })

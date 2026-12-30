@@ -44,42 +44,40 @@ const STRIPE_INVOICES_FETCH_LIMIT = 100;
 const FULL_REFUND_MODE = "full";
 const CANCELLED_STATUS = "cancelled";
 
-const REASON_NOT_ENABLED = "not_enabled";
-const REASON_NO_SUBSCRIPTION = "no_subscription";
-const REASON_ALREADY_PROCESSED = "already_processed";
-const REASON_NO_INVOICE = "no_invoice";
-const REASON_WINDOW_EXPIRED = "window_expired";
+type RefundRefusalReason =
+  | "not_enabled"
+  | "no_subscription"
+  | "already_processed"
+  | "no_invoice"
+  | "window_expired";
 
 interface RefundErrorMapping {
   code: number;
   message: string;
 }
 
-const REASON_TO_ERROR = new Map<string, RefundErrorMapping>([
-  [
-    REASON_NOT_ENABLED,
-    { code: HTTP_FORBIDDEN, message: "saas.errors.refund.not_enabled" },
-  ],
-  [
-    REASON_NO_SUBSCRIPTION,
-    {
-      code: HTTP_BAD_REQUEST,
-      message: "saas.errors.workspace.no_active_subscription",
-    },
-  ],
-  [
-    REASON_ALREADY_PROCESSED,
-    { code: HTTP_CONFLICT, message: "saas.errors.refund.already_processed" },
-  ],
-  [
-    REASON_NO_INVOICE,
-    { code: HTTP_NOT_FOUND, message: "saas.errors.invoice.no_paid_found" },
-  ],
-  [
-    REASON_WINDOW_EXPIRED,
-    { code: HTTP_FORBIDDEN, message: "saas.errors.refund.window_expired" },
-  ],
-]);
+const REASON_TO_ERROR: Record<RefundRefusalReason, RefundErrorMapping> = {
+  not_enabled: {
+    code: HTTP_FORBIDDEN,
+    message: "saas.errors.refund.not_enabled",
+  },
+  no_subscription: {
+    code: HTTP_BAD_REQUEST,
+    message: "saas.errors.workspace.no_active_subscription",
+  },
+  already_processed: {
+    code: HTTP_CONFLICT,
+    message: "saas.errors.refund.already_processed",
+  },
+  no_invoice: {
+    code: HTTP_NOT_FOUND,
+    message: "saas.errors.invoice.no_paid_found",
+  },
+  window_expired: {
+    code: HTTP_FORBIDDEN,
+    message: "saas.errors.refund.window_expired",
+  },
+};
 
 interface EligibleInvoice {
   id: string;
@@ -92,9 +90,7 @@ interface EligibleInvoice {
   currency: string | null;
 }
 
-export interface RefundEligibility {
-  eligible: boolean;
-  reason: string | null;
+interface RefundEligibilityBase {
   windowDays: number;
   mode: string | null;
   /** The first paid invoice, also when its window is over. */
@@ -112,6 +108,10 @@ export interface RefundEligibility {
    */
   endedAt?: number | null;
 }
+
+export type RefundEligibility =
+  | (RefundEligibilityBase & { eligible: true; reason: null })
+  | (RefundEligibilityBase & { eligible: false; reason: RefundRefusalReason });
 
 /** What the money-back guarantee card shows, eligible or not. */
 export interface RefundEligibilityResponse {
@@ -289,22 +289,22 @@ async function resolveRefundEligibility(
   const mode = settings.moneyBackGuaranteeMode;
   const base = { windowDays, mode, invoice: null, payments: [], history: [] };
   if (!settings.moneyBackGuaranteeEnabled) {
-    return { eligible: false, reason: REASON_NOT_ENABLED, ...base };
+    return { eligible: false, reason: "not_enabled", ...base };
   }
   if (!subscription?.stripeCustomerId || !subscription.stripeSubscriptionId) {
-    return { eligible: false, reason: REASON_NO_SUBSCRIPTION, ...base };
+    return { eligible: false, reason: "no_subscription", ...base };
   }
   if (subscription.refundRequestedAt) {
-    return { eligible: false, reason: REASON_ALREADY_PROCESSED, ...base };
+    return { eligible: false, reason: "already_processed", ...base };
   }
   const paidInvoices = await listPaidInvoices(subscription.stripeCustomerId);
   const stripeInvoice = firstChargedInvoice(paidInvoices);
   if (!stripeInvoice?.id || !stripeInvoice.created) {
-    return { eligible: false, reason: REASON_NO_INVOICE, ...base };
+    return { eligible: false, reason: "no_invoice", ...base };
   }
   const invoice = toEligibleInvoice(stripeInvoice);
   if (!isWithinWindow(invoice.created, windowDays)) {
-    return { ...base, eligible: false, reason: REASON_WINDOW_EXPIRED, invoice };
+    return { ...base, eligible: false, reason: "window_expired", invoice };
   }
   const payments = chargedInvoicesInWindow(paidInvoices, windowDays).map(
     toEligibleInvoice,
@@ -457,14 +457,10 @@ export class SaasBillingSelfRefundController extends Controller(
     const settings = await loadBillingSettings(billingSettingsModel);
     const subscription = await tenantSubscriptionModel.findOne();
     const eligibility = await resolveRefundEligibility(settings, subscription);
-    const error = eligibility.eligible
-      ? null
-      : REASON_TO_ERROR.get(eligibility.reason ?? "");
-    assert(
-      eligibility.eligible,
-      error?.code ?? HTTP_BAD_REQUEST,
-      error?.message ?? "saas.errors.refund.not_eligible",
-    );
+    if (!eligibility.eligible) {
+      const error = REASON_TO_ERROR[eligibility.reason];
+      assert(false, error.code, error.message);
+    }
     assert(
       eligibility.invoice && subscription?.stripeSubscriptionId,
       HTTP_BAD_REQUEST,

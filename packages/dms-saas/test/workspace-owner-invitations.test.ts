@@ -42,9 +42,7 @@ const TOKEN = new RegExp(`^.{${INVITE_TOKEN_LENGTH}}$`);
 const BACKGROUND_SEND_BOUND_MS = 500;
 
 function invitationsController(): SaasWorkspaceInvitationsController {
-  const controller = new SaasWorkspaceInvitationsController();
-  controller.tenantModel = GetModel(TenantModel);
-  return controller;
+  return new SaasWorkspaceInvitationsController();
 }
 
 async function storedInvite(tenantId: string): Promise<UserInvite> {

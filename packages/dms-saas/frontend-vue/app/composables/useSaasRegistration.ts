@@ -18,10 +18,12 @@ import {
 	registrationLandingPath,
 	useSaasRegistrationPlan,
 } from './useSaasRegistrationPlan'
+import { REGISTRATION_LOAD_ERROR_KEY } from '../build/public/registration-errors'
 import {
-	REGISTRATION_CARD_REQUIRED_KEY,
-	REGISTRATION_LOAD_ERROR_KEY,
-} from '../build/public/registration-errors'
+	SETUP_INTENT_ENDPOINT,
+	type SetupIntentResponse,
+	useRegistrationCard,
+} from '../build/public/useRegistrationCard'
 import {
 	isRegistrationClosedBy,
 	missingRegistrationFields,
@@ -94,11 +96,6 @@ interface RegistrationResult {
 	tenantId: string
 }
 
-interface SetupIntentResponse {
-	clientSecret: string | null
-}
-
-const SETUP_INTENT_ENDPOINT = '/api/saas/register/setup-intent'
 const REGISTER_ENDPOINT = '/api/saas/register'
 const DEFAULT_PAYMENT_ELEMENT_ID = 'dms-saas-register-payment-element'
 const DEFAULT_WORKSPACE_NAME_KEY = 'saas.public.register.default_workspace_name'
@@ -122,77 +119,6 @@ function createRegistrationState() {
 }
 
 type RegistrationState = ReturnType<typeof createRegistrationState>
-
-interface RegistrationCardContext {
-	state: RegistrationState
-	paymentElementId: string
-	stripePublishableKey: string | undefined
-}
-
-/**
- * The card field's Stripe wiring. A setup intent is not a `useApiData` read:
- * each call creates one, whose client secret is the card form's alone, never
- * cached nor shared. A refusal after the card was confirmed leaves its
- * SetupIntent spent, so `renewCard` puts a fresh one behind the field: the next
- * card would otherwise be refused by Stripe with a bare processing error.
- */
-function useRegistrationCard(context: RegistrationCardContext) {
-	const { $authFetch } = useAuthFetch()
-	const errors = useApiErrorPresenter()
-	const { form, serverFieldErrors, errorMessage } = context.state
-	const stripeHandle = ref<ReturnType<typeof useStripePaymentElement> | null>(
-		null,
-	)
-	const isPaymentReady = computed(() => stripeHandle.value !== null)
-
-	async function createSetupIntent(): Promise<string | undefined> {
-		const setup = await $authFetch<SetupIntentResponse>(SETUP_INTENT_ENDPOINT)
-		return setup.clientSecret || undefined
-	}
-
-	async function mountPaymentElement(): Promise<void> {
-		const publishableKey = context.stripePublishableKey
-		if (!publishableKey) return
-		const clientSecret = await createSetupIntent()
-		if (!clientSecret) return
-		const handle = useStripePaymentElement({
-			publishableKey,
-			clientSecret,
-			containerId: context.paymentElementId,
-			billingEmail: () => form.email,
-		})
-		await handle.ready
-		stripeHandle.value = handle
-	}
-
-	async function confirmPaymentMethod(): Promise<string | null> {
-		const confirmation = await stripeHandle.value?.confirmAndGetPaymentMethod()
-		if (confirmation?.paymentMethodId) return confirmation.paymentMethodId
-		serverFieldErrors.value = {
-			...serverFieldErrors.value,
-			card: confirmation?.error?.message ?? REGISTRATION_CARD_REQUIRED_KEY,
-		}
-		return null
-	}
-
-	async function renewCard(): Promise<void> {
-		try {
-			const clientSecret = await createSetupIntent()
-			if (clientSecret) await stripeHandle.value?.renew(clientSecret)
-		} catch (error) {
-			errorMessage.value =
-				errors.resolveError(error, { fallbackKey: REGISTRATION_LOAD_ERROR_KEY })
-					?.message ?? ''
-		}
-	}
-
-	return {
-		isPaymentReady,
-		mountPaymentElement,
-		confirmPaymentMethod,
-		renewCard,
-	}
-}
 
 interface RegistrationValidationContext {
 	state: RegistrationState
@@ -282,7 +208,7 @@ interface RegistrationSubmitContext {
  */
 function useRegistrationSubmit(context: RegistrationSubmitContext) {
 	const { $authFetch } = useAuthFetch()
-	const errors = useApiErrorPresenter()
+	const errorMessageOf = useApiErrorMessage()
 	const { $i18n } = useDmsApp()
 	const {
 		form,
@@ -348,9 +274,7 @@ function useRegistrationSubmit(context: RegistrationSubmitContext) {
 			if (key && field) {
 				serverFieldErrors.value = { ...serverFieldErrors.value, [field]: key }
 			} else {
-				errorMessage.value =
-					errors.resolveError(error, { fallbackKey: SUBMIT_ERROR_KEY })
-						?.message ?? ''
+				errorMessage.value = errorMessageOf(error, SUBMIT_ERROR_KEY)
 			}
 			if (paymentMethodId) await context.card.renewCard()
 			return null
@@ -401,7 +325,8 @@ function useRegistrationSubmit(context: RegistrationSubmitContext) {
  * @returns Bindable form state, card policy, plan, submission action and status
  */
 export function useSaasRegistration(options: UseSaasRegistrationOptions = {}) {
-	const errors = useApiErrorPresenter()
+	const { $authFetch } = useAuthFetch()
+	const errorMessageOf = useApiErrorMessage()
 	const config = useDmsRuntimeConfig()
 	const route = useDmsRoute()
 
@@ -427,9 +352,20 @@ export function useSaasRegistration(options: UseSaasRegistrationOptions = {}) {
 		isPaymentStepShown(paymentMethodPolicy.value, form.skipsPaymentMethod),
 	)
 	const card = useRegistrationCard({
-		state,
 		paymentElementId,
 		stripePublishableKey: saasConfig?.stripePublishableKey,
+		fetchSetupIntent: () =>
+			$authFetch<SetupIntentResponse>(SETUP_INTENT_ENDPOINT),
+		billingEmail: () => form.email,
+		onCardError: (message) => {
+			state.serverFieldErrors.value = {
+				...state.serverFieldErrors.value,
+				card: message,
+			}
+		},
+		onLoadError: (message) => {
+			errorMessage.value = message
+		},
 	})
 	const passwordStrength = usePasswordStrength(toRef(form, 'password'))
 	const validation = useRegistrationValidation({
@@ -459,9 +395,7 @@ export function useSaasRegistration(options: UseSaasRegistrationOptions = {}) {
 		try {
 			await card.mountPaymentElement()
 		} catch (error) {
-			errorMessage.value =
-				errors.resolveError(error, { fallbackKey: REGISTRATION_LOAD_ERROR_KEY })
-					?.message ?? ''
+			errorMessage.value = errorMessageOf(error, REGISTRATION_LOAD_ERROR_KEY)
 		} finally {
 			isLoading.value = false
 		}

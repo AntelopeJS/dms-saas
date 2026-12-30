@@ -54,9 +54,7 @@ const SECTIONS: FormSection[] = [
     fields: [
       {
         id: "conditions",
-        type: new SegmentConditionsType({
-          fieldsCatalogUrl: `${SEGMENTS_API}/fields`,
-        }),
+        type: new SegmentConditionsType(),
       },
     ],
   },

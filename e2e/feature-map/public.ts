@@ -65,6 +65,7 @@ export const covers = [
   "packages/dms-saas/frontend-vue/app/build/public/PricingFaq.vue",
   "packages/dms-saas/frontend-vue/app/build/public/PublicStage.vue",
   "packages/dms-saas/frontend-vue/app/build/public/usePublicFetch.ts",
+  "packages/dms-saas/frontend-vue/app/build/public/useRegistrationCard.ts",
   "packages/dms-saas/frontend-vue/app/build/public/legal.ts",
   "packages/dms-saas/frontend-vue/app/build/public/legal-html.ts",
   "packages/dms-saas/frontend-vue/app/build/public/routes.ts",

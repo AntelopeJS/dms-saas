@@ -24,6 +24,7 @@ beforeEach(() => {
     useMoneyFormat: () => ({ formatMinorUnits: String }),
     useDmsRoute: () => ({ query: {} }),
     useApiErrorPresenter: () => ({}),
+    useApiErrorMessage: () => () => "",
     useDmsRuntimeConfig: () => ({ public: { dms: { baseURL: "" } } }),
     $fetch: {
       create: () => async () => ({

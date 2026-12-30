@@ -27,7 +27,6 @@ import {
   requireInvoiceId,
 } from "./payload-shapes";
 import { currencyMinorDigits, fromMinorUnits } from "../utils/money";
-import { isString } from "../utils/primitive-guards";
 
 export const ACTIVE_STATUS = "active" satisfies TenantSubscriptionStatus;
 export const TRIALING_STATUS = "trialing" satisfies TenantSubscriptionStatus;
@@ -161,14 +160,6 @@ export async function readReportedSubscription(
 export function formatAmount(amountMinor: number, currency: string): string {
   const amount = fromMinorUnits(amountMinor, currency);
   return `${amount.toFixed(currencyMinorDigits(currency))} ${currency.toUpperCase()}`;
-}
-
-/** A Stripe reference: the id, or the object when the request expanded it. */
-type ExpandableReference = string | { id: string } | null | undefined;
-
-export function asCustomerId(field: ExpandableReference): string | null {
-  if (isString(field)) return field;
-  return null;
 }
 
 export const INVOICE_LINES_PAGE_SIZE = 100;
@@ -338,6 +329,7 @@ export interface MirroredInvoice {
   invoice: Stripe.Invoice;
   customerId: string;
   tenantId: string;
+  isCurrent: boolean;
 }
 
 export interface MirroredCreditNote {
@@ -352,13 +344,16 @@ export async function mirrorInvoiceFromEvent(
   event:
     | Stripe.InvoiceCreatedEvent
     | Stripe.InvoiceFinalizedEvent
-    | Stripe.InvoiceMarkedUncollectibleEvent,
+    | Stripe.InvoiceMarkedUncollectibleEvent
+    | Stripe.InvoiceVoidedEvent
+    | Stripe.InvoicePaymentFailedEvent
+    | Stripe.InvoicePaidEvent,
 ): Promise<MirroredInvoice | null> {
   const invoice = event.data.object;
-  const customerId = asCustomerId(invoice.customer);
+  const customerId = readStripeId(invoice.customer);
   if (!customerId) return null;
   const tenant = await findTenantByCustomerId(customerId);
   if (!tenant) return null;
-  await upsertInvoice(invoice, tenant._id);
-  return { invoice, customerId, tenantId: tenant._id };
+  const isCurrent = await upsertInvoice(invoice, tenant._id);
+  return { invoice, customerId, tenantId: tenant._id, isCurrent };
 }

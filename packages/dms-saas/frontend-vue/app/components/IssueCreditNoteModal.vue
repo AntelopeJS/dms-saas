@@ -34,6 +34,7 @@ const toast = useToast()
 const { confirm } = useConfirm()
 const { $authFetch } = useAuthFetch()
 const errors = useApiErrorPresenter()
+const errorMessageOf = useApiErrorMessage()
 
 const preview = ref<CreditNotePreview | null>(null)
 const isLoading = ref(true)
@@ -62,9 +63,7 @@ async function load(): Promise<void> {
 		preview.value = await previewRead.read()
 		draft.reset(preview.value)
 	} catch (error) {
-		loadError.value =
-			errors.resolveError(error, { fallbackKey: `${TEXT}.load_failed` })
-				?.message ?? ''
+		loadError.value = errorMessageOf(error, `${TEXT}.load_failed`)
 	} finally {
 		isLoading.value = false
 	}

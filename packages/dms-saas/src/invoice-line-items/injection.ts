@@ -16,6 +16,7 @@ import {
   requireInvoiceId,
 } from "../stripe/payload-shapes";
 import { TenantSubscriptionModel } from "../db";
+import { fromStripeSeconds, toStripeSeconds } from "../utils/time";
 import { clipInvoiceUsageWindow } from "./billing-window";
 
 /** Stripe metadata key carrying the `<provider id>:<key>` of a usage line. */
@@ -29,7 +30,6 @@ const CYCLE_RENEWAL_BILLING_REASON = "subscription_cycle";
 const DRAFT_INVOICE_STATUS = "draft";
 const CREATE_ATTEMPTS = 3;
 const RETRY_DELAY_MS = 250;
-const MS_PER_SECOND = 1000;
 const LOG_PREFIX = "[dms-saas:invoice-line-items]";
 
 const REPORTED_SKIP_REASONS = new Set<SkippedLineItemReason>([
@@ -52,14 +52,6 @@ export function canInjectIntoInvoice(invoice: Stripe.Invoice): boolean {
   return false;
 }
 
-function stripeSecondsToDate(seconds: number): Date {
-  return new Date(seconds * MS_PER_SECOND);
-}
-
-function toStripeSeconds(date: Date): number {
-  return Math.floor(date.getTime() / MS_PER_SECOND);
-}
-
 /** The clipped paid-usage window of an invoice, or null when nothing is billable. */
 export async function buildInjectionTarget(
   invoice: Stripe.Invoice,
@@ -75,8 +67,8 @@ export async function buildInjectionTarget(
       tenantId,
       invoiceId: requireInvoiceId(invoice),
       currency: invoice.currency,
-      periodStart: stripeSecondsToDate(invoice.period_start),
-      periodEnd: stripeSecondsToDate(invoice.period_end),
+      periodStart: fromStripeSeconds(invoice.period_start),
+      periodEnd: fromStripeSeconds(invoice.period_end),
     },
     subscription,
     readInvoiceSubscriptionId(invoice),

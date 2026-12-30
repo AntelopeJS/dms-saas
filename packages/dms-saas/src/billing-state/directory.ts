@@ -9,6 +9,7 @@ import {
 } from "@antelopejs/interface-dms/db";
 import { type User, UserModel } from "@antelopejs/interface-dms/auth/db";
 import {
+  type BillingSettings,
   type BillingState,
   type Invoice,
   InvoiceModel,
@@ -30,9 +31,10 @@ import {
 } from "../metrics/normalised-mrr";
 import {
   getSeatUsage,
+  loadPlan,
   loadSeatCounts,
   type SeatCounts,
-} from "../plans/seat-capacity";
+} from "../plans";
 import { getRowInstance, INSTANCE_FIELD } from "../utils/row-instance";
 import { MS_PER_DAY } from "../utils/time";
 import { newestByWorkspace } from "../utils/workspace-records";
@@ -65,10 +67,28 @@ export interface DirectoryOwner {
 }
 
 /** Billing rules that date a past-due suspension and a data deletion. */
-interface DirectoryPolicy {
+export interface DirectoryPolicy {
   /** Days from past due to automatic suspension; null when it is off. */
   autoSuspendDelayDays: number | null;
   retentionDays: number;
+}
+
+export function toDirectoryPolicy(settings: BillingSettings): DirectoryPolicy {
+  return {
+    autoSuspendDelayDays: settings.autoSuspendEnabled
+      ? settings.autoSuspendDelayDays
+      : null,
+    retentionDays: settings.dataRetentionDaysAfterCancellation,
+  };
+}
+
+/** When a past-due workspace automatically suspends under `policy`, or null. */
+export function autoSuspendAt(
+  pastDueSince: Date | null | undefined,
+  policy: Pick<DirectoryPolicy, "autoSuspendDelayDays">,
+): Date | null {
+  if (!pastDueSince || policy.autoSuspendDelayDays === null) return null;
+  return addDays(pastDueSince, policy.autoSuspendDelayDays);
 }
 
 /** Everything one directory row is derived from. */
@@ -144,12 +164,7 @@ const RENEWAL_BY_STATE: Record<
     datedBy("trial_ends", subscription?.currentPeriodEnd),
   free: ({ subscription }) => datedBy("free_until", subscription?.freeUntil),
   past_due: ({ subscription, policy }) =>
-    policy.autoSuspendDelayDays === null
-      ? null
-      : datedBy(
-          "suspends",
-          addDays(subscription?.pastDueSince, policy.autoSuspendDelayDays),
-        ),
+    datedBy("suspends", autoSuspendAt(subscription?.pastDueSince, policy)),
   suspended: ({ stateSince }) => datedBy("suspended", stateSince),
   pending_payment: ({ stateSince }) => datedBy("awaiting_payment", stateSince),
   cancelled: ({ subscription, policy }) =>
@@ -362,14 +377,8 @@ export async function loadDirectoryOwner(
 }
 
 /** The billing rules the directory dates its renewals with. */
-async function loadDirectoryPolicy(): Promise<DirectoryPolicy> {
-  const settings = await loadBillingSettings();
-  return {
-    autoSuspendDelayDays: settings.autoSuspendEnabled
-      ? settings.autoSuspendDelayDays
-      : null,
-    retentionDays: settings.dataRetentionDaysAfterCancellation,
-  };
+export async function loadDirectoryPolicy(): Promise<DirectoryPolicy> {
+  return toDirectoryPolicy(await loadBillingSettings());
 }
 
 /** Reads what the directory row of a workspace is derived from, and derives it. */
@@ -381,9 +390,7 @@ export async function loadWorkspaceDirectoryFields(
   const { billingState, subscription, existing } = billing;
   const now = new Date();
   const [plan, seats, owner, policy, paid] = await Promise.all([
-    subscription?.planId
-      ? GetModel(PlanModel).get(subscription.planId)
-      : undefined,
+    loadPlan(subscription?.planId),
     getSeatUsage(tenantId, departures.inviteeEmail, departures.userIds),
     loadDirectoryOwner(tenantId, now, departures),
     loadDirectoryPolicy(),
@@ -393,7 +400,7 @@ export async function loadWorkspaceDirectoryFields(
   ]);
   return buildWorkspaceDirectoryFields({
     ...billing,
-    plan: plan ?? null,
+    plan,
     seats,
     owner,
     policy,

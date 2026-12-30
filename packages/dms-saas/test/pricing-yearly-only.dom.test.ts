@@ -16,6 +16,7 @@ it("lists a catalogue sold by the year only when the page renders with its data"
   const globals = {
     useI18n: () => ({ t: (key: string) => key }),
     useApiErrorPresenter: () => ({}),
+    useApiErrorMessage: () => () => "",
     useDmsRuntimeConfig: () => ({ public: { dmsSaas: {} } }),
     usePublicPricing: () => ({
       data: ref({ plans: [yearly], features: [], rules: {} }),

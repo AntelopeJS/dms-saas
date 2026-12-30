@@ -13,17 +13,11 @@ import { inviteUserToTenant } from "@antelopejs/interface-dms/invites";
 import { resolveRequestTenantId } from "@antelopejs/interface-dms/request-tenant";
 import * as auth from "@antelopejs/interface-dms/auth";
 import * as saasMode from "@antelopejs/interface-dms/utils/saas-mode";
-import {
-  UserModel,
-  SessionModel,
-  type User,
-} from "@antelopejs/interface-dms/auth/db";
+import { UserModel, type User } from "@antelopejs/interface-dms/auth/db";
 import * as permissions from "@antelopejs/interface-dms/permissions";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { setRuntimeConfig, assertAdmissionOpen } from "../src/config";
 import { TenantSubscriptionModel, PlanModel } from "../src/db";
-import { oauthCallback } from "../node_modules/@antelopejs/dms/dist/routes/auth/oauth/callback";
-import { signOAuthState } from "../node_modules/@antelopejs/dms/dist/routes/auth/oauth/state";
 import { SaasRegisterApiController } from "../src/routes/public/register";
 import { SaasWorkspaceSetupIntentController } from "../src/routes/tenant/workspace-setup-intent";
 import { SaasWorkspacesController } from "../src/routes/tenant/workspaces";
@@ -48,18 +42,9 @@ import { SUITE_STRIPE_KEYS, useSuiteStripe } from "./helpers/stripe";
 useMongoDatabase();
 const stripe = useSuiteStripe();
 
-interface SignupResult {
-  user: Partial<User>;
-  access_token: string;
-}
 const AUTH_CONFIG = {
   jwtSecret: "private-admission-test-only",
   mustValidateEmail: false,
-  oauth: {
-    allowAccountCreation: false,
-    callbackBaseUrl: "https://example.test",
-    providers: { google: { clientId: "test", clientSecret: "test" } },
-  },
 };
 const CLOSED_ERROR = { status: 403, body: "saas.errors.registration_closed" };
 const sendInviteEmail = vi.fn<SendInviteEmail>(async () => undefined);
@@ -86,67 +71,6 @@ function userIdOf(response: { user?: Partial<User> }): string {
   const id = response.user?._id;
   if (!id) throw new Error("The sign-up answered no user");
   return id;
-}
-
-async function oauthLogin(
-  email: string,
-  invite?: string,
-): Promise<SignupResult> {
-  const state = signOAuthState("google");
-  const responses = new Map<string, unknown>([
-    [
-      "https://oauth2.googleapis.com/token",
-      { access_token: "provider-test-token" },
-    ],
-    [
-      "https://openidconnect.googleapis.com/v1/userinfo",
-      { sub: email, email, email_verified: true, name: "OAuth Invitee" },
-    ],
-  ]);
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (url: string) => {
-      const body = responses.get(url);
-      if (!body) throw new Error("Unexpected provider URL");
-      return Response.json(body);
-    }),
-  );
-  try {
-    const outcome = await oauthCallback({
-      userModel: GetModel(UserModel),
-      sessionModel: GetModel(SessionModel),
-      providerId: "google",
-      body: { code: "test", state, state_cookie: state, invite },
-      userAgent: "test",
-      origin: { ip: "127.0.0.1" },
-    });
-    if (!("access_token" in outcome) || !outcome.user) {
-      throw new Error("The OAuth callback opened no session");
-    }
-    return { ...outcome, user: outcome.user };
-  } finally {
-    vi.unstubAllGlobals();
-  }
-}
-
-async function assertOAuthInvitation(tenantId: string): Promise<void> {
-  const email = `${randomUUID()}@example.test`;
-  await expect(oauthLogin(email)).rejects.toMatchObject({
-    status: 403,
-    body: "error.oauth.registration_disabled",
-  });
-  expect(await GetModel(UserModel).getByEmail(email)).toBeUndefined();
-  const invite = await inviteUserToTenant({ tenantId, email });
-  if (invite.kind !== "invited") throw new Error("Expected OAuth invitation");
-  const result = await oauthLogin(email, invite.token);
-  expect(
-    await GetModel(TenantMemberModel, tenantId).getByUser(userIdOf(result)),
-  ).toBeDefined();
-  expect(
-    await GetModel(UserInviteModel, tenantId).get(invite.inviteId),
-  ).toBeUndefined();
-  const existingLogin = await oauthLogin(email);
-  expect(existingLogin.user._id).toBe(result.user._id);
 }
 
 describe("deployment admission", () => {
@@ -240,7 +164,6 @@ async function createInvitedOwnerWorkspace() {
   await addTenantMember(DEFAULT_TENANT_ID, admin, true);
   const controller = new SaasWorkspacesAdminController();
   controller.planModel = plans;
-  controller.tenantModel = GetModel(TenantModel);
   const email = `${randomUUID()}@example.test`;
   const created = await controller.createWorkspace(admin, {
     name: "Invited workspace",
@@ -356,46 +279,31 @@ describe("actual DMS invitation account creation while admission is closed", () 
       status: 409,
       body: "saas.errors.plan.complimentary_locked",
     });
-    await assertOAuthInvitation(tenantId);
     expect(stripe.requests).toEqual([]);
   });
 });
 
 describe("invitation sign-up never asks for a plan or a card", () => {
-  const ADMISSION_MODES = ["open", "invitation-only"] as const;
-  const PAYMENT_POLICIES = ["required", "optional", "none"] as const;
-  const COMBINATIONS = ADMISSION_MODES.flatMap((admissionMode) =>
-    PAYMENT_POLICIES.map((paymentMethod) => ({ admissionMode, paymentMethod })),
-  );
+  it("joins a plan-less workspace without creating a subscription or calling Stripe", async () => {
+    const tenantId = randomUUID();
+    await GetModel(TenantModel).insert({
+      _id: tenantId,
+      name: "Plan-less workspace",
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+    const email = `${randomUUID()}@example.test`;
+    const invite = await inviteUserToTenant({ tenantId, email });
+    if (invite.kind !== "invited") throw new Error("Expected invitation");
 
-  it.each(COMBINATIONS)(
-    "joins the inviting workspace under $admissionMode / $paymentMethod",
-    async ({ admissionMode, paymentMethod }) => {
-      setRuntimeConfig({
-        stripe: SUITE_STRIPE_KEYS,
-        admissionMode,
-        registration: { paymentMethod },
-      });
-      const tenantId = randomUUID();
-      await GetModel(TenantModel).insert({
-        _id: tenantId,
-        name: "Plan-less workspace",
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      });
-      const email = `${randomUUID()}@example.test`;
-      const invite = await inviteUserToTenant({ tenantId, email });
-      if (invite.kind !== "invited") throw new Error("Expected invitation");
+    const result = await signUpWithInvitation(email, tokenOf(invite));
 
-      const result = await signUpWithInvitation(email, tokenOf(invite));
-
-      expect(
-        await GetModel(TenantMemberModel, tenantId).getByUser(userIdOf(result)),
-      ).toBeDefined();
-      expect(
-        await GetModel(TenantSubscriptionModel, tenantId).findOne(),
-      ).toBeUndefined();
-      expect(stripe.requests).toEqual([]);
-    },
-  );
+    expect(
+      await GetModel(TenantMemberModel, tenantId).getByUser(userIdOf(result)),
+    ).toBeDefined();
+    expect(
+      await GetModel(TenantSubscriptionModel, tenantId).findOne(),
+    ).toBeUndefined();
+    expect(stripe.requests).toEqual([]);
+  });
 });

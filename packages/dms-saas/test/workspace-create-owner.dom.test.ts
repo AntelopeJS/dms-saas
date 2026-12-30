@@ -66,6 +66,7 @@ beforeEach(() => {
     "useApiErrorPresenter",
   ])
     vi.stubGlobal(name, () => ({}));
+  vi.stubGlobal("useApiErrorMessage", () => () => "");
 });
 
 afterEach(() => {

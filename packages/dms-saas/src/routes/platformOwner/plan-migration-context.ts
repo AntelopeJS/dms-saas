@@ -12,7 +12,7 @@ import {
 } from "../../db";
 import { workspaceNames } from "../../metrics/activity-sources";
 import { findPlanByPrice } from "../../plan-changes/applied-upgrade";
-import { localizeFeature } from "../../plans";
+import { loadPlan, localizeFeature } from "../../plans";
 import type { FeatureNames } from "../../plans/migration-blocks";
 import {
   type MigrationDetailContext,
@@ -232,9 +232,7 @@ export async function readStripe(
     TenantSubscriptionModel,
     tenantId,
   ).findOne();
-  const dmsPlan = subscription?.planId
-    ? await GetModel(PlanModel).get(subscription.planId)
-    : undefined;
+  const dmsPlan = (await loadPlan(subscription?.planId)) ?? undefined;
   const subscriptionId = subscription?.stripeSubscriptionId ?? null;
   const reading: StripeReading = {
     stripeSubscriptionId: subscriptionId,

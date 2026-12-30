@@ -48,7 +48,7 @@ const { $authFetch } = useAuthFetch()
 const { t, locale } = useI18n()
 const toast = useToast()
 const router = useDmsRouter()
-const errors = useApiErrorPresenter()
+const errorMessageOf = useApiErrorMessage()
 
 const plans = ref<PlanOption[]>([])
 const loadError = ref<string | null>(null)
@@ -164,9 +164,7 @@ async function loadPlans(): Promise<void> {
 		const all = await plansRead.read()
 		plans.value = all.filter((option) => option.isActive && !option.isDeleted)
 	} catch (error) {
-		loadError.value =
-			errors.resolveError(error, { fallbackKey: `${C}.load_error` })?.message ??
-			''
+		loadError.value = errorMessageOf(error, `${C}.load_error`)
 	} finally {
 		isLoading.value = false
 	}
@@ -239,8 +237,7 @@ async function submit(): Promise<void> {
 		notifyCreated(created)
 		props.onSuccessCallback?.()
 	} catch (error) {
-		submitError.value =
-			errors.resolveError(error, { fallbackKey: `${C}.error` })?.message ?? ''
+		submitError.value = errorMessageOf(error, `${C}.error`)
 	} finally {
 		isSubmitting.value = false
 	}

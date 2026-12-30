@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { isFeatureIncluded } from "../frontend-vue/app/build/plan-catalog";
 import {
   featureHighlights,
   findParentPlan,
-  isIncludedValue,
   paidIntervals,
   planReference,
   plansForInterval,
@@ -142,12 +142,16 @@ describe("plan cards", () => {
     ).toEqual(["apps", "storage"]);
   });
 
-  it("reads 0, false and empty as not included, −1 as unlimited", () => {
-    expect(isIncludedValue(0)).toBe(false);
-    expect(isIncludedValue(false)).toBe(false);
-    expect(isIncludedValue("")).toBe(false);
-    expect(isIncludedValue(-1)).toBe(true);
-    expect(isIncludedValue(true)).toBe(true);
+  it("reads 0, false, null, undefined and empty as not included, −1 and positive/text values as included", () => {
+    expect(isFeatureIncluded(0)).toBe(false);
+    expect(isFeatureIncluded(false)).toBe(false);
+    expect(isFeatureIncluded("")).toBe(false);
+    expect(isFeatureIncluded(null)).toBe(false);
+    expect(isFeatureIncluded(undefined)).toBe(false);
+    expect(isFeatureIncluded(-1)).toBe(true);
+    expect(isFeatureIncluded(5)).toBe(true);
+    expect(isFeatureIncluded(true)).toBe(true);
+    expect(isFeatureIncluded("24/7")).toBe(true);
   });
 
   it("puts main comparison rows before the detail rows", () => {

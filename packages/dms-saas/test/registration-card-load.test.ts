@@ -40,6 +40,8 @@ beforeEach(() => {
         message: options.fallbackKey,
       }),
     }),
+    useApiErrorMessage: () => (_error: Error, fallbackKey: string) =>
+      fallbackKey,
     usePasswordStrength: () => ref(0),
     $fetch: { create: () => async () => ({ paymentMethod: "required" }) },
   };

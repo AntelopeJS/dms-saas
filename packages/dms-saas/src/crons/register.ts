@@ -1,14 +1,15 @@
 import type { ScheduledTask } from "node-cron";
+import { recomputeAllTenantBillingStates } from "../billing-state";
+import { reconcileInvoiceLineInjections } from "../invoice-line-items";
+import { recomputeAllSegments } from "../utils";
 import { scheduleAutoSuspendPastDue } from "./auto-suspend-past-due";
 import { scheduleCleanupStripeWebhookEvents } from "./cleanup-stripe-webhook-events";
 import { scheduleExpireFreeWorkspaces } from "./expire-free-workspaces";
 import { scheduleHardDeleteCancelled } from "./hard-delete-cancelled";
 import { scheduleNotifyFreeWorkspacesEndingSoon } from "./notify-free-workspaces-ending-soon";
-import { scheduleRecomputeBillingState } from "./recompute-billing-state";
-import { scheduleRecomputeSegments } from "./recompute-segments";
-import { scheduleReconcileWorkspaceLifecycle } from "./reconcile-workspace-lifecycle";
 import { scheduleReconcileGuardedDowngrades } from "./reconcile-guarded-downgrades";
-import { scheduleReconcileInvoiceLineInjections } from "./reconcile-invoice-line-injections";
+import { scheduleReconcileWorkspaceLifecycle } from "./reconcile-workspace-lifecycle";
+import { scheduleCron } from "./schedule";
 
 export function registerSaasCrons(): ScheduledTask[] {
   return [
@@ -17,10 +18,18 @@ export function registerSaasCrons(): ScheduledTask[] {
     scheduleNotifyFreeWorkspacesEndingSoon(),
     scheduleHardDeleteCancelled(),
     scheduleCleanupStripeWebhookEvents(),
-    scheduleRecomputeSegments(),
-    scheduleRecomputeBillingState(),
+    scheduleCron("recompute-segments", "*/15 * * * *", recomputeAllSegments),
+    scheduleCron(
+      "recompute-billing-state",
+      "*/15 * * * *",
+      recomputeAllTenantBillingStates,
+    ),
     scheduleReconcileWorkspaceLifecycle(),
     scheduleReconcileGuardedDowngrades(),
-    scheduleReconcileInvoiceLineInjections(),
+    scheduleCron(
+      "reconcile-invoice-line-injections",
+      "*/5 * * * *",
+      reconcileInvoiceLineInjections,
+    ),
   ];
 }

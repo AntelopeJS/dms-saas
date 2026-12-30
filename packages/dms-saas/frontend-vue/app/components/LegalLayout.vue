@@ -45,7 +45,7 @@ const HEADING_LEVEL_OFFSET = 1
 const { t, locale } = useI18n()
 const route = useDmsRoute()
 const publicFetch = usePublicFetch()
-const errors = useApiErrorPresenter()
+const errorMessageOf = useApiErrorMessage()
 
 const payload = ref<LegalDocumentsPayload | null>(null)
 const isLoading = ref(true)
@@ -136,10 +136,7 @@ async function loadDocument(): Promise<void> {
 	try {
 		payload.value = await publicFetch<LegalDocumentsPayload>(LEGAL_ENDPOINT)
 	} catch (error) {
-		loadError.value =
-			errors.resolveError(error, {
-				fallbackKey: 'saas.public.legal.load_error',
-			})?.message ?? ''
+		loadError.value = errorMessageOf(error, 'saas.public.legal.load_error')
 	} finally {
 		isLoading.value = false
 	}

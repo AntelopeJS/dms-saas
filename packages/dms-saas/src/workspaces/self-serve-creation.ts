@@ -22,9 +22,9 @@ import {
   isFreePerCardPolicyActive,
   resolveFreeWorkspacesPerCard,
 } from "./free-workspaces-per-card";
+import type { CustomerBillingAddress } from "../stripe/customer-billing";
 import type {
   CardDetails,
-  WorkspaceAddressInput,
   WorkspaceBillingProfile,
 } from "./provisioning-types";
 import { isPlanOfferedTo } from "../plans/plan-audience";
@@ -34,7 +34,7 @@ const HTTP_BAD_REQUEST = 400;
 const NO_TRIAL_DAYS = 0;
 
 function assertBillingCountry(
-  address: WorkspaceAddressInput | undefined,
+  address: CustomerBillingAddress | undefined,
 ): void {
   assert(
     address?.country,

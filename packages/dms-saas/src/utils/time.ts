@@ -9,6 +9,14 @@ export function stripeSecondsToDate(
   return isNumber(seconds) ? new Date(seconds * MS_PER_SECOND) : null;
 }
 
+export function fromStripeSeconds(seconds: number): Date {
+  return new Date(seconds * MS_PER_SECOND);
+}
+
+export function toStripeSeconds(date: Date): number {
+  return Math.floor(new Date(date).getTime() / MS_PER_SECOND);
+}
+
 export function latestDate(
   ...dates: readonly (Date | null | undefined)[]
 ): Date | null {

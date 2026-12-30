@@ -124,7 +124,9 @@ export function isPlanFeatureValue(value: unknown): value is PlanFeatureValue {
 }
 
 /** Whether a resolved feature value reads as included (on, a limit, unlimited). */
-export function isFeatureIncluded(value: PlanFeatureValue): boolean {
+export function isFeatureIncluded(
+	value: PlanFeatureValue | undefined,
+): boolean {
 	if (isNumber(value)) return value === PLAN_UNLIMITED || value > OFF
 	if (isText(value)) return value.trim().length > 0
 	return value === true

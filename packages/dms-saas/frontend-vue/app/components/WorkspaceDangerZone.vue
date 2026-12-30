@@ -11,7 +11,7 @@ const KEYS = 'saas.workspace.general'
 const { t, locale } = useI18n()
 const { $authFetch } = useAuthFetch()
 const { confirm } = useConfirm()
-const errors = useApiErrorPresenter()
+const errorMessageOf = useApiErrorMessage()
 const toast = useToast()
 /**
  * The deletion asks for the name as it is now: a rename on this page reads
@@ -113,9 +113,7 @@ async function deleteWorkspace(view: WorkspaceOverview): Promise<void> {
 			body: { confirmName: view.name },
 		})
 	} catch (failure) {
-		const message =
-			errors.resolveError(failure, { fallbackKey: `${KEYS}.error.delete` })
-				?.message ?? ''
+		const message = errorMessageOf(failure, `${KEYS}.error.delete`)
 		if (readApiErrorKey(failure) === CONFIRMATION_MISMATCH) {
 			throw new ConfirmTextError(message)
 		}

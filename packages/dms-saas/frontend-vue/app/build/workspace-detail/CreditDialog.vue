@@ -28,7 +28,7 @@ const REASON_MAX_LENGTH = 350
 const { $authFetch } = useAuthFetch()
 const { t, locale } = useI18n()
 const toast = useToast()
-const errors = useApiErrorPresenter()
+const errorMessageOf = useApiErrorMessage()
 
 const options = ref<OperatorOptions | null>(null)
 const loadError = ref<string | null>(null)
@@ -87,9 +87,7 @@ async function load(): Promise<void> {
 	try {
 		options.value = await optionsRead.read()
 	} catch (error) {
-		loadError.value =
-			errors.resolveError(error, { fallbackKey: `${D}.load_error` })?.message ??
-			''
+		loadError.value = errorMessageOf(error, `${D}.load_error`)
 	}
 }
 
@@ -117,8 +115,7 @@ async function submit(): Promise<void> {
 		})
 		emit('done')
 	} catch (error) {
-		submitError.value =
-			errors.resolveError(error, { fallbackKey: `${D}.error` })?.message ?? ''
+		submitError.value = errorMessageOf(error, `${D}.error`)
 	} finally {
 		isSubmitting.value = false
 	}

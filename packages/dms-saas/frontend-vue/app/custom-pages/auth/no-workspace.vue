@@ -18,6 +18,12 @@ import {
 } from '../../build/public/routes'
 import { HOME_PATH } from '../../build/workspace-paths'
 import { usePublicFetch } from '../../build/public/usePublicFetch'
+import {
+	SETUP_INTENT_ENDPOINT,
+	type SetupIntentResponse,
+	useRegistrationCard,
+} from '../../build/public/useRegistrationCard'
+import { REGISTRATION_LOAD_ERROR_KEY } from '../../build/public/registration-errors'
 import { readDmsSaasPublicConfig } from '../../build/saas-public-config'
 
 interface OAuthProviderOption {
@@ -32,13 +38,8 @@ interface PendingRegistration {
 	provider: string | null
 }
 
-interface SetupIntentResponse {
-	clientSecret: string | null
-}
-
 type EntryFailure = 'session' | 'already_has_workspace' | 'entry'
 
-const SETUP_INTENT_ENDPOINT = '/api/saas/register/setup-intent'
 const PENDING_ENDPOINT = '/api/saas/register/pending'
 const PAYMENT_ELEMENT_ID = 'dms-saas-finalize-payment-element'
 const FALLBACK_PROVIDER_ICON = 'i-ph-shield-check'
@@ -52,7 +53,7 @@ const config = useDmsRuntimeConfig()
 const i18n = useI18n()
 const { t } = i18n
 const publicFetch = usePublicFetch()
-const errors = useApiErrorPresenter()
+const errorMessageOf = useApiErrorMessage()
 const saasConfig = readDmsSaasPublicConfig(config.public.dmsSaas)
 const oauthProviders = config.public.dms.oauthProviders ?? []
 const isRegistrationClosed = isRegistrationClosedBy(saasConfig)
@@ -98,9 +99,20 @@ const hasTriedSubmit = ref(false)
 const isSubmitting = ref(false)
 const errorMessage = ref<string | null>(null)
 const cardError = ref<string | null>(null)
-const stripeHandle = ref<ReturnType<typeof useStripePaymentElement> | null>(
-	null,
-)
+
+const card = useRegistrationCard({
+	paymentElementId: PAYMENT_ELEMENT_ID,
+	stripePublishableKey: saasConfig?.stripePublishableKey,
+	fetchSetupIntent: () =>
+		publicFetch<SetupIntentResponse>(SETUP_INTENT_ENDPOINT),
+	billingEmail: () => pending.value?.email ?? '',
+	onCardError: (message) => {
+		cardError.value = message
+	},
+	onLoadError: (message) => {
+		cardError.value = message
+	},
+})
 
 const isPaymentStepVisible = computed(() =>
 	isPaymentStepShown(paymentMethodPolicy.value, skipsPaymentMethod.value),
@@ -132,7 +144,7 @@ const identityTitle = computed(() => {
 const missingRequirement = computed(() =>
 	firstMissingRegistrationRequirement({
 		isPaymentRequired: isPaymentStepVisible.value,
-		isPaymentReady: stripeHandle.value !== null,
+		isPaymentReady: card.isPaymentReady.value,
 		hasAcceptedLegal: hasAcceptedLegal.value,
 	}),
 )
@@ -170,68 +182,27 @@ async function loadPendingRegistration(): Promise<void> {
 			readApiErrorKey(error) === ALREADY_HAS_WORKSPACE_KEY
 				? 'already_has_workspace'
 				: 'entry'
-		entryErrorMessage.value =
-			errors.resolveError(error, {
-				fallbackKey: 'saas.public.no_workspace.entry_failed.title',
-			})?.message ?? ''
+		entryErrorMessage.value = errorMessageOf(
+			error,
+			'saas.public.no_workspace.entry_failed.title',
+		)
 	} finally {
 		isEntryLoading.value = false
 	}
 }
 
-async function createSetupIntent(): Promise<string | undefined> {
-	const setup = await publicFetch<SetupIntentResponse>(SETUP_INTENT_ENDPOINT)
-	return setup.clientSecret || undefined
-}
-
 async function mountPaymentElement(): Promise<void> {
-	const publishableKey = saasConfig?.stripePublishableKey
-	if (!publishableKey || paymentMethodPolicy.value === 'none') return
+	if (paymentMethodPolicy.value === 'none') return
 	try {
-		const clientSecret = await createSetupIntent()
-		if (!clientSecret) return
-		const handle = useStripePaymentElement({
-			publishableKey,
-			clientSecret,
-			containerId: PAYMENT_ELEMENT_ID,
-			billingEmail: () => pending.value?.email ?? '',
-		})
-		await handle.ready
-		stripeHandle.value = handle
+		await card.mountPaymentElement()
 	} catch (error) {
-		cardError.value =
-			errors.resolveError(error, {
-				fallbackKey: 'saas.public.register.error.load',
-			})?.message ?? ''
-	}
-}
-
-/**
- * A refusal after the card was confirmed leaves its SetupIntent spent: the
- * next card must go through a fresh one, or Stripe refuses it with a bare
- * processing error.
- */
-async function renewCard(): Promise<void> {
-	try {
-		const clientSecret = await createSetupIntent()
-		if (clientSecret) await stripeHandle.value?.renew(clientSecret)
-	} catch (error) {
-		cardError.value =
-			errors.resolveError(error, {
-				fallbackKey: 'saas.public.register.error.load',
-			})?.message ?? ''
+		cardError.value = errorMessageOf(error, REGISTRATION_LOAD_ERROR_KEY)
 	}
 }
 
 /** The confirmed card, undefined when none is collected, null on failure. */
 async function confirmPaymentMethod(): Promise<string | undefined | null> {
-	if (!isPaymentStepVisible.value) return undefined
-	const confirmation = await stripeHandle.value?.confirmAndGetPaymentMethod()
-	if (confirmation?.paymentMethodId) return confirmation.paymentMethodId
-	cardError.value =
-		confirmation?.error?.message ??
-		t('saas.public.register.error.card_required')
-	return null
+	return isPaymentStepVisible.value ? card.confirmPaymentMethod() : undefined
 }
 
 function validate(): boolean {
@@ -270,11 +241,11 @@ async function submit(): Promise<void> {
 		rememberChosenPlan(null)
 		if (typeof window !== 'undefined') window.location.replace(destination)
 	} catch (error) {
-		errorMessage.value =
-			errors.resolveError(error, {
-				fallbackKey: 'saas.public.register.error.failed',
-			})?.message ?? ''
-		if (paymentMethodId) await renewCard()
+		errorMessage.value = errorMessageOf(
+			error,
+			'saas.public.register.error.failed',
+		)
+		if (paymentMethodId) await card.renewCard()
 	} finally {
 		isSubmitting.value = false
 	}

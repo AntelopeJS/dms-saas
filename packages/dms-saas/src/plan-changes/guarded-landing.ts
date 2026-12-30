@@ -9,6 +9,7 @@ import {
   PlanModel,
 } from "../db";
 import { validateGuardedPlanChange } from "../implementations/dms-saas/plan-changes";
+import { loadPlan } from "../plans";
 import { getStripeClient } from "../stripe/client";
 import { recomputeTenantBillingState } from "../billing-state";
 import { dispatchWorkspaceLifecycle } from "../operator-actions/lifecycle-outbox";
@@ -252,9 +253,7 @@ async function validateAndCommitFree(
     const issues = await validateGuardedPlanChange(
       {
         tenantId,
-        currentPlan: drained.planId
-          ? ((await GetModel(PlanModel).get(drained.planId)) ?? null)
-          : null,
+        currentPlan: await loadPlan(drained.planId),
         targetPlan,
         operationId: change.operationId,
         phase: "effective",
