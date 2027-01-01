@@ -25,7 +25,7 @@
     "@antelopejs/core": "~1.27.0",
     "@antelopejs/dms-frontend": "~0.16.0",
     "@antelopejs/tooling-configs": "~0.14.0",
-    "@types/node": "^22.20.8",
+    "@types/node": "^24.19.5",
     "dotenv": "^17.4.2",
     "rimraf": "^6.0.1",
     "typescript": "^6.0.3"
