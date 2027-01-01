@@ -4,6 +4,7 @@ import { type Answer, expect, test } from "./journeys/journey.ts";
 import {
   availablePlan,
   dashboardItem,
+  DAY_MS,
   dayStamp,
   mirrorDocument,
   putSubscription,
@@ -201,11 +202,14 @@ test("the-invoice-figures-count-the-right-statuses-and-periods", async ({
 }) => {
   await createPlan(journey, "free");
   const { tenantId } = await register(journey, "billed");
+  const daysSinceJanuaryFirst = Math.floor(
+    (Date.now() - Date.UTC(new Date().getUTCFullYear(), 0, 1)) / DAY_MS,
+  );
   const invoices = [
     ["F-OPEN", "open", 7000, 1],
     ["F-PAID", "paid", 4900, 0],
     ["F-OLDPAID", "paid", 2000, 400],
-    ["F-UNC", "uncollectible", 3000, 5],
+    ["F-UNC", "uncollectible", 3000, daysSinceJanuaryFirst],
     ["F-UNCOLD", "uncollectible", 9000, 400],
     ["F-DRAFT", "draft", 500, 0],
   ] as const;
